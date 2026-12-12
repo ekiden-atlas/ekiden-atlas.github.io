@@ -1088,3 +1088,7 @@ html[lang="ja"] .home-ob-ticker-track{font-family:"Hiragino Mincho ProN","Yu Min
 }
 @media(prefers-reduced-motion:reduce){.ai-fab{transition:none}.ai-fab:hover{transform:none}}
 
+
+:root[data-team="chuo"]{--wine:#a3192d;--wine2:#bd3144;--ink:#311b20;--cream:#f8eeee;--pink:#fae5e8;--line:#ecdadd}
+#atlas-team{font:inherit;font-size:.82rem;max-width:7em;padding:4px;border:1px solid var(--line);border-radius:5px;background:var(--white);color:var(--ink)}
+[data-team="chuo"] [data-nav="forum"],[data-team="chuo"] #ai-fab{display:none}

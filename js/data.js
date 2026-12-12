@@ -1,3 +1,5 @@
+import {isChuo} from './team.js';
+import {CHUO_ATHLETES,CHUO_RESULTS,CHUO_EKIDEN} from '../data/chuo.js';
 import {meetLabel,recordLabel} from './record-names.js';
 import {isLongDistanceEvent} from '../scripts/lib/official-import/long-distance.mjs';
 import {OFFICIAL_CLUB_ROSTER} from '../data/official-club-roster.js';
@@ -36,6 +38,7 @@ export function ensureCatalog(){
   return catalogPromise;
 }
 export function getDb(){
+  if(isChuo)return Promise.reject(new Error('School-specific services are unavailable.'));
   if(!supabasePromise)supabasePromise=createSupabase().then(client=>{state.supabaseSdk='ready';return client;}).catch(error=>{supabasePromise=null;state.supabaseSdk='failed';throw error;});
   return supabasePromise;
 }
@@ -81,6 +84,7 @@ async function officialArchive(){try{
   state.officialOnline=true;return data;
 }catch{state.officialOnline=false;return null;}}
 export async function loadData(){
+  if(isChuo)return state;
   const officialTask=officialArchive();
   try{
     const db=await getDb();
@@ -118,6 +122,7 @@ function applyManaged(kind,records,keyFn,edits=state.managed){
 }
 export function athletes(){return memo('athletes',computeAthletes);}
 function computeAthletes(){
+ if(isChuo)return CHUO_ATHLETES;
  const extras=state.official?.athleteProfiles||[];
  const extraByName=new Map(extras.map(x=>[x.name,x]));
  const baseline=[...ROSTER.map(x=>({...x,...extraByName.get(x.name)})),
@@ -189,6 +194,7 @@ export function athlete(name){return athletes().find(x=>x.name===name)||null;}
 export const worldRankKey=x=>x._recordKey||[x.athlete_name,x.event_name,x.ranking_date].join(':');
 export function worldRankings(name){return memo('world:'+(name||''),()=>computeWorldRankings(name));}
 function computeWorldRankings(name){
+ if(isChuo)return [];
  // Earlier drafts used undated keys. Resolve those against the matching dated snapshot.
  const byKey=new Map(state.rankings.map(row=>[worldRankKey(row),row]));
  for(const snapshot of rowsOf('VERIFIED_WORLD_RANKINGS')){
@@ -239,6 +245,7 @@ const legacySchoolKey=row=>'school:'+row.gender+':'+row.event;
 export const schoolKey=row=>row._recordKey||row._legacyKey||legacySchoolKey(row);
 export function ekiden(){return memo('ekiden',computeEkiden);}
 function computeEkiden(){
+ if(isChuo)return CHUO_EKIDEN;
  const old=state.official?
  [...(state.official.hakone||[]).map(x=>({...x,race:'hak'})),...(state.official.otherEkiden||[]).map(x=>({...x,race:x.type}))]:RECENT_EKIDEN;
  const existing=new Set(old.map(row=>`race:${row.race}:${row.year}`));
@@ -250,6 +257,7 @@ function computeEkiden(){
 function parseLegs(s){return s.split('\n').map(line=>line.split(/[｜|]/).map(x=>x.trim())).filter(x=>x.length>=4).map(([leg,name,km,time,rank])=>({leg:Number(leg),name,km:km||null,time,rank:rank?Number(rank):null}));}
 export function schoolRecords(){return memo('school',computeSchoolRecords);}
 function computeSchoolRecords(){
+ if(isChuo)return [];
  const snapshot=state.official?.school||[];
  const counts=new Map();
  for(const row of snapshot){
@@ -264,6 +272,7 @@ function computeSchoolRecords(){
 }
 export function alltimeRankings(){return memo('alltime',computeAlltimeRankings);}
 function computeAlltimeRankings(){
+ if(isChuo)return [];
  const snapshot=state.official?.rankings||[];
  const known=new Set(snapshot.map(row=>[row.gender,row.event,nameSearch(row.athlete)].join(':')));
  const rows=[...snapshot];
@@ -287,6 +296,7 @@ export function isAlltimeLongDistanceRow(row){
 export function alltimeLongDistanceRankings(){return alltimeRankings().filter(isAlltimeLongDistanceRow);}
 export function comparisonRankings(){return memo('comparison',computeComparisonRankings);}
 function computeComparisonRankings(){
+ if(isChuo)return [];
  const rows=Object.entries(VERIFIED_5000M).flatMap(([name,row])=>[
    {id:name+':school',name,scope:'schoolRankLabel',rank:row.schoolAllTime,asOf:row.asOf,source:VERIFIED_SCHOOL_SOURCE},
    {id:name+':student',name,scope:'studentSeasonLabel',rank:row.studentSeason,asOf:row.asOf,source:VERIFIED_STUDENT_SOURCE}
@@ -337,6 +347,7 @@ function variantNameDuplicateIds(rows){
  return drop;
 }
 function computePersonalResults(){
+ if(isChuo)return CHUO_RESULTS;
  if(!catalog)return [];
  const rows=new Map([...catalog.SCHOOL_RESULTS,...catalog.HONDA_SCHOOL_RESULTS,...catalog.SASAKI_SCHOOL_RESULTS,...catalog.KUDO_UNIVERSITY_RESULTS,...catalog.ROSTER_AUDITED_RESULTS,...catalog.EARLIER_ATHLETE_RESULTS,...catalog.ADDITIONAL_RESULTS_2026,...catalog.AOHARU_SCHOOL_RESULTS,...(catalog.AUTO_IMPORTED_RESULTS||[])].map(row=>[row.id,row]));
  const legacy=new Map();
@@ -424,11 +435,13 @@ function computePersonalResults(){
 // fuller date, then the better-verified one. Rows already spelled the same are left as they are.
 export function specialtyPbs(name){return memo('specialty:'+(name||''),()=>computeSpecialtyPbs(name));}
 function computeSpecialtyPbs(name){
+ if(isChuo)return [];
  return applyManaged('specialty_pb',[...(state.official?.specialtyPb||[]),...rowsOf('EARLIER_SPECIALTY_PBS')],x=>x.id)
    .filter(x=>!name||athleteKey(x.name)===athleteKey(name));
 }
 export function sectionRecords(){return memo('sections',computeSectionRecords);}
 function computeSectionRecords(){
+ if(isChuo)return [];
  const records=new Map(rowsOf('HAKONE_SECTION_RECORDS').map(row=>[row.id,row]));
  for(const row of state.official?.sectionRecords||[])records.set(row.id,row);
  return applyManaged('section_record',[...records.values()],x=>x.id);

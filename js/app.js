@@ -1,3 +1,5 @@
+import {activeTeam,isChuo} from './team.js';
+import {CHUO_SOURCE} from '../data/chuo.js';
 import {EKIDEN_COURSES} from '../data/ekiden-courses.js';
 import {HAKONE_GUIDE_SOURCE} from '../data/hakone-2027-athlete-guide.js';
 import {athleteGuide,matchesAthleteSearch} from './athlete-search.js';
@@ -12,7 +14,7 @@ import {OFFICIAL_LONG_DISTANCE_SOURCE,OFFICIAL_LONG_DISTANCE_ROSTER} from '../da
 import {renderSubmissions} from './submissions.js';
 import {renderTimeMachine} from './time-machine.js';
 import {ATHLETE_HIGHLIGHTS} from '../data/athlete-highlights.js';
-import {COMPETITIONS} from '../data/competition-schedule.js';
+import {COMPETITIONS as WASEDA_COMPETITIONS} from '../data/competition-schedule.js';
 import {ATHLETE_MEDIA} from '../data/athlete-media.js';
 import {ATHLETE_SOCIAL_LINKS} from '../data/athlete-social-links.js';
 import {OFFICIAL_LINK_GROUPS} from '../data/official-links.js';
@@ -25,6 +27,23 @@ import {DATA_SNAPSHOT} from '../data/roster.js';
 import {renderAdminPage,detachAdmin} from './admin.js';
 import {bindRecruitResultsEditor,loadPrivateAthletes,recruitResultForDisplay} from './admin-recruits.js';
 const app=document.querySelector('#app');
+const settings=document.querySelector('#atlas-team');
+settings.value=activeTeam;
+settings.addEventListener('change',()=>{
+ const head=routeHead();
+ const target=['athletes','results','schedule','archive','archive/school','archive/alltime','archive/charts','archive/timemachine','ekiden/hak','ekiden/izu','ekiden/zen'].includes(head)?head:'';
+ const url=new URL(target?'/'+target+'/':'/',location.origin);
+ if(settings.value==='chuo')url.searchParams.set('team','chuo');
+ if(target.startsWith('ekiden/')&&routeParams().has('leg'))url.searchParams.set('leg',routeParams().get('leg'));
+ location.assign(url);
+});
+document.documentElement.dataset.team=activeTeam;
+if(isChuo){
+ if(!document.querySelector('base'))document.head.prepend(document.createElement('base'));
+ document.querySelector('base').href='/?team=chuo';
+}
+const COMPETITIONS=isChuo?WASEDA_COMPETITIONS.filter(meet=>meet.id==='hakone-2027')
+ .map(({id,title,start,end,venue,source,race})=>({id,title,start,end,venue,source,race})):WASEDA_COMPETITIONS;
 const E=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const validUrl=(v,allowHttp=false)=>{try{const u=new URL(String(v));return (u.protocol==='https:'||(allowHttp&&u.protocol==='http:'))&&!u.username&&!u.password&&!/(?:^|\.)(github\.com|github\.io|githubusercontent\.com)$/.test(u.hostname)?u.href:null;}catch{return null;}};
 const sourceLink=(url,label=t('viewSource'))=>{const href=validUrl(url,true);return href?`<a href="${E(href)}" target="_blank" rel="noopener noreferrer">${E(label)} ↗</a>`:'';};
@@ -45,6 +64,7 @@ function renderDiaryList(entries,labels){
  <time datetime="${E(date)}">${E(date)}</time> · ${sourceLink(clubDiary+'detail/'+id,labels?author:t('clubDiaryRead',{date}))}</li>`).join('')}</ul>`;
 }
 function renderClubDiary(home=false){
+ if(isChuo)return '';
  const latestDates=new Set([...new Set(CLUB_DIARIES.map(([date])=>date))].sort().reverse().slice(0,5));
  const entries=CLUB_DIARIES.filter(([date])=>latestDates.has(date)).sort(([a],[b])=>b.localeCompare(a));
  const relatedHref=home?'#guide?diary=1':'/#home?diary=1';
@@ -227,6 +247,7 @@ const clubNews=[
  {competition:'all-japan-58',date:'2026-11-03',title:['全日本大学驿传夺冠发布会','全日本大學驛傳奪冠記者會','全日本大学駅伝の優勝会見'],publisher:'早稲田スポーツ新聞会',url:'https://wasedasports-sousupo.com/news/trackandfield/ekiden/300863/'}
 ];
 function renderClubNews(competition){
+ if(isChuo)return '';
  const rows=competition?clubNews.filter(row=>row.competition===competition):clubNews.slice(0,8);
  if(!rows.length)return '';
  const index={zh:0,'zh-Hant':1,ja:2}[language()];
@@ -333,6 +354,7 @@ function recentUpdateItem(entry){
  <span class="recent-update-meta">${E(t('recentUpdatesCount',{count:entry.count}))}${entry.resultDates?.length?` · ${E(t('recentUpdatesRaceDate'))} ${entry.resultDates.map(date=>`<time datetime="${E(date)}">${E(date.replaceAll('-','.'))}</time>`).join('、')}`:''}${entry.sourceUrl?` · ${sourceLink(entry.sourceUrl,t('recentUpdatesSource'))}`:''}</span></span></li>`;
 }
 function renderRecentUpdates(){
+ if(isChuo)return '';
  const entries=(Array.isArray(RECENT_UPDATES)?RECENT_UPDATES:[]).filter(entry=>entry&&entry.kind==='officialImport'&&entry.count>0);
  // Nothing to show: omit the block. A later import fills it in again. An empty card would look broken.
  if(!entries.length)return '';
@@ -349,7 +371,7 @@ function renderHome(){
  const calendarOrder=['hak','izu','zen'];
  const recent=ekiden().filter(row=>row.total&&calendarOrder.includes(row.race))
    .sort((a,b)=>b.year-a.year||calendarOrder.indexOf(b.race)-calendarOrder.indexOf(a.race)).slice(0,3);
- return `${beginner?`<div class="home-ob-ticker">
+ return `${beginner&&!isChuo?`<div class="home-ob-ticker">
  <div class="wrap home-ob-ticker-inner">
  <div class="home-ob-ticker-window"><div class="home-ob-ticker-track">
  <span>${E(t('homeObNotice'))}</span><span aria-hidden="true">${E(t('homeObNotice'))}</span>
@@ -378,13 +400,13 @@ function renderHome(){
  </article>`).join('')||`<p>${E(t(dataLoaded?'empty':'historyBusy'))}</p>`}</div></div></section>
  <section class="wrap section" aria-labelledby="club-intro-title">
  <div class="section-head"><h2 id="club-intro-title">${E(t('clubIntroTitle'))}</h2></div>
- <div class="intro-panel"><p><span class="tag">${E(t('clubIntroCoachRole'))}</span> <strong>花田 勝彦</strong></p>
+ <div class="intro-panel">${isChuo?`<p>${sourceLink(CHUO_SOURCE,t('officialWebsite'))}</p>`:`<p><span class="tag">${E(t('clubIntroCoachRole'))}</span> <strong>花田 勝彦</strong></p>
  <p>${E(t('clubIntroBody'))}</p>
  <div class="actions"><a class="btn btn-sm" href="#athletes">${E(t('navAthletes'))}</a>
  ${sourceLink('https://waseda-ac.jp/team/member/block/3',t('clubIntroSource'))}
- ${sourceLink('https://waseda-ac.jp/recruit/',t('clubIntroCoachSource'))}</div></div>
+ ${sourceLink('https://waseda-ac.jp/recruit/',t('clubIntroCoachSource'))}</div>`}</div>
  </section>
- <div class="wrap">${forumBoardLink(t,E)}${renderClubDiary(true)}${renderOfficialLinks(false)}</div><div class="wrap statusbar">${E(t('sourceFallback'))} · ${E(DATA_SNAPSHOT)}</div>`;
+ <div class="wrap">${isChuo?'':forumBoardLink(t,E)+renderClubDiary(true)+renderOfficialLinks(false)}</div><div class="wrap statusbar">${E(t('sourceFallback'))} · ${E(DATA_SNAPSHOT)}</div>`;
 }
 const rosterDivision=a=>a.graduation_year?'alumni':a.officialGrade==='大学院'?'graduate':String(a.grade??'');
 function rosterDivisionLabel(a){
@@ -398,7 +420,7 @@ function halfPreview(row,showSource=true){
 }
 function athleteRows(rows){return rows.map(a=>`<tr><td><a data-roster-profile href="#athletes?${a.privateSlot?'recruit='+a.privateSlot:'name='+encodeURIComponent(a.name)}">${E(a.privateSlot?a.name:officialAthleteName(a.name))}</a>${a.privateSlot?'':ekidenRoleBadge(a.name)+' '+watchStar(a.name,t,E)}<span class="subline">${blocks[a.block]?`${E(t(blocks[a.block]))} · `:''}${E(rosterDivisionLabel(a))} · ${E(t({女:'female',男:'male'}[a.gender]||'notRecorded'))}</span></td><td class="mono">${E(a.pb1500||'—')}</td><td class="mono">${E(a.pb5000||'—')}</td><td class="mono">${E(a.pb10000||'—')}</td><td class="mono">${E(a.pbHalf||'—')}${halfPreview(a._halfPreview,false)}</td><td>${sourceLink(a.clubSource,t('officialAthleteProfile'))||'—'}</td></tr>`).join('');}
 const longDistanceRosterNames=new Set(OFFICIAL_LONG_DISTANCE_ROSTER.map(member=>athleteKey(member.name)));
-const isCurrentLongDistance=a=>rosterDivision(a)!=='alumni'&&longDistanceRosterNames.has(athleteKey(a.name));
+const isCurrentLongDistance=a=>rosterDivision(a)!=='alumni'&&(isChuo?a.block==='長距離':longDistanceRosterNames.has(athleteKey(a.name)));
 let filter={q:'',grade:'all',gender:'all',metric:'pb5000'};
 function renderAthleteTable(){
  const studentBody=document.querySelector('#athlete-rows');
@@ -697,7 +719,7 @@ function privateAthleteProfile(a,back){
 function renderAthletes(){
  const params=routeParams();
  if(params.has('watch'))return `<section id="athlete-watch" class="wrap section">${renderWatchPage({t,E,sourceLink,raceName,today:competitionToday(),competitionDate,athleteRaceEntries,renderAthleteEkiden})}</section>`;
- if(params.has('recruit'))return `<section class="wrap section" id="private-athlete"><p role="status">${E(t('loading'))}</p></section>`;
+ if(!isChuo&&params.has('recruit'))return `<section class="wrap section" id="private-athlete"><p role="status">${E(t('loading'))}</p></section>`;
  const name=params.get('name');
  const watchLink=`<a class="btn btn-sm" href="#athletes?watch=1">${E(t('watchTitle'))} →</a>`;
  if(name){
@@ -719,7 +741,7 @@ function renderAthletes(){
  ${known||records.length||honors.length?`<section class="section"><h2>${E(t('athleteResults'))}</h2><p class="muted">${E(t('athleteResultsCoverage'))}</p>${resultPanel(records,false)}</section>`:''}
  </section>`;
  }
- return pageIntro('navTitleAthletes','athletesDesc')+`<div class="wrap section"><div class="filterbar"><label class="field">${E(t('search'))}<input id="filter-q" type="search" value="${E(filter.q)}" placeholder="${E(t('searchPlace'))}"></label><label class="field">${E(t('filterRosterDivision'))}<select id="filter-grade"><option value="all">${E(t('all'))}</option>${[1,2,3,4].map(n=>`<option value="${n}" ${filter.grade===String(n)?'selected':''}>${E(gradeName(n))}</option>`).join('')}<option value="graduate" ${filter.grade==='graduate'?'selected':''}>${E(t('graduateStudent'))}</option><option value="alumni" ${filter.grade==='alumni'?'selected':''}>${E(t('alumni'))}</option></select></label><label class="field">${E(t('filterGender'))}<select id="filter-gender"><option value="all">${E(t('all'))}</option><option value="男">${E(t('male'))}</option><option value="女">${E(t('female'))}</option></select></label><label class="field">${E(t('filterEvent'))}<select id="filter-metric">${[['pb5000','5000m'],['pb10000','10000m'],['pb1500','1500m'],['pbHalf','ハーフマラソン']].map(([v,l])=>`<option value="${v}" ${filter.metric===v?'selected':''}>${l}</option>`).join('')}</select></label></div><p>${E(t('athleteRosterBasis'))} ${sourceLink(OFFICIAL_LONG_DISTANCE_SOURCE)}</p>${rosterSection('athlete','currentClubAthletes')}${rosterSection('ob','alumni')}<p id="athlete-empty" role="status" hidden></p><div id="empty-roster-actions"></div><div class="note">${E(t('sourceFallback'))} · ${E(t('rankDisclosure'))}</div></div>`;}
+ return pageIntro('navTitleAthletes','athletesDesc')+`<div class="wrap section"><div class="filterbar"><label class="field">${E(t('search'))}<input id="filter-q" type="search" value="${E(filter.q)}" placeholder="${E(t('searchPlace'))}"></label><label class="field">${E(t('filterRosterDivision'))}<select id="filter-grade"><option value="all">${E(t('all'))}</option>${[1,2,3,4].map(n=>`<option value="${n}" ${filter.grade===String(n)?'selected':''}>${E(gradeName(n))}</option>`).join('')}<option value="graduate" ${filter.grade==='graduate'?'selected':''}>${E(t('graduateStudent'))}</option><option value="alumni" ${filter.grade==='alumni'?'selected':''}>${E(t('alumni'))}</option></select></label><label class="field">${E(t('filterGender'))}<select id="filter-gender"><option value="all">${E(t('all'))}</option><option value="男">${E(t('male'))}</option><option value="女">${E(t('female'))}</option></select></label><label class="field">${E(t('filterEvent'))}<select id="filter-metric">${[['pb5000','5000m'],['pb10000','10000m'],['pb1500','1500m'],['pbHalf','ハーフマラソン']].map(([v,l])=>`<option value="${v}" ${filter.metric===v?'selected':''}>${l}</option>`).join('')}</select></label></div><p>${E(t('athleteRosterBasis'))} ${sourceLink(isChuo?CHUO_SOURCE:OFFICIAL_LONG_DISTANCE_SOURCE)}</p>${rosterSection('athlete','currentClubAthletes')}${rosterSection('ob','alumni')}<p id="athlete-empty" role="status" hidden></p><div id="empty-roster-actions"></div><div class="note">${E(t('sourceFallback'))} · ${E(t('rankDisclosure'))}</div></div>`;}
 function renderSectionRecords(){
  const records=sectionRecords().filter(row=>raceFilters.race==='all'||row.race===raceFilters.race);
  if(!records.length)return '';
@@ -1087,7 +1109,7 @@ function renderArchive(tab){
  return pageIntro('navArchive','archiveDesc')+`<section class="wrap section archive-section">
  ${tabs}${tab==='ekiden'&&beginner?`<details class="ekiden-help archive-ekiden-help">
  <summary>${E(t('ekidenGlossary'))}</summary>${ekidenTerms()}</details>`:''}<p class="micro">${E(t('lastChecked'))} · ${E(state.official?.meta?.refreshed||state.official?.meta?.fetched||DATA_SNAPSHOT)}
- ${tab==='ekiden'?'':sourceLink('https://waseda-ac.jp/record/')}</p>
+ ${tab==='ekiden'?'':sourceLink(isChuo?CHUO_SOURCE:'https://waseda-ac.jp/record/')}</p>
  <div class="filterbar">${controls}</div>
  ${tab==='ekiden'
    ?`${beginner?'':records}<div id="race-results" class="race-grid"></div><p class="note">${E(t('historyNote'))}</p>${beginner?records:''}`
@@ -1205,7 +1227,7 @@ async function render(){try{cancelForumRender();preferPathUrl();detachAdmin();ca
  const heading=app.querySelector('#club-diary-title');
  heading.focus({preventScroll:true});
  heading.scrollIntoView({block:'start',behavior:'instant'});
-}if(current==='admin'){app.innerHTML=`<section class="wrap section" id="admin-root"><p>${E(t('adminLoading'))}</p></section>`;await renderAdminPage(document.querySelector('#admin-root'),{t,E,sourceLink,toast});return;}
+}if(current==='admin'&&isChuo){location.replace('/admin/');return;}if(current==='admin'){app.innerHTML=`<section class="wrap section" id="admin-root"><p>${E(t('adminLoading'))}</p></section>`;await renderAdminPage(document.querySelector('#admin-root'),{t,E,sourceLink,toast});return;}
 if(current==='athletes'){
  const gender=document.querySelector('#filter-gender');
  if(gender){

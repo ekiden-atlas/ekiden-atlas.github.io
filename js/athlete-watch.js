@@ -1,10 +1,11 @@
+import {isChuo} from './team.js';
 import {COMPETITIONS} from '../data/competition-schedule.js';
 import {EKIDEN_COURSES} from '../data/ekiden-courses.js';
 import {profileGrowthEvents,renderAthleteComparison} from './analysis-charts.js';
 import {athletes,ekiden,athleteKey,officialAthleteName,parseTime,personalResults,specialtyPbs} from './data.js';
 import {meetLabel,recordLabel} from './record-names.js';
 
-const storageKey='atlas-athlete-watch';
+const storageKey=isChuo?'atlas-athlete-watch-chuo':'atlas-athlete-watch';
 const readSaved=()=>{
  try{
    const value=JSON.parse(localStorage.getItem(storageKey));
@@ -91,7 +92,7 @@ function renderWatchUpdates(watched, results, {t,E,sourceLink,today,competitionD
  const firstDay=cutoff.toISOString().slice(0,10);
  const recent=results.filter(row=>names.has(athleteKey(row.name))&&usable(row)&&
    /^\d{4}-\d{2}-\d{2}$/.test(row.date)&&row.date>=firstDay&&row.date<=today).sort(byDate).slice(0,12);
- const upcoming=COMPETITIONS.filter(meet=>(meet.end||meet.start)>=today)
+ const upcoming=(isChuo?[]:COMPETITIONS).filter(meet=>(meet.end||meet.start)>=today)
    .sort((a,b)=>a.start.localeCompare(b.start)).flatMap(meet=>{
      const entries=(meet.entries||[]).flatMap(entry=>{
        const entered=entry.athletes.map(name=>names.get(athleteKey(name))).filter(Boolean);

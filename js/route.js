@@ -1,3 +1,4 @@
+import {isChuo} from './team.js';
 // Hash links stay the in-app default. Path URLs such as /athletes/ are the
 // crawlable copies generated at build time. A hash on the site root is left
 // untouched so existing #athletes links keep working.
@@ -52,7 +53,8 @@ function publicHead(head){
 }
 export function pathForToken(token){
   const head = publicHead(token.split('?')[0] || 'home');
-  const query = token.includes('?') ? token.slice(token.indexOf('?')) : '';
+  let query = token.includes('?') ? token.slice(token.indexOf('?')) : '';
+  if(isChuo){const params=new URLSearchParams(query);params.set('team','chuo');query='?'+params;}
   if(!head || head==='home') return '/'+query;
   return `/${head}/${query}`;
 }
