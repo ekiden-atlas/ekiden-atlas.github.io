@@ -1117,10 +1117,74 @@ html[lang="ja"] .home-ob-ticker-track{font-family:"Hiragino Mincho ProN","Yu Min
 @media(prefers-reduced-motion:reduce){.ai-fab{transition:none}.ai-fab:hover{transform:none}}
 
 
-/* Chuo’s official site uses brick red #a4423a and dark red #571313. */
-:root[data-team="chuo"]{--wine:#762e28;--wine2:#a4423a;--ink:#2e201d;--cream:#f5eeea;--pink:#f4e5df;--line:#e9d9d2}
-[data-team="chuo"] .hero{background:radial-gradient(circle at 88% 17%,#8e423a 0,transparent 34%),linear-gradient(135deg,#391816 10%,#571313 61%,#361b18)}
-[data-team="chuo"] .brand-emblem{border-color:#d6aaa0}
-[data-team="chuo"] :is(.desktop-nav,.mobile-nav) a.active{background:var(--pink)}
-#atlas-team{font:inherit;font-size:.82rem;max-width:7em;padding:4px;border:1px solid var(--line);border-radius:5px;background:var(--white);color:var(--ink)}
+/* Chuo University: white-singlet & crimson "C" (白地に真紅のC) airy editorial theme */
+:root[data-team="chuo"]{
+  --wine:#a11b26;
+  --wine2:#c02835;
+  --ink:#24191b;
+  --muted:#6c5f62;
+  --paper:#fbfaf8;
+  --cream:#f5f0ec;
+  --pink:#faecec;
+  --line:#eae0de;
+  --gold:#c9a26b;
+}
+[data-team="chuo"] .topbar{background:rgba(251,250,248,.95);border-bottom-color:var(--line)}
+[data-team="chuo"] .brand-emblem{border-color:rgba(161,27,38,.22)}
+[data-team="chuo"] :is(.desktop-nav,.mobile-nav) a:hover,
+[data-team="chuo"] :is(.desktop-nav,.mobile-nav) a.active{background:var(--pink);color:var(--wine)}
+[data-team="chuo"] .hero{
+  background:
+    radial-gradient(circle at 86% 18%,rgba(192,40,53,.09) 0,transparent 42%),
+    linear-gradient(135deg,#ffffff 0%,#faf6f2 56%,#f6eeec 100%);
+  color:var(--ink);
+  border-bottom:1px solid var(--line);
+}
+[data-team="chuo"] .hero::after{color:rgba(161,27,38,.055)}
+[data-team="chuo"] .hero .eyebrow{color:var(--wine)}
+[data-team="chuo"] .hero h1{color:#1f1416}
+[data-team="chuo"] .hero h1 span{color:var(--wine)}
+[data-team="chuo"] .hero p{color:#594b4e}
+[data-team="chuo"] .hero .btn-on-dark{background:var(--wine);color:#fff;border-color:var(--wine)}
+[data-team="chuo"] .hero .btn-on-dark:hover{background:var(--wine2);border-color:var(--wine2);color:#fff}
+[data-team="chuo"] .hero .btn-outline-dark{background:#fff;color:var(--wine);border-color:#dbb8bb}
+[data-team="chuo"] .hero .btn-outline-dark:hover{background:var(--pink);border-color:var(--wine2);color:var(--wine)}
+[data-team="chuo"] .btn-primary:hover{background:var(--wine2);border-color:var(--wine2)}
+[data-team="chuo"] .tag{background:var(--pink);color:var(--wine)}
+[data-team="chuo"] .mono{color:#7d1822}
+[data-team="chuo"] .page-intro{background:linear-gradient(90deg,#faf2f0,#fbfaf8)}
+[data-team="chuo"] .soft-section{background:#f6f1ef;border-block-color:var(--line)}
+[data-team="chuo"] .note{border-left-color:var(--wine2)}
+[data-team="chuo"] .data-table th{background:#f8f2f1;color:#7a5d60}
+[data-team="chuo"] .data-table tbody tr:hover{background:#fdf7f7}
+[data-team="chuo"] .detail-grid div{background:#f9f3f2}
+[data-team="chuo"] .detail-panel a{color:var(--wine)}
+[data-team="chuo"] .home-course-entry{background:#fff;border-color:#e6d6d5;box-shadow:0 6px 20px rgba(161,27,38,.05)}
+[data-team="chuo"] .home-course-label span{color:var(--muted)}
+[data-team="chuo"] .home-course-links a{background:var(--wine);border-color:var(--wine);color:#fff}
+[data-team="chuo"] .home-course-links a:hover{background:var(--wine2);border-color:var(--wine2);color:#fff}
+[data-team="chuo"] .home-course-links a:focus-visible{outline-color:var(--wine)}
+[data-team="chuo"] .site-footer{
+  background:#f4eeea;
+  color:#382a2c;
+  border-top:2px solid var(--wine);
+}
+[data-team="chuo"] .footbrand{color:var(--wine)}
+[data-team="chuo"] .footer-signature{color:#24191b}
+[data-team="chuo"] .footer-role,
+[data-team="chuo"] .footer-updated,
+[data-team="chuo"] .footer-contact-label,
+[data-team="chuo"] .site-footer .footer-cite,
+[data-team="chuo"] .site-footer .footer-contact,
+[data-team="chuo"] .site-footer p,
+[data-team="chuo"] .site-footer .disclaimer{color:#56484b}
+[data-team="chuo"] .site-footer small{color:#746568}
+[data-team="chuo"] .site-footer a,
+[data-team="chuo"] .site-footer .disclaimer a,
+[data-team="chuo"] .site-footer .footer-cite a,
+[data-team="chuo"] .site-footer .footer-contact a,
+[data-team="chuo"] .footer-right a{color:var(--wine)}
+[data-team="chuo"] .site-footer a:hover{color:var(--wine2)}
+[data-team="chuo"] .footer-feedback{background:#fff;border-color:var(--line)}
+#atlas-team{font:inherit;font-size:.82rem;font-weight:650;max-width:7.5em;padding:5px 8px;border:1px solid var(--line);border-radius:10px;background:var(--white);color:var(--ink)}
 [data-team="chuo"] [data-nav="forum"],[data-team="chuo"] #ai-fab{display:none}
