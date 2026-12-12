@@ -1,3 +1,4 @@
+import {isChuo} from './team.js';
 
 const zh={
 athleteRosterBasis:"现役选手以早稻田大学竞走部官网的长距离名单为准。",
@@ -1135,6 +1136,17 @@ export function setLanguage(value){
   localStorage.setItem('ekidenAtlasLang',value);
   document.documentElement.lang=languageTag();
 }
-export function t(key, params={}){const path=key.split('.');let value=path.reduce((o,k)=>o?.[k],DICTS[locale]); if(value===undefined)value=path.reduce((o,k)=>o?.[k],DICTS.zh);if(typeof value==='string')return value.replace(/\{(\w+)\}/g,(_,k)=>String(params[k]??''));return value??key;}
+const chuoCopy={
+ site:['中央大学长跑档案','中央大學長跑檔案','中央大学長距離アーカイブ'],
+ heroTitle:['中央大学长距离档案','中央大學長距離檔案','中央大学長距離アーカイブ'],
+ heroDesc:['查看中央大学长距离组选手的个人最佳、赛果和驿传出场。','查看中央大學長距離組選手的個人最佳、賽果和驛傳出場。','中央大学長距離ブロックの自己ベスト、大会結果、駅伝成績を掲載します。'],
+ latest:['中央大学近期驿传战绩','中央大學近期驛傳戰績','中央大学の直近の駅伝成績'],
+ clubIntroTitle:['中央大学田径部 · 长距离组','中央大學田徑部 · 長距離組','中央大学陸上競技部・長距離ブロック'],
+ athleteRosterBasis:['目前收录中央大学官网确认的部分现役长距离组选手。','目前收錄中央大學官網確認的部分現役長距離組選手。','中央大学公式サイトで確認した現役の長距離選手を一部掲載しています。'],
+ athletesDesc:['查阅已收录的中央大学选手和个人最佳成绩。','查閱已收錄的中央大學選手和個人最佳成績。','収録済みの中央大学の選手と自己ベストを確認できます。'],
+ archiveDesc:['查阅已收录的中央大学驿传战绩和纪录。','查閱已收錄的中央大學驛傳戰績和紀錄。','収録済みの中央大学の駅伝成績と記録を確認できます。'],
+ ecChuoHistory:['中央大学历年区间成绩','中央大學歷年區間成績','中央大学の歴代区間成績'],
+};
+export function t(key, params={}){const path=key.split('.');let value=(isChuo?chuoCopy[key]?.[{zh:0,'zh-Hant':1,ja:2}[locale]]:undefined)??path.reduce((o,k)=>o?.[k],DICTS[locale]); if(value===undefined)value=path.reduce((o,k)=>o?.[k],DICTS.zh);if(typeof value==='string')return value.replace(/\{(\w+)\}/g,(_,k)=>String(params[k]??''));return value??key;}
 export function translateStatic(root=document){root.querySelectorAll('[data-i18n]').forEach(el=>{el.textContent=t(el.dataset.i18n)});root.querySelectorAll('[data-i18n-placeholder]').forEach(el=>{el.placeholder=t(el.dataset.i18nPlaceholder)});root.querySelectorAll('[data-i18n-aria-label]').forEach(el=>{el.setAttribute('aria-label',t(el.dataset.i18nAriaLabel))});}
 export const LOCALES=Object.keys(DICTS);
