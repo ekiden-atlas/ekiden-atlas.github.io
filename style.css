@@ -1185,7 +1185,6 @@ html[lang="ja"] .home-ob-ticker-track{font-family:"Hiragino Mincho ProN","Yu Min
 [data-team="chuo"] .site-footer .footer-contact a,
 [data-team="chuo"] .footer-right a{color:var(--wine)}
 [data-team="chuo"] .site-footer a:hover{color:var(--wine2)}
-[data-team="chuo"] .footer-feedback{background:#fff;border-color:var(--line)}
 .team-strip{
   background:#f5efec;
   border-top:1px solid var(--line);
