@@ -551,6 +551,34 @@ html[lang="ja"] .home-ob-ticker-track{font-family:"Hiragino Mincho ProN","Yu Min
   .topbar .top-actions { flex-shrink: 0; }
 }
 
+.topbar .brand-emblem {
+  width: 46px;
+  height: 46px;
+  border-radius: 12px;
+  background: url("assets/icons/apple-touch-icon.png") center/cover no-repeat;
+  border: 1px solid rgba(90, 25, 46, .18);
+  box-shadow: 0 3px 10px rgba(64, 30, 38, .14);
+  font-size: 0;
+  line-height: 0;
+  color: transparent;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+.topbar .brand-emblem::before,
+.topbar .brand-emblem::after,
+.topbar .brand-emblem span {
+  display: none;
+  content: none;
+}
+@media (max-width: 620px) {
+  .topbar .brand-emblem {
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    font-size: 0;
+  }
+}
+
 .schedule-intro { display: flex; justify-content: space-between; align-items: end; gap: 20px; }
 .schedule-view-switch { display: flex; flex-shrink: 0; gap: 4px; padding: 4px; border: 1px solid #d8bdc8; border-radius: 14px; background: #f1e3e8; }
 .schedule-view-switch a { display: flex; align-items: center; justify-content: center; gap: 8px; min-width: 100px; min-height: 44px; padding: 8px 14px; border-radius: 9px; color: var(--wine); font-size: 14px; font-weight: 750; }
