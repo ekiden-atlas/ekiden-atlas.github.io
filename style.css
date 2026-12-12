@@ -1123,18 +1123,19 @@ html[lang="ja"] .home-ob-ticker-track{font-family:"Hiragino Mincho ProN","Yu Min
   --cream:#f5f5f6;--pink:#fbeceb;--line:#e4e4e7;
 }
 [data-team="chuo"] .topbar { background: #fffffff0; border-color: var(--line); }
-[data-team="chuo"] .home-hero { background: var(--white); color: var(--wine); border-bottom: 1px solid var(--line); }
-[data-team="chuo"] .home-hero p { color: #4d484b; }
-[data-team="chuo"] .home-hero:after { color: #c8323009; }
-[data-team="chuo"] .home-hero .btn-on-dark { background: var(--wine); border-color: var(--wine); color: #fff; }
-[data-team="chuo"] .home-hero .btn-on-dark:hover { background: var(--wine2); }
-[data-team="chuo"] .home-hero .btn-outline-dark { background: var(--white); border-color: #d8d4d6; color: var(--wine); }
-[data-team="chuo"] .home-hero .btn-outline-dark:hover { background: var(--pink); }
+[data-team="chuo"] .home-hero { background: var(--wine); color: var(--white); }
+[data-team="chuo"] .home-hero p { color: #fff4f3; }
+[data-team="chuo"] .home-hero:after { color: #ffffff0b; }
+[data-team="chuo"] .home-hero .btn-on-dark { background: var(--white); border-color: var(--white); color: var(--wine); }
+[data-team="chuo"] .home-hero .btn-on-dark:hover { background: var(--pink); }
+[data-team="chuo"] .home-hero .btn-outline-dark { background: transparent; border-color: #ffffffb3; color: var(--white); }
+[data-team="chuo"] .home-hero .btn-outline-dark:hover { background: var(--wine2); }
 [data-team="chuo"] .home-course-entry { background: #f7f7f8; border-color: var(--line); }
 [data-team="chuo"] .home-course-label span { color: #625c60; }
 [data-team="chuo"] .home-course-links a { background: var(--white); border-color: #d8d4d6; color: var(--wine); }
 [data-team="chuo"] .home-course-links a:hover { background: var(--pink); border-color: var(--wine); }
-[data-team="chuo"] .home-hero :is(.btn,.home-course-links a):focus-visible { outline: 2px solid var(--wine); outline-offset: 2px; }
+[data-team="chuo"] .home-hero .btn:focus-visible { outline: 2px solid var(--white); outline-offset: 2px; }
+[data-team="chuo"] .home-course-links a:focus-visible { outline-color: var(--wine); }
 [data-team="chuo"] .brand-emblem{border-color:#d6aaa0}
 [data-team="chuo"] :is(.desktop-nav,.mobile-nav) a.active{background:var(--pink)}
 #atlas-team{font:inherit;font-size:.82rem;max-width:7em;padding:4px;border:1px solid var(--line);border-radius:5px;background:var(--white);color:var(--ink)}
