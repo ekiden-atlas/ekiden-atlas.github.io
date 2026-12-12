@@ -301,6 +301,11 @@
  margin-block-start: 24px;
  align-items: start;
 }
+.ekiden-trend-section { margin-block-start: 24px; }
+.ekiden-trend-section .analysis-chart-grid { margin-block-start: 14px; }
+.ekiden-trend summary { cursor: pointer; }
+.ekiden-trend .table-wrap { margin-block-start: 12px; }
+.ekiden-trend .analysis-point:hover { r: 6; }
 .analysis-chart-grid article { min-width: 0; }
 .analysis-chart-grid article > h2 { margin: 0; }
 .analysis-chart-grid article > h2 a { text-decoration: underline; text-underline-offset: 3px; }
