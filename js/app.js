@@ -1,5 +1,5 @@
 import {activeTeam,isChuo} from './team.js';
-import {CHUO_SOURCE,CHUO_ROSTER_SOURCE} from '../data/chuo.js';
+import {CHUO_SOURCE,CHUO_ROSTER_SOURCE,CHUO_LEADERSHIP,CHUO_LEADERSHIP_SOURCE} from '../data/chuo.js';
 import {EKIDEN_COURSES} from '../data/ekiden-courses.js';
 import {HAKONE_GUIDE_SOURCE} from '../data/hakone-2027-athlete-guide.js';
 import {athleteGuide,matchesAthleteSearch} from './athlete-search.js';
@@ -515,11 +515,11 @@ function renderAthleteHighlights(name,records){
  <h2 id="athlete-highlights-title">${E(t('athleteHighlights'))}</h2>
  <ul>${cards.join('')}</ul></section>`:'';
 }
-const ekidenLeadershipSource='https://waseda-ac.jp/news/detail/751';
-const ekidenLeadership=new Map([
- ['小平敦之','profileEkidenCaptain'],
- ['髙尾啓太朗','profileEkidenManager']
-]);
+const ekidenLeadershipSource=isChuo?CHUO_LEADERSHIP_SOURCE:'https://waseda-ac.jp/news/detail/751';
+const ekidenLeadership=new Map((isChuo?CHUO_LEADERSHIP:[
+ ['小平 敦之','profileEkidenCaptain'],
+ ['髙尾 啓太朗','profileEkidenManager']
+]).map(([name,role])=>[athleteKey(name),role]));
 function ekidenRoleBadge(name,withSource=false){
  const role=ekidenLeadership.get(athleteKey(name));
  if(!role)return '';

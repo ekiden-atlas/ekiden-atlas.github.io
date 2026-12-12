@@ -1,7 +1,7 @@
 export const CHUO_SOURCE = 'https://chuo-ldt.net/';
 export const CHUO_ROSTER_SOURCE = CHUO_SOURCE+'personal-list/';
 
-// Active 2026 roster from the official directory, checked 2026-12-13.
+// 2026 roster from the independent Chuo long-distance directory, checked 2026-12-13.
 // High-school marks (asterisked by the club) and empty placeholders are omitted.
 const profiles = [
   ["23_Fujita_Daichi", "藤田 大智", 4, "西脇工業", "13:28.68", "27:40.50", "1:02:01", "3:46.14", "", "8:19.39"],
@@ -64,6 +64,12 @@ export const CHUO_ATHLETES = profiles.map(([id,name,grade,high_school,...marks])
 });
 
 const athleteById=new Map(CHUO_ATHLETES.map(athlete=>[athlete.id.slice(5),athlete]));
+
+export const CHUO_LEADERSHIP_SOURCE = 'https://chuo-tf.com/member-long/4th-grade/';
+export const CHUO_LEADERSHIP = [
+  [athleteById.get('23_Fujita_Daichi').name,'profileEkidenCaptain'],
+  [athleteById.get('23_Yamasaki_Sota').name,'profileEkidenManager'],
+];
 
 export const CHUO_EKIDEN = [{
   race:'zen',year:2026,edition:58,rank:5,total:'5:11:29',date:'2026-11-01',
