@@ -17,7 +17,7 @@ import {ATHLETE_HIGHLIGHTS} from '../data/athlete-highlights.js';
 import {COMPETITIONS as WASEDA_COMPETITIONS} from '../data/competition-schedule.js';
 import {ATHLETE_MEDIA} from '../data/athlete-media.js';
 import {ATHLETE_SOCIAL_LINKS} from '../data/athlete-social-links.js';
-import {OFFICIAL_LINK_GROUPS} from '../data/official-links.js';
+import {OFFICIAL_LINK_GROUPS,CHUO_OFFICIAL_LINK_GROUPS} from '../data/official-links.js';
 import {t,language,setLanguage,loadLanguage,translateStatic,LOCALES,languageTag} from './i18n.js';
 import {applyRouteMeta} from './seo.js';
 import {pathForToken,preferPathUrl,routeHead,routeParams,routeToken} from './route.js';
@@ -101,7 +101,8 @@ function renderAthleteDiaries(name){
  <div class="card">${current.length?renderDiaryList(current,false):''}${archive}</div></section>`;
 }
 function renderOfficialLinks(showUniversity){
- const groups=showUniversity?OFFICIAL_LINK_GROUPS:OFFICIAL_LINK_GROUPS.slice(0,2);
+ const all=isChuo?CHUO_OFFICIAL_LINK_GROUPS:OFFICIAL_LINK_GROUPS;
+ const groups=showUniversity?all:all.slice(0,2);
  return `<section class="section" aria-labelledby="official-links-title">
  <div class="section-head"><h2 id="official-links-title">${E(t('officialLinks'))}</h2>
  ${showUniversity?'':`<a class="btn btn-sm" href="#guide?official=1">${E(t('allOfficialLinks'))} →</a>`}</div>
