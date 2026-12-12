@@ -4,13 +4,13 @@ import {meetLabel,recordLabel} from './record-names.js';
 const dayPattern=/^\d{4}-\d{2}-\d{2}$/;
 const width=480,height=240,left=52,right=456,top=23,bottom=200;
 
-function chart({points,ticks,xLabels,yLabel,label,line,series,plotWidth=width,plotRight=right},E){
+function chart({points,ticks,xLabels,yLabel,label,line,lines,series,plotWidth=width,plotRight=right},E){
  const coords=rows=>rows.map(({x,y})=>`${x.toFixed(2)},${y.toFixed(2)}`).join(' ');
  return `<svg class="analysis-plot" viewBox="0 0 ${plotWidth} ${height}" role="img" aria-label="${E(label)}">
  <text x="${left}" y="13">${E(yLabel)}</text>
  ${ticks.map(({y,text})=>`<line class="analysis-grid" x1="${left}" x2="${plotRight}" y1="${y}" y2="${y}"/><text x="${left-7}" y="${y}" text-anchor="end" dominant-baseline="middle">${E(text)}</text>`).join('')}
  ${xLabels.map(({x,text})=>`<text x="${x}" y="${bottom+25}" text-anchor="middle">${E(text)}</text>`).join('')}
- ${(series||[line]).map((items,i)=>`<polyline class="analysis-line${series?` comparison-series-${i}`:''}" points="${coords(items)}"/>`).join('')}
+ ${(series||lines||[line]).map((items,i)=>`<polyline class="analysis-line${series?` comparison-series-${i}`:''}" points="${coords(items)}"/>`).join('')}
  ${points.map(({x,y,tip,value,seriesIndex})=>`<circle class="analysis-point${seriesIndex===undefined?'':` comparison-series-${seriesIndex}`}" cx="${x}" cy="${y}" r="4"><title>${E(tip)}</title></circle>
  ${value==null?'':`<text class="analysis-value" x="${x}" y="${y+17}" text-anchor="middle">${E(value)}</text>`}`).join('')}
  </svg>`;
@@ -202,4 +202,39 @@ export function renderEkidenRankChart(race,{t,E}){
  <figcaption><strong>${E(title)}</strong><p>${E(t('rankChartNote'))}</p></figcaption>
  ${chart({points,ticks,xLabels,yLabel:t('teamRank'),label:`${race.year} · ${title} · ${ranks.join(' → ')}`,line:points},E)}
  </figure>`;
+}
+
+
+export function renderEkidenRankTrend(name,rows,{t,E,archiveLink,sourceLink}){
+ const records=rows.map(row=>({...row,year:Number(row.year),rank:Number(row.rank)}))
+   .filter(row=>Number.isInteger(row.year)&&Number.isInteger(row.rank)&&row.rank>0)
+   .sort((a,b)=>a.year-b.year);
+ if(!records.length)return '';
+ const first=records[0].year,last=records.at(-1).year;
+ const max=Math.max(2,...records.map(row=>row.rank));
+ const x=year=>first===last?(left+right)/2:left+(right-left)*(year-first)/(last-first);
+ const y=rank=>top+8+(bottom-top-16)*(rank-1)/(max-1);
+ const step=Math.ceil((max-1)/5);
+ const ticks=[...new Set([1,...Array.from({length:Math.floor((max-1)/step)},(_,i)=>1+(i+1)*step),max])]
+   .map(rank=>({y:y(rank),text:rank}));
+ const years=Array.from({length:Math.min(6,last-first+1)},(_,i)=>
+   first+Math.round(i*(last-first)/Math.max(1,Math.min(5,last-first))));
+ const xLabels=years.map(year=>({x:x(year),text:year}));
+ const points=records.map(row=>({
+   x:x(row.year),y:y(row.rank),tip:`${row.year} · ${t('teamRank')} ${row.rank}`
+ }));
+ const lines=[];
+ records.forEach((row,index)=>{
+   if(row.year!==records[index-1]?.year+1)lines.push([]);
+   lines.at(-1).push(points[index]);
+ });
+ return `<article class="card ekiden-trend">
+ <h2>${E(name)}</h2>
+ ${chart({points,ticks,xLabels,lines,yLabel:t('teamRank'),label:`${name} · ${t('ekidenRankTrendTitle')}`},E)}
+ <details><summary>${E(t('ekidenRankTrendYears'))}</summary>
+ <div class="table-wrap"><table class="data-table">
+ <thead><tr><th scope="col">${E(t('filterYear'))}</th><th scope="col">${E(t('teamRank'))}</th><th scope="col">${E(t('source'))}</th></tr></thead>
+ <tbody>${[...records].reverse().map(row=>`<tr><th scope="row"><a href="${E(archiveLink(row.race,row.year))}">${E(row.year)}</a></th>
+ <td>${E(row.rank)}</td><td>${sourceLink(row.source)||'—'}</td></tr>`).join('')}</tbody></table></div></details>
+ </article>`;
 }
