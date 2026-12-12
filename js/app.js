@@ -39,6 +39,7 @@ settings.addEventListener('change',()=>{
 });
 document.documentElement.dataset.team=activeTeam;
 if(isChuo){
+ document.querySelector('meta[name="theme-color"]')?.setAttribute('content','#571313');
  if(!document.querySelector('base'))document.head.prepend(document.createElement('base'));
  document.querySelector('base').href='/?team=chuo';
 }
