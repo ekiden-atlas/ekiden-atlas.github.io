@@ -27,15 +27,19 @@ import {DATA_SNAPSHOT} from '../data/roster.js';
 import {renderAdminPage,detachAdmin} from './admin.js';
 import {bindRecruitResultsEditor,loadPrivateAthletes,recruitResultForDisplay} from './admin-recruits.js';
 const app=document.querySelector('#app');
-const settings=document.querySelector('#atlas-team');
-settings.value=activeTeam;
-settings.addEventListener('change',()=>{
- const head=routeHead();
- const target=['athletes','results','schedule','archive','archive/school','archive/alltime','archive/charts','archive/timemachine','ekiden/hak','ekiden/izu','ekiden/zen'].includes(head)?head:'';
- const url=new URL(target?'/'+target+'/':'/',location.origin);
- if(settings.value==='chuo')url.searchParams.set('team','chuo');
- if(target.startsWith('ekiden/')&&routeParams().has('leg'))url.searchParams.set('leg',routeParams().get('leg'));
- location.assign(url);
+const teamButtons=[...document.querySelectorAll('#atlas-team [data-team-btn]')];
+teamButtons.forEach(btn=>{
+ const team=btn.dataset.teamBtn;
+ btn.setAttribute('aria-pressed',String(team===activeTeam));
+ btn.addEventListener('click',()=>{
+  if(team===activeTeam)return;
+  const head=routeHead();
+  const target=['athletes','results','schedule','archive','archive/school','archive/alltime','archive/charts','archive/timemachine','ekiden/hak','ekiden/izu','ekiden/zen'].includes(head)?head:'';
+  const url=new URL(target?'/'+target+'/':'/',location.origin);
+  if(team==='chuo')url.searchParams.set('team','chuo');
+  if(target.startsWith('ekiden/')&&routeParams().has('leg'))url.searchParams.set('leg',routeParams().get('leg'));
+  location.assign(url);
+ });
 });
 document.documentElement.dataset.team=activeTeam;
 if(isChuo){
