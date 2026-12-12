@@ -71,6 +71,19 @@ export const CHUO_LEADERSHIP = [
   [athleteById.get('23_Yamasaki_Sota').name,'profileEkidenManager'],
 ];
 
+// Team registration only. The organizer has yet to announce section assignments.
+export const CHUO_HAKONE_TEAM_ENTRY = {
+  title:'scheduleTeamEntry',
+  published:'2026-12-10',
+  source:'https://www.kgrr.org/files/competition/148/40/103hakoneteamentry1211.pdf',
+  athletes:[
+    '後藤 琉太朗','佐藤 蓮','柴田 大地','藤田 大智','本間 颯',
+    '池田 慶次郎','岡田 開成','佐藤 大介','田原 琥太郎','並川 颯太','原田 望睦',
+    '長谷川 大翔','濵口 大和','三宅 悠斗',
+    '栗村 凌','末田 唯久海'
+  ]
+};
+
 export const CHUO_EKIDEN = [{
   race:'zen',year:2026,edition:58,rank:5,total:'5:11:29',date:'2026-11-01',
   source:CHUO_SOURCE+'2026/11/01/261101result_zenkoku/',
