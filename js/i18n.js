@@ -1137,6 +1137,7 @@ export function setLanguage(value){
   document.documentElement.lang=languageTag();
 }
 const chuoCopy={
+ homeMeetAthletes:['认识中央大学选手','認識中央大學選手','中央大学の選手を知る'],
  site:['中央大学长跑档案','中央大學長跑檔案','中央大学長距離アーカイブ'],
  heroTitle:['中央大学长距离档案','中央大學長距離檔案','中央大学長距離アーカイブ'],
  heroDesc:['查看中央大学长距离组选手的个人最佳、赛果和驿传出场。','查看中央大學長距離組選手的個人最佳、賽果和驛傳出場。','中央大学長距離ブロックの自己ベスト、大会結果、駅伝成績を掲載します。'],
