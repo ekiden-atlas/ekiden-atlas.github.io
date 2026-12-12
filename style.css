@@ -302,10 +302,24 @@
  align-items: start;
 }
 .ekiden-trend-section { margin-block-start: 24px; }
-.ekiden-trend-section .analysis-chart-grid { margin-block-start: 14px; }
 .ekiden-trend summary { cursor: pointer; }
 .ekiden-trend .table-wrap { margin-block-start: 12px; }
-.ekiden-trend .analysis-point:hover { r: 6; }
+.ekiden-trend-list { display: grid; gap: 16px; margin-block: 16px; }
+.ekiden-trend h3, .trend-overview h3 { margin-block-start: 0; }
+.ekiden-trend .analysis-plot, .trend-overview .analysis-plot { margin-inline: auto; }
+.trend-controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; }
+.trend-controls .field { flex: 1 1 9rem; max-width: 14rem; }
+.trend-controls input[type=range] { width: 100%; accent-color: var(--wine); }
+.trend-overview svg { touch-action: pan-y; cursor: crosshair; }
+.trend-window { fill: var(--wine); fill-opacity: .12; stroke: var(--wine); stroke-opacity: .4; }
+.trend-overview .analysis-line { stroke: var(--series-color); stroke-width: 1.4; }
+.trend-overview .analysis-point { fill: var(--series-color); }
+.trend-point { cursor: pointer; }
+.trend-hit { fill: transparent; }
+.trend-point:hover .analysis-point,
+.trend-point:focus-visible .analysis-point,
+.trend-point[aria-pressed=true] .analysis-point { r: 7; }
+.trend-annotation { display: block; min-height: 1.65em; font-weight: 700; color: var(--wine); }
 .analysis-chart-grid article { min-width: 0; }
 .analysis-chart-grid article > h2 { margin: 0; }
 .analysis-chart-grid article > h2 a { text-decoration: underline; text-underline-offset: 3px; }

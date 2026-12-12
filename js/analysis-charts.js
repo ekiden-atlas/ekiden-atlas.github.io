@@ -4,13 +4,13 @@ import {meetLabel,recordLabel} from './record-names.js';
 const dayPattern=/^\d{4}-\d{2}-\d{2}$/;
 const width=480,height=240,left=52,right=456,top=23,bottom=200;
 
-function chart({points,ticks,xLabels,yLabel,label,line,lines,series,plotWidth=width,plotRight=right},E){
+function chart({points,ticks,xLabels,yLabel,label,line,series,plotWidth=width,plotRight=right},E){
  const coords=rows=>rows.map(({x,y})=>`${x.toFixed(2)},${y.toFixed(2)}`).join(' ');
  return `<svg class="analysis-plot" viewBox="0 0 ${plotWidth} ${height}" role="img" aria-label="${E(label)}">
  <text x="${left}" y="13">${E(yLabel)}</text>
  ${ticks.map(({y,text})=>`<line class="analysis-grid" x1="${left}" x2="${plotRight}" y1="${y}" y2="${y}"/><text x="${left-7}" y="${y}" text-anchor="end" dominant-baseline="middle">${E(text)}</text>`).join('')}
  ${xLabels.map(({x,text})=>`<text x="${x}" y="${bottom+25}" text-anchor="middle">${E(text)}</text>`).join('')}
- ${(series||lines||[line]).map((items,i)=>`<polyline class="analysis-line${series?` comparison-series-${i}`:''}" points="${coords(items)}"/>`).join('')}
+ ${(series||[line]).map((items,i)=>`<polyline class="analysis-line${series?` comparison-series-${i}`:''}" points="${coords(items)}"/>`).join('')}
  ${points.map(({x,y,tip,value,seriesIndex})=>`<circle class="analysis-point${seriesIndex===undefined?'':` comparison-series-${seriesIndex}`}" cx="${x}" cy="${y}" r="4"><title>${E(tip)}</title></circle>
  ${value==null?'':`<text class="analysis-value" x="${x}" y="${y+17}" text-anchor="middle">${E(value)}</text>`}`).join('')}
  </svg>`;
@@ -205,36 +205,143 @@ export function renderEkidenRankChart(race,{t,E}){
 }
 
 
-export function renderEkidenRankTrend(name,rows,{t,E,archiveLink,sourceLink}){
- const records=rows.map(row=>({...row,year:Number(row.year),rank:Number(row.rank)}))
-   .filter(row=>Number.isInteger(row.year)&&Number.isInteger(row.rank)&&row.rank>0)
-   .sort((a,b)=>a.year-b.year);
- if(!records.length)return '';
- const first=records[0].year,last=records.at(-1).year;
- const max=Math.max(2,...records.map(row=>row.rank));
+let trendRange;
+
+function smoothTrend(points){
+ return points.map(({x,y},i)=>{
+   if(!i)return `M ${x} ${y}`;
+   const prev=points[i-1],bend=(x-prev.x)*.24;
+   return `C ${prev.x+bend} ${prev.y} ${x-bend} ${y} ${x} ${y}`;
+ }).join(' ');
+}
+
+function trendPlot(records,first,last,{t,E,overview=false,max}){
  const x=year=>first===last?(left+right)/2:left+(right-left)*(year-first)/(last-first);
  const y=rank=>top+8+(bottom-top-16)*(rank-1)/(max-1);
- const step=Math.ceil((max-1)/5);
- const ticks=[...new Set([1,...Array.from({length:Math.floor((max-1)/step)},(_,i)=>1+(i+1)*step),max])]
-   .map(rank=>({y:y(rank),text:rank}));
- const years=Array.from({length:Math.min(6,last-first+1)},(_,i)=>
-   first+Math.round(i*(last-first)/Math.max(1,Math.min(5,last-first))));
- const xLabels=years.map(year=>({x:x(year),text:year}));
- const points=records.map(row=>({
-   x:x(row.year),y:y(row.rank),tip:`${row.year} · ${t('teamRank')} ${row.rank}`
+ const points=records.filter(row=>row.year>=first&&row.year<=last).map(row=>({
+   ...row,x:x(row.year),y:y(row.rank),label:`${row.year} · ${t('teamRank')} ${row.rank}`
  }));
- const lines=[];
- records.forEach((row,index)=>{
-   if(row.year!==records[index-1]?.year+1)lines.push([]);
-   lines.at(-1).push(points[index]);
+ const segments=[];
+ points.forEach((point,index)=>{
+   if(point.year!==points[index-1]?.year+1)segments.push([]);
+   segments.at(-1).push(point);
  });
- return `<article class="card ekiden-trend">
- <h2>${E(name)}</h2>
- ${chart({points,ticks,xLabels,lines,yLabel:t('teamRank'),label:`${name} · ${t('ekidenRankTrendTitle')}`},E)}
- <details><summary>${E(t('ekidenRankTrendYears'))}</summary>
- <div class="table-wrap"><table class="data-table">
- <thead><tr><th scope="col">${E(t('filterYear'))}</th><th scope="col">${E(t('teamRank'))}</th><th scope="col">${E(t('source'))}</th></tr></thead>
- <tbody>${[...records].reverse().map(row=>`<tr><th scope="row"><a href="${E(archiveLink(row.race,row.year))}">${E(row.year)}</a></th>
- <td>${E(row.rank)}</td><td>${sourceLink(row.source)||'—'}</td></tr>`).join('')}</tbody></table></div></details>
- </article>`;
+ const paths=segments.map(segment=>`<path class="analysis-line" d="${smoothTrend(segment)}"/>`).join('');
+ if(overview)return paths+points.map(point=>`<circle class="analysis-point" cx="${point.x}" cy="${point.y}" r="2.7"/>`).join('');
+ const step=Math.ceil((max-1)/5);
+ const ticks=[1,...Array.from({length:Math.floor((max-1)/step)},(_,i)=>1+(i+1)*step)];
+ const labels=Math.min(6,last-first+1);
+ return `<svg class="analysis-plot" viewBox="0 0 ${width} ${height}" role="group" aria-label="${E(t('ekidenRankTrendTitle'))}">
+ ${ticks.map(rank=>`<line class="analysis-grid" x1="${left}" x2="${right}" y1="${y(rank)}" y2="${y(rank)}"/><text x="${left-8}" y="${y(rank)}" text-anchor="end" dominant-baseline="middle">${rank}</text>`).join('')}
+ ${Array.from({length:labels},(_,i)=>{
+   const year=first+Math.round(i*(last-first)/Math.max(1,labels-1));
+   return `<text x="${x(year)}" y="${bottom+25}" text-anchor="middle">${year}</text>`;
+ }).join('')}
+ ${paths}
+ ${points.map(point=>`<g class="trend-point" tabindex="0" role="button" aria-label="${E(point.label)}" aria-pressed="false" data-trend-point="${E(point.label)}">
+ <circle class="trend-hit" cx="${point.x}" cy="${point.y}" r="11"/>
+ <circle class="analysis-point" cx="${point.x}" cy="${point.y}" r="4.5"/></g>`).join('')}
+ </svg>`;
+}
+
+export function mountEkidenRankTrends(root,races,{t,E,archiveLink,sourceLink}){
+ const groups=races.map(({name,rows})=>{
+   const records=rows.map(row=>({...row,year:Number(row.year),rank:Number(row.rank)}))
+     .filter(row=>Number.isInteger(row.year)&&Number.isInteger(row.rank)&&row.rank>0)
+     .sort((a,b)=>a.year-b.year);
+   return {name,records,max:Math.max(2,...records.map(row=>row.rank))};
+ });
+ const years=groups.flatMap(({records})=>records.map(row=>row.year));
+ if(!years.length){root.textContent=t('empty');return;}
+ const min=Math.min(...years),max=Math.max(...years);
+ let [first,last]=trendRange?.map(year=>Math.max(min,Math.min(max,year)))??[Math.max(min,max-14),max];
+ const options=Array.from({length:max-min+1},(_,i)=>`<option>${min+i}</option>`).join('');
+ const control=(key,label)=>`<label class="field">${E(t(label))}<select data-trend-year="${key}">${options}</select></label>`;
+ const slider=(key,label)=>`<label class="field">${E(t(label))}<input type="range" min="${min}" max="${max}" data-trend-year="${key}"></label>`;
+ root.innerHTML=`<section class="ekiden-trend-section" aria-labelledby="ekiden-trend-title">
+ <h2 id="ekiden-trend-title">${E(t('ekidenRankTrendTitle'))}</h2>
+ <p>${E(t('ekidenRankTrendNote'))}</p>
+ <div class="trend-controls">${control('first','ekidenTrendStart')}${control('last','ekidenTrendEnd')}
+ <button type="button" class="btn btn-sm" data-trend-reset>${E(t('ekidenTrendRecent'))}</button></div>
+ <div class="ekiden-trend-list" data-trend-list></div>
+ <section class="card trend-overview" aria-labelledby="trend-overview-title">
+ <h3 id="trend-overview-title">${E(t('ekidenTrendOverview'))}</h3>
+ <ul class="comparison-legend">${groups.map(({name},i)=>`<li class="comparison-series-${i}">${E(name)}</li>`).join('')}</ul>
+ <svg class="analysis-plot" viewBox="0 0 ${width} ${height}" aria-hidden="true">
+ <rect class="trend-window" x="${left}" y="${top}" height="${bottom-top}"/>
+ ${groups.map(({records},i)=>`<g class="comparison-series-${i}">${trendPlot(records,min,max,{t,E,max:Math.max(...groups.map(group=>group.max)),overview:true})}</g>`).join('')}
+ <text x="${left}" y="${bottom+25}" text-anchor="middle">${min}</text>
+ <text x="${right}" y="${bottom+25}" text-anchor="middle">${max}</text></svg>
+ <div class="trend-controls">${slider('first','ekidenTrendStart')}${slider('last','ekidenTrendEnd')}</div>
+ </section></section>`;
+ const list=root.querySelector('[data-trend-list]');
+ const windowRect=root.querySelector('.trend-window');
+ const overview=windowRect.ownerSVGElement;
+ let dragStart;
+ const redraw=()=>{
+   for(const input of root.querySelectorAll('[data-trend-year]')){
+     input.value=input.dataset.trendYear==='first'?first:last;
+   }
+   const scale=(right-left)/Math.max(1,max-min);
+   windowRect.setAttribute('x',left+scale*(first-min));
+   windowRect.setAttribute('width',Math.max(2,scale*(last-first)));
+   list.innerHTML=groups.map(({name,records,max})=>{
+     const shown=records.filter(row=>row.year>=first&&row.year<=last);
+     return `<article class="card ekiden-trend"><h3>${E(name)}</h3>
+     ${shown.length?trendPlot(shown,first,last,{t,E,max}):`<p>${E(t('empty'))}</p>`}
+     <output class="trend-annotation" aria-live="polite"></output>
+     ${shown.length?`<details><summary>${E(t('ekidenRankTrendYears'))}</summary>
+     <div class="table-wrap"><table class="data-table">
+     <thead><tr><th scope="col">${E(t('filterYear'))}</th><th scope="col">${E(t('teamRank'))}</th><th scope="col">${E(t('source'))}</th></tr></thead>
+     <tbody>${[...shown].reverse().map(row=>`<tr><th scope="row"><a href="${E(archiveLink(row.race,row.year))}">${row.year}</a></th>
+     <td>${row.rank}</td><td>${sourceLink(row.source)||'—'}</td></tr>`).join('')}</tbody></table></div></details>`:''}
+     </article>`;
+   }).join('');
+ };
+ root.addEventListener('input',event=>{
+   const input=event.target;
+   if(!input.matches('[data-trend-year]'))return;
+   const year=Number(input.value);
+   if(input.dataset.trendYear==='first'){first=year;last=Math.max(first,last);}
+   else{last=year;first=Math.min(first,last);}
+   trendRange=[first,last];
+   redraw();
+ });
+ const pointerYear=event=>{
+   const {x}=new DOMPoint(event.clientX,event.clientY).matrixTransform(overview.getScreenCTM().inverse());
+   return Math.min(max,Math.max(min,Math.round(min+(max-min)*(x-left)/(right-left))));
+ };
+ overview.addEventListener('pointerdown',event=>{
+   if(!event.isPrimary||event.button!==0)return;
+   dragStart=pointerYear(event);
+   overview.setPointerCapture(event.pointerId);
+ });
+ overview.addEventListener('pointermove',event=>{
+   if(dragStart===undefined||!overview.hasPointerCapture(event.pointerId))return;
+   const year=pointerYear(event);
+   first=Math.min(dragStart,year);last=Math.max(dragStart,year);
+   trendRange=[first,last];
+   redraw();
+ });
+ overview.addEventListener('lostpointercapture',()=>{dragStart=undefined;});
+ const selectPoint=point=>{
+   const card=point.closest('.ekiden-trend');
+   card.querySelector('[aria-pressed="true"]')?.setAttribute('aria-pressed','false');
+   point.setAttribute('aria-pressed','true');
+   card.querySelector('output').textContent=point.dataset.trendPoint;
+ };
+ root.addEventListener('click',event=>{
+   const point=event.target.closest('[data-trend-point]');
+   if(point)selectPoint(point);
+   if(event.target.closest('[data-trend-reset]')){
+     first=Math.max(min,max-14);last=max;trendRange=undefined;redraw();
+   }
+ });
+ root.addEventListener('keydown',event=>{
+   if(event.target.matches('[data-trend-point]')&&['Enter',' '].includes(event.key)){
+     event.preventDefault();
+     selectPoint(event.target);
+   }
+ });
+ redraw();
 }

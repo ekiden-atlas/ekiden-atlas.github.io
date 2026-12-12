@@ -3,7 +3,7 @@ import {CHUO_SOURCE,CHUO_ROSTER_SOURCE,CHUO_LEADERSHIP,CHUO_LEADERSHIP_SOURCE,CH
 import {EKIDEN_COURSES} from '../data/ekiden-courses.js';
 import {HAKONE_GUIDE_SOURCE} from '../data/hakone-2027-athlete-guide.js';
 import {athleteGuide,matchesAthleteSearch} from './athlete-search.js';
-import {profileGrowthEvents,renderAthleteGrowth,selectAthleteGrowthResult,renderEkidenRankChart,renderEkidenRankTrend} from './analysis-charts.js';
+import {profileGrowthEvents,renderAthleteGrowth,selectAthleteGrowthResult,renderEkidenRankChart,mountEkidenRankTrends} from './analysis-charts.js';
 import {renderWatchPage,watchStar,toggleWatched,setCompared,setWatchEvent,setWatchSeasonFilter} from './athlete-watch.js';
 import {CLUB_DIARIES} from '../data/club-diaries.js';
 import {RECENT_UPDATES} from '../data/recent-updates.js';
@@ -1098,18 +1098,12 @@ function archiveTab(path){
 }
 function renderArchiveCharts(){
  const history=ekiden();
- const trends=ekidenSeason.map(({race})=>renderEkidenRankTrend(raceName(race),history.filter(row=>row.race===race),{
-   t,E,archiveLink:raceArchiveLink,sourceLink
- })).join('');
  const races=history.map(race=>{
    const plot=renderEkidenRankChart(race,{t,E});
    return plot?`<article class="card"><h2><a href="${raceArchiveLink(race.race,race.year)}">${E(race.year)} ${E(raceName(race.race))}</a></h2>
    ${plot}${sourceLink(race.source)}</article>`:'';
  }).join('');
- return `${trends?`<section class="ekiden-trend-section" aria-labelledby="ekiden-trend-title">
- <h2 id="ekiden-trend-title">${E(t('ekidenRankTrendTitle'))}</h2>
- <p>${E(t('ekidenRankTrendNote'))}</p>
- <div class="analysis-chart-grid">${trends}</div></section>`:`<p>${E(t('empty'))}</p>`}
+ return `<div id="ekiden-trends"></div>
  ${races?`<div class="analysis-chart-grid">${races}</div>`:''}`;
 }
 function renderArchive(tab){
@@ -1299,7 +1293,12 @@ if(current==='archive'){
    renderRaceList();
  }else if(tab==='timemachine'){
    renderTimeMachine(document.querySelector('#time-machine-root'),{E,sourceLink,params:routeParams(),url:next=>history.replaceState(history.state,'',next)});
- }else if(tab!=='charts'){
+ }else if(tab==='charts'){
+   const history=ekiden();
+   mountEkidenRankTrends(document.querySelector('#ekiden-trends'),ekidenSeason.map(({race})=>({
+     name:raceName(race),rows:history.filter(row=>row.race===race)
+   })),{t,E,archiveLink:raceArchiveLink,sourceLink});
+ }else{
    document.querySelector('#history-gender').value=rankingFilters[tab].gender;
    document.querySelector('#history-event').value=rankingFilters[tab].event;
    historyTable(tab);
