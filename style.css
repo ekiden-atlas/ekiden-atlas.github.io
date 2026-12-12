@@ -1089,6 +1089,10 @@ html[lang="ja"] .home-ob-ticker-track{font-family:"Hiragino Mincho ProN","Yu Min
 @media(prefers-reduced-motion:reduce){.ai-fab{transition:none}.ai-fab:hover{transform:none}}
 
 
-:root[data-team="chuo"]{--wine:#a3192d;--wine2:#bd3144;--ink:#311b20;--cream:#f8eeee;--pink:#fae5e8;--line:#ecdadd}
+/* Chuo’s official site uses brick red #a4423a and dark red #571313. */
+:root[data-team="chuo"]{--wine:#762e28;--wine2:#a4423a;--ink:#2e201d;--cream:#f5eeea;--pink:#f4e5df;--line:#e9d9d2}
+[data-team="chuo"] .hero{background:radial-gradient(circle at 88% 17%,#8e423a 0,transparent 34%),linear-gradient(135deg,#391816 10%,#571313 61%,#361b18)}
+[data-team="chuo"] .brand-emblem{border-color:#d6aaa0}
+[data-team="chuo"] :is(.desktop-nav,.mobile-nav) a.active{background:var(--pink)}
 #atlas-team{font:inherit;font-size:.82rem;max-width:7em;padding:4px;border:1px solid var(--line);border-radius:5px;background:var(--white);color:var(--ink)}
 [data-team="chuo"] [data-nav="forum"],[data-team="chuo"] #ai-fab{display:none}
