@@ -1148,6 +1148,7 @@ const chuoCopy={
  ecChuoHistory:['中央大学历年区间成绩','中央大學歷年區間成績','中央大学の歴代区間成績'],
  officialTrackClub:['中央大学田径部','中央大學田徑部','中央大学陸上競技部'],
  officialUniversity:['中央大学','中央大學','中央大学'],
+ footerAboutBefore:['本站为个人运营的非官方资料站，与中央大学、同田径部及各赛事主办方无关。若发现成绩有误或需要更正、删除，请通过','本站為個人營運的非官方資料站，與中央大學、同田徑部及各賽事主辦方無關。若發現成績有誤或需要更正、刪除，請透過','本サイトは個人運営の非公式資料サイトです。中央大学・同陸上競技部・各大会主催者とは関係ありません。記録の誤りや掲載内容の訂正・削除は、'],
 };
 export function t(key, params={}){const path=key.split('.');let value=(isChuo?chuoCopy[key]?.[{zh:0,'zh-Hant':1,ja:2}[locale]]:undefined)??path.reduce((o,k)=>o?.[k],DICTS[locale]); if(value===undefined)value=path.reduce((o,k)=>o?.[k],DICTS.zh);if(typeof value==='string')return value.replace(/\{(\w+)\}/g,(_,k)=>String(params[k]??''));return value??key;}
 export function translateStatic(root=document){root.querySelectorAll('[data-i18n]').forEach(el=>{el.textContent=t(el.dataset.i18n)});root.querySelectorAll('[data-i18n-placeholder]').forEach(el=>{el.placeholder=t(el.dataset.i18nPlaceholder)});root.querySelectorAll('[data-i18n-aria-label]').forEach(el=>{el.setAttribute('aria-label',t(el.dataset.i18nAriaLabel))});}
