@@ -1119,7 +1119,24 @@ html[lang="ja"] .home-ob-ticker-track{font-family:"Hiragino Mincho ProN","Yu Min
 
 /* Chuo’s official site uses brick red #a4423a and dark red #571313. */
 :root[data-team="chuo"]{--wine:#762e28;--wine2:#a4423a;--ink:#2e201d;--cream:#f5eeea;--pink:#f4e5df;--line:#e9d9d2}
-[data-team="chuo"] .hero{background:radial-gradient(circle at 88% 17%,#8e423a 0,transparent 34%),linear-gradient(135deg,#391816 10%,#571313 61%,#361b18)}
+[data-team="chuo"] .home-hero {
+  background: linear-gradient(115deg, #fbf7ee 0%, #f2e6d8 100%);
+  color: var(--wine);
+  border-bottom: 1px solid #e7d8c9;
+}
+[data-team="chuo"] .home-hero p { color: #53413c; }
+[data-team="chuo"] .home-hero:after { color: #762e280a; }
+[data-team="chuo"] .home-hero .btn-on-dark { background: var(--wine); border-color: var(--wine); color: #fff; }
+[data-team="chuo"] .home-hero .btn-on-dark:hover { background: #59211d; }
+[data-team="chuo"] .home-hero .btn-outline-dark { background: #fffaf3; border-color: #c6a89b; color: var(--wine); }
+[data-team="chuo"] .home-hero .btn-outline-dark:hover { background: #f3e3d8; }
+[data-team="chuo"] .home-course-entry { background: #fffcf6; border-color: #e2cfc1; }
+[data-team="chuo"] .home-course-label span { color: #6a5249; }
+[data-team="chuo"] .home-course-links a { background: #f2e7da; border-color: #d9c2ae; color: #623d2a; }
+[data-team="chuo"] .home-course-links a[href="#ekiden/zen"] { background: #f1e0db; border-color: #d8b5a9; color: #762e28; }
+[data-team="chuo"] .home-course-links a[href="#ekiden/hak"] { background: #eae5dd; border-color: #cfc4b6; color: #50453d; }
+[data-team="chuo"] .home-course-links a:hover { box-shadow: inset 0 0 0 1px currentColor; }
+[data-team="chuo"] .home-hero :is(.btn,.home-course-links a):focus-visible { outline: 2px solid var(--wine); outline-offset: 2px; }
 [data-team="chuo"] .brand-emblem{border-color:#d6aaa0}
 [data-team="chuo"] :is(.desktop-nav,.mobile-nav) a.active{background:var(--pink)}
 #atlas-team{font:inherit;font-size:.82rem;max-width:7em;padding:4px;border:1px solid var(--line);border-radius:5px;background:var(--white);color:var(--ink)}
