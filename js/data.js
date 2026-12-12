@@ -1,5 +1,6 @@
 import {isChuo} from './team.js';
-import {CHUO_ATHLETES,CHUO_RESULTS,CHUO_EKIDEN} from '../data/chuo.js';
+import {CHUO_ATHLETES,CHUO_RESULTS} from '../data/chuo.js';
+import {CHUO_EKIDEN} from '../data/chuo-ekiden-history.js';
 import {meetLabel,recordLabel} from './record-names.js';
 import {isLongDistanceEvent} from '../scripts/lib/official-import/long-distance.mjs';
 import {OFFICIAL_CLUB_ROSTER} from '../data/official-club-roster.js';
