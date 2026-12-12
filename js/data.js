@@ -435,7 +435,8 @@ function computePersonalResults(){
 // fuller date, then the better-verified one. Rows already spelled the same are left as they are.
 export function specialtyPbs(name){return memo('specialty:'+(name||''),()=>computeSpecialtyPbs(name));}
 function computeSpecialtyPbs(name){
- if(isChuo)return [];
+ if(isChuo)return CHUO_ATHLETES.filter(a=>!name||athleteKey(a.name)===athleteKey(name))
+   .flatMap(a=>a.specialtyPbs.map(mark=>({...mark,name:a.name})));
  return applyManaged('specialty_pb',[...(state.official?.specialtyPb||[]),...rowsOf('EARLIER_SPECIALTY_PBS')],x=>x.id)
    .filter(x=>!name||athleteKey(x.name)===athleteKey(name));
 }
