@@ -153,7 +153,9 @@ export async function renderEkidenCourse(root,{id,t,base='.',lang,leg}={}){
       p.innerHTML=`<h2>${E(hasDays?(st.day===1?tr('ecDay1'):tr('ecDay2')):tr('ecOverview'))}</h2>${routeLabel(ls[0].from,ls.at(-1).to)}
       <div class="ec-stats"><div><small>${E(tr('ecTotal'))}</small><strong>${tot.toFixed(1)} km</strong></div><div><small>${E(tr('ecLegs'))}</small><strong>${ls.length}</strong></div><div><small>${E(tr('ecMaxE'))}</small><strong>${Math.max(...ls.map(l=>l.maxE))} m</strong></div></div><p class="hint">${E(tr('ecHint'))}</p>`;return}
     const l=byLeg(st.sel),r=l.record;
-    const history=isChuo?ekiden().filter(row=>row.race===id).flatMap(row=>row.legs.filter(leg=>leg.leg===l.leg).map(leg=>({...leg,year:row.year}))):l.waseda;
+    const chuoRows=isChuo?ekiden().filter(row=>row.race===id).sort((a,b)=>b.year-a.year):[];
+    const minYear=chuoRows.length?chuoRows[0].year-4:0;
+    const history=isChuo?chuoRows.filter(row=>row.year>=minYear).flatMap(row=>row.legs.filter(leg=>leg.leg===l.leg).map(leg=>({...leg,year:row.year}))):l.waseda;
     p.innerHTML=`<div class="ec-panel-top"><span class="tag-leg" style="--c:${col(l.leg)}">${E(tr('ecLeg',{leg:l.leg}))}</span><button type="button" class="ec-close">${E(tr('ecClose'))}</button></div><h2>${E(tr('ecLeg',{leg:l.leg}))}</h2>
      ${routeLabel(l.from,l.to)}
      <div class="ec-stats"><div><small>${E(tr('ecDist'))}</small><strong>${l.km.toFixed(1)} km</strong></div><div><small>${E(tr('ecGain'))}</small><strong>${l.gain} m</strong></div><div><small>${E(tr('ecLoss'))}</small><strong>${l.loss} m</strong></div></div>
