@@ -84,17 +84,6 @@ export const CHUO_HAKONE_TEAM_ENTRY = {
   ]
 };
 
-export const CHUO_EKIDEN = [{
-  race:'zen',year:2026,edition:58,rank:5,total:'5:11:29',date:'2026-11-01',
-  source:CHUO_SOURCE+'2026/11/01/261101result_zenkoku/',
-  legs:[
-    [1,'26_Tzu_Chieh_Chien','27:49',4],[2,'26_Kurimura_Ryo','32:42',13],
-    [3,'24_Sato_Daisuke','33:45',3],[4,'23_Shibata_Daichi','34:12',9],
-    [5,'25_Miyake_Yuto','35:41',5],[6,'24_Namikawa_Sota','36:54',2],
-    [7,'24_Okada_Kaisei','51:44',5],[8,'23_Fujita_Daichi','58:42',9],
-  ].map(([leg,athleteId,time,rank])=>({leg,name:athleteById.get(athleteId).name,time,rank})),
-}];
-
 export const CHUO_RESULTS = [
   ['23_Fujita_Daichi','1:02:01',2,true],['25_Miyake_Yuto','1:02:28',3],['24_Okada_Kaisei','1:03:19',4],
   ['24_Sato_Daisuke','1:03:19',5],['26_Tzu_Chieh_Chien','1:03:22',6,true],['23_Shibata_Daichi','1:03:26',9],
