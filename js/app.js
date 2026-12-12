@@ -1,5 +1,5 @@
 import {activeTeam,isChuo} from './team.js';
-import {CHUO_SOURCE,CHUO_ROSTER_SOURCE,CHUO_LEADERSHIP,CHUO_LEADERSHIP_SOURCE} from '../data/chuo.js';
+import {CHUO_SOURCE,CHUO_ROSTER_SOURCE,CHUO_LEADERSHIP,CHUO_LEADERSHIP_SOURCE,CHUO_HAKONE_TEAM_ENTRY} from '../data/chuo.js';
 import {EKIDEN_COURSES} from '../data/ekiden-courses.js';
 import {HAKONE_GUIDE_SOURCE} from '../data/hakone-2027-athlete-guide.js';
 import {athleteGuide,matchesAthleteSearch} from './athlete-search.js';
@@ -49,7 +49,9 @@ if(isChuo){
  document.querySelector('base').href='/?team=chuo';
 }
 const COMPETITIONS=isChuo?WASEDA_COMPETITIONS.filter(meet=>meet.id==='hakone-2027')
- .map(({id,title,start,end,venue,source,race})=>({id,title,start,end,venue,source,race})):WASEDA_COMPETITIONS;
+ .map(({id,title,start,end,venue,source,race,entryStatus,entrySource,entryHeading})=>({
+   id,title,start,end,venue,source,race,entryStatus,entrySource,entryHeading,entries:[CHUO_HAKONE_TEAM_ENTRY]
+ })):WASEDA_COMPETITIONS;
 const E=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const validUrl=(v,allowHttp=false)=>{try{const u=new URL(String(v));return (u.protocol==='https:'||(allowHttp&&u.protocol==='http:'))&&!u.username&&!u.password&&!/(?:^|\.)(github\.com|github\.io|githubusercontent\.com)$/.test(u.hostname)?u.href:null;}catch{return null;}};
 const sourceLink=(url,label=t('viewSource'))=>{const href=validUrl(url,true);return href?`<a href="${E(href)}" target="_blank" rel="noopener noreferrer">${E(label)} ↗</a>`:'';};
