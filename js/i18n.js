@@ -1146,6 +1146,8 @@ const chuoCopy={
  athletesDesc:['查阅已收录的中央大学选手和个人最佳成绩。','查閱已收錄的中央大學選手和個人最佳成績。','収録済みの中央大学の選手と自己ベストを確認できます。'],
  archiveDesc:['查阅已收录的中央大学驿传战绩和纪录。','查閱已收錄的中央大學驛傳戰績和紀錄。','収録済みの中央大学の駅伝成績と記録を確認できます。'],
  ecChuoHistory:['中央大学历年区间成绩','中央大學歷年區間成績','中央大学の歴代区間成績'],
+ officialTrackClub:['中央大学田径部','中央大學田徑部','中央大学陸上競技部'],
+ officialUniversity:['中央大学','中央大學','中央大学'],
 };
 export function t(key, params={}){const path=key.split('.');let value=(isChuo?chuoCopy[key]?.[{zh:0,'zh-Hant':1,ja:2}[locale]]:undefined)??path.reduce((o,k)=>o?.[k],DICTS[locale]); if(value===undefined)value=path.reduce((o,k)=>o?.[k],DICTS.zh);if(typeof value==='string')return value.replace(/\{(\w+)\}/g,(_,k)=>String(params[k]??''));return value??key;}
 export function translateStatic(root=document){root.querySelectorAll('[data-i18n]').forEach(el=>{el.textContent=t(el.dataset.i18n)});root.querySelectorAll('[data-i18n-placeholder]').forEach(el=>{el.placeholder=t(el.dataset.i18nPlaceholder)});root.querySelectorAll('[data-i18n-aria-label]').forEach(el=>{el.setAttribute('aria-label',t(el.dataset.i18nAriaLabel))});}

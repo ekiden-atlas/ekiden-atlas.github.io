@@ -44,3 +44,30 @@ export const OFFICIAL_LINK_GROUPS = [
     ]
   }
 ];
+
+export const CHUO_OFFICIAL_LINK_GROUPS = [
+  {
+    title:'officialTrackClub',
+    source:'https://chuo-tf.com/',
+    links:[
+      ['officialWebsite','https://chuo-tf.com/']
+    ]
+  },
+  {
+    title:'officialDistanceTeam',
+    source:'https://chuo-ldt.net/',
+    links:[
+      ['officialWebsite','https://chuo-ldt.net/'],
+      ['Instagram','https://www.instagram.com/chuo_ekiden/'],
+      ['YouTube','https://www.youtube.com/@Chuo_long_distance']
+    ]
+  },
+  {
+    title:'officialUniversity',
+    source:'https://www.chuo-u.ac.jp/aboutus/communication/social_media/',
+    links:[
+      ['officialWebsite','https://www.chuo-u.ac.jp/'],
+      ['X','https://x.com/Chuo_PR']
+    ]
+  }
+];
