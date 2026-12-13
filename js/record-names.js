@@ -155,6 +155,8 @@ const terminology = [
 ];
 
 const recordLabelCache = new Map();
+export const resultSchoolLabels={primarySchool:'小学',middleSchool:'中学',highSchool:'高校'};
+
 export function recordLabel(value) {
   const key = String(value ?? '');
   const hit = recordLabelCache.get(key);
