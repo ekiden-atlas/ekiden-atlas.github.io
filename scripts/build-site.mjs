@@ -129,6 +129,7 @@ async function filesUnder(directory, acc=[]){
 function hashOf(buffer){return createHash('sha256').update(buffer).digest('hex').slice(0,12);}
 // data/*.js modules may import each other; hash each one after its own imports carry their keys.
 async function versionStaticFiles(){
+ const {transform}=await import('esbuild');
  const versions={};
  const dataDir=new URL('data/',out);
  const pending=new Map();
@@ -139,9 +140,16 @@ async function versionStaticFiles(){
     const code=await readFile(file,'utf8');
     const specs=[...code.matchAll(/(?:\bfrom\s+|\bimport\s*\(\s*|\bimport\s+)(['"])\.\/([^'"?]+\.js)\1/g)].map(match=>match[2]);
     const keys=Object.fromEntries(await Promise.all(specs.map(async spec=>[spec,await versionData(spec)])));
-    const next=code.replace(/(\bfrom\s+|\bimport\s*\(\s*|\bimport\s+)(['"])\.\/([^'"?]+\.js)\2/g,(full,prefix,quote,spec)=>`${prefix}${quote}./${spec}?v=${keys[spec]}${quote}`);
+    const rewritten=code.replace(/(\bfrom\s+|\bimport\s*\(\s*|\bimport\s+)(['"])\.\/([^'"?]+\.js)\2/g,(full,prefix,quote,spec)=>`${prefix}${quote}./${spec}?v=${keys[spec]}${quote}`);
+    const {code:next}=await transform(rewritten,{loader:'js',minify:true,charset:'utf8',legalComments:'none'});
     if(next!==code)await writeFile(file,next);
     return hashOf(next);
+   }
+   if(name.endsWith('.json')){
+    const raw=await readFile(file,'utf8');
+    const next=JSON.stringify(JSON.parse(raw));
+    if(next.length<raw.length)await writeFile(file,next);
+    return hashOf(next.length<raw.length?next:raw);
    }
    return hashOf(await readFile(file));
   })());
