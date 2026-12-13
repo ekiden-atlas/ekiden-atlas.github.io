@@ -55,9 +55,9 @@ export const CHUO_OFFICIAL_LINK_GROUPS = [
   },
   {
     title:'officialDistanceTeam',
-    source:'https://chuo-ldt.net/',
+    source:'https://chuo-tf.com/',
     links:[
-      ['officialWebsite','https://chuo-ldt.net/'],
+      ['officialWebsite','https://chuoekiden.blogspot.com/'],
       ['Instagram','https://www.instagram.com/chuo_ekiden/'],
       ['YouTube','https://www.youtube.com/@Chuo_long_distance']
     ]
