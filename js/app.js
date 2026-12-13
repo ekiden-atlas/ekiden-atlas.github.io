@@ -1034,7 +1034,7 @@ function resultPanel(records,showAthlete,name='',year){
  </div>${showAthlete?`<p>${E(t('resultsMatching'))}</p>`:''}
  <p id="result-count" role="status" tabindex="-1"></p><div class="table-wrap"><table class="data-table">
  <thead><tr>${headers.map(key=>`<th scope="col">${E(t(key))}</th>`).join('')}</tr></thead>
- <tbody id="result-rows">${!officialReady?`<tr><td colspan="${headers.length}">${E(t('loading'))}</td></tr>`:''}</tbody></table></div><div class="actions">
+ <tbody id="result-rows">${!isOfficialReady()?`<tr><td colspan="${headers.length}">${E(t('loading'))}</td></tr>`:''}</tbody></table></div><div class="actions">
  <button id="result-prev" class="btn" type="button" disabled>${E(t('previousPage'))}</button>
  <button id="result-next" class="btn" type="button" disabled>${E(t('nextPage'))}</button></div>`;
 }
