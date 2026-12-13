@@ -34,7 +34,7 @@ state.managed=[
  {kind:'athlete',record_key:'山口 竣平',payload:{grade:4},source_url:source,is_deleted:false},
  {kind:'pb',record_key:'山口 竣平:5000m',payload:{name:'山口 竣平',field:'pb5000',time:'13:11.11'},source_url:source,is_deleted:false},
  {kind:'ekiden',record_key:'race:izu:2026',payload:{rank:2},source_url:source,is_deleted:false},
- {kind:'world_rank',record_key:'山口 竣平:5000m',payload:{athlete_name:'山口 竣平',event_name:'5000m',world_rank:150,ranking_date:'2026-12-01'},source_url:source,is_deleted:false}
+ {kind:'world_rank',record_key:'山口 竣平:5000m',payload:{athlete_name:'山口 竣平',event_name:'5000m',world_rank:150,ranking_date:'2026-12-08'},source_url:source,is_deleted:false}
 ];
 assert.equal(athlete('山口 竣平').grade,4);
 assert.equal(athlete('山口 竣平').pb5000,'13:11.11');
@@ -163,7 +163,7 @@ state.managed=[];
 state.rankings=[{athlete_name:'山口 竣平',event_name:'5000m',ranking_date:'2025-10-02',source_url:source},
  {athlete_name:'山口 竣平',event_name:'5000m',ranking_date:'2026-11-18',source_url:source}];
 assert.equal(worldRankings('山口竣平').filter(row=>row.event_name==='5000m').length,1);
-assert.equal(worldRankings('山口竣平')[0].ranking_date,'2026-12-01');
+assert.equal(worldRankings('山口竣平')[0].ranking_date,'2026-12-08');
 console.log('PASS: legacy archive coverage, dated ranks, and precedence of personal-result overrides.');
 
 assert.equal(rows.filter(row=>row.date==='2026-11-15'&&row.time==='44:12').length,1);
@@ -189,15 +189,18 @@ for(const row of rows){
 }
 console.log('PASS: Japanese labels across the personal results snapshot, with event scopes preserved.');
 
-state.rankings=[{athlete_name:'本田 桜二郎',event_name:'1500m',ranking_date:'2026-12-01',world_rank:163,source_url:source}];
+state.rankings=[{athlete_name:'本田 桜二郎',event_name:'1500m',ranking_date:'2026-12-08',world_rank:163,source_url:source}];
 const official=worldRankings('本田桜二郎').find(row=>row.event_name==='1500m');
 assert.equal(official.world_rank,164);
 assert.equal(official.asia_rank,7);
 assert.equal(official.ranking_points,1135);
 assert.match(official.asia_source_url,/region=asia/);
 state.rankings=[];
-assert.equal(worldRankings().length,15);
-assert.ok(worldRankings().every(row=>row.asia_rank>0&&row.ranking_points>0&&row.ranking_date==='2026-12-01'));
+assert.equal(worldRankings().length,16);
+assert.ok(worldRankings().every(row=>row.asia_rank>0&&row.ranking_points>0&&row.ranking_date==='2026-12-08'));
+const {CHUO_WORLD_RANKINGS}=await import('../data/chuo-world-ranking-snapshot.js');
+assert.equal(CHUO_WORLD_RANKINGS.length,25);
+assert.ok(CHUO_WORLD_RANKINGS.every(row=>row.world_rank>0&&row.asia_rank>0&&row.ranking_points>0&&row.ranking_date==='2026-12-08'&&/^https:\/\/worldathletics\.org\//.test(row.source_url)&&/region=asia/.test(row.asia_source_url)));
 console.log('PASS: dated World Athletics Asia rankings, points and offline fallback.');
 
 const copenhagen=rows.filter(row=>row.id.startsWith("primary-wa-7204187-"));

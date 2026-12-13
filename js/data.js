@@ -213,7 +213,12 @@ export function athlete(name){return athletes().find(x=>x.name===name)||null;}
 export const worldRankKey=x=>x._recordKey||[x.athlete_name,x.event_name,x.ranking_date].join(':');
 export function worldRankings(name){return memo('world:'+(name||''),()=>computeWorldRankings(name));}
 function computeWorldRankings(name){
- if(isChuo)return [];
+ if(isChuo){
+   return rowsOf('CHUO_WORLD_RANKINGS')
+     .filter(x=>x.ranking_date&&x.source_url&&(!name||athleteKey(x.athlete_name)===athleteKey(name)))
+     .sort((a,b)=>String(b.ranking_date).localeCompare(String(a.ranking_date))||
+       (a.world_rank??Infinity)-(b.world_rank??Infinity));
+ }
  // Earlier drafts used undated keys. Resolve those against the matching dated snapshot.
  const byKey=new Map(state.rankings.map(row=>[worldRankKey(row),row]));
  for(const snapshot of rowsOf('VERIFIED_WORLD_RANKINGS')){

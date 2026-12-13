@@ -12,4 +12,5 @@ export {RESULT_CORRECTIONS,KUDO_UNIVERSITY_RESULTS} from '../data/result-verific
 export {SCHOOL_RESULTS} from '../data/school-results.js';
 export {EKIDEN_RECORD_HONORS} from '../data/ekiden-honors.js';
 export {VERIFIED_WORLD_RANKINGS} from '../data/world-ranking-snapshot.js';
+export {CHUO_WORLD_RANKINGS} from '../data/chuo-world-ranking-snapshot.js';
 export {AUTO_IMPORTED_RESULTS} from '../data/auto-imported-results.js';

@@ -131,7 +131,7 @@ assert.match(studentSeason.answer, /2026-11-18/);
 const waRank = await retrieveFacts('WA 积分排名', { lang: 'zh' });
 assert.equal(waRank.intent, 'ranking');
 assert.match(waRank.answer, /非 PB 排名/);
-assert.match(waRank.answer, /2026-12-01/);
+assert.match(waRank.answer, /2026-12-08/);
 assert.match(waRank.answer, /pt/);
 
 const glossary = await retrieveFacts('榜单口径区别', { lang: 'zh' });
