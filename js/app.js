@@ -429,7 +429,7 @@ const blocks={'短距離':'blockSprint','中距離':'blockMiddle','長距離':'b
 function halfPreview(row,showSource=true){
  return row?`<span class="subline">${E(t('halfPreview',{time:row.time}))} ${showSource?sourceLink(row.source):''}</span>`:'';
 }
-function athleteRows(rows){return rows.map(a=>`<tr><td><a data-roster-profile href="#athletes?${a.privateSlot?'recruit='+a.privateSlot:'name='+encodeURIComponent(a.name)}">${E(a.privateSlot?a.name:officialAthleteName(a.name))}</a>${a.privateSlot?'':ekidenRoleBadge(a.name)+' '+watchStar(a.name,t,E)}<span class="subline">${blocks[a.block]?`${E(t(blocks[a.block]))} · `:''}${E(rosterDivisionLabel(a))} · ${E(t({女:'female',男:'male'}[a.gender]||'notRecorded'))}</span></td><td class="mono">${E(a.pb1500||'—')}</td><td class="mono">${E(a.pb5000||'—')}</td><td class="mono">${E(a.pb10000||'—')}</td><td class="mono">${E(a.pbHalf||'—')}${halfPreview(a._halfPreview,false)}</td><td>${sourceLink(a.clubSource,t('officialAthleteProfile'))||'—'}</td></tr>`).join('');}
+function athleteRows(rows){return rows.map(a=>`<tr><td><a data-roster-profile href="#athletes?${a.privateSlot?'recruit='+a.privateSlot:'name='+encodeURIComponent(a.name)}">${E(a.privateSlot?a.name:officialAthleteName(a.name))}</a>${a.privateSlot?'':ekidenRoleBadge(a.name)+' '+watchStar(a.name,t,E)}<span class="subline">${blocks[a.block]?`${E(t(blocks[a.block]))} · `:''}${E(rosterDivisionLabel(a))} · ${E(t({女:'female',男:'male'}[a.gender]||'notRecorded'))}</span>${isChuo&&a.mainEvent?`<span class="subline">${E(t('athleteMainEvent'))} · ${E(recordLabel(a.mainEvent))}</span>`:''}</td><td class="mono">${E(a.pb1500||'—')}</td><td class="mono">${E(a.pb5000||'—')}</td><td class="mono">${E(a.pb10000||'—')}</td><td class="mono">${E(a.pbHalf||'—')}${halfPreview(a._halfPreview,false)}</td><td>${sourceLink(a.clubSource,t('officialAthleteProfile'))||'—'}</td></tr>`).join('');}
 const longDistanceRosterNames=new Set(OFFICIAL_LONG_DISTANCE_ROSTER.map(member=>athleteKey(member.name)));
 const isCurrentLongDistance=a=>rosterDivision(a)!=='alumni'&&(isChuo?a.block==='長距離':longDistanceRosterNames.has(athleteKey(a.name)));
 let filter={q:'',grade:'all',gender:'all',metric:'pb5000'};
@@ -581,13 +581,14 @@ function profileDetail(name,records,raceEntries,requestedEvent,privateAthlete){
  const ranks=privateAthlete?[]:worldRankings(name);
  const comparison=privateAthlete?'':verifiedContext(name);
  const basicRows=[
+   ...(isChuo&&mainEvent?[['athleteMainEvent',mainEvent,a._profileSources?.mainEvent]]:[]),
    ...basics.map(([label,key,unit])=>[label,a[key]&&[a[key],unit].filter(Boolean).join(' '),a._profileSources?.[key]]),
    ['graduated',a.graduation_year,a.graduation_source],
    ['dataUpdated',a.updated_at?.slice(0,10)||(privateAthlete?'':DATA_SNAPSHOT),a.source_url]
  ];
  return `<header class="athlete-profile-heading"><h1>${E(privateAthlete?name:officialAthleteName(name))}${privateAthlete?'':ekidenRoleBadge(a.name,true)}</h1>
  ${reading?`<p class="athlete-reading"><span lang="ja">${E(reading)}</span></p>`:''}
- <p>${E([rosterDivisionLabel(a),a.gender?t({女:'female',男:'male'}[a.gender]||'notRecorded'):'',blocks[a.block]?t(blocks[a.block]):'',mainEvent].filter(Boolean).join(' · '))} ${sourceLink(a.clubSource)}</p></header>
+ <p>${E([rosterDivisionLabel(a),a.gender?t({女:'female',男:'male'}[a.gender]||'notRecorded'):'',blocks[a.block]?t(blocks[a.block]):'',isChuo?'':mainEvent].filter(Boolean).join(' · '))} ${sourceLink(a.clubSource)}</p></header>
  <div class="athlete-profile-panels">
  <section class="detail-panel athlete-basics" aria-labelledby="athlete-basics-title">
  <h2 id="athlete-basics-title">${E(t('athleteBasicsTitle'))}</h2>

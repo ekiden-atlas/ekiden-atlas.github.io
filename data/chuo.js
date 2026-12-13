@@ -46,10 +46,32 @@ const profiles = [
   ["26_Tzu_Chieh_Chien", "簡 子傑", 1, "仙台育英学園", "13:39.61", "", "1:03:22", "3:39.00", "", "7:51.18"],
 ];
 
+// Editorial main events based on documented championship appearances and school records.
+const schoolRecordsSource='https://chuo-tf.com/chuo-univ-records/';
+const collegiateChampionships='https://chuoekiden.blogspot.com/2026/05/52124_0207354431.html';
+const japaneseChampionships='https://chuoekiden.blogspot.com/2026/06/61214_01809935606.html';
+const mainEvents={
+  '23_Shibata_Daichi':['3000m障害',schoolRecordsSource],
+  '23_Yamasaki_Sota':['3000m障害','https://www.chuo-u.ac.jp/hakumon_chuo/athlete/2026/09/87956/'],
+  '26_Sueta_Ikumi':['3000m障害',collegiateChampionships],
+  '26_Tokuyama_Hiroki':['3000m障害',collegiateChampionships],
+  '23_Fujita_Daichi':['5000m',japaneseChampionships],
+  '24_Okada_Kaisei':['5000m',schoolRecordsSource],
+  '25_Miyake_Yuto':['5000m',japaneseChampionships],
+  '26_Kurimura_Ryo':['5000m','https://www.chuo-u.ac.jp/activities/club/sports/news/2026/08/87684/'],
+  '26_Tzu_Chieh_Chien':['1500m','https://chuoekiden.blogspot.com/2026/09/92628_01594588724.html'],
+  '24_Sato_Daisuke':['ハーフマラソン',schoolRecordsSource],
+};
+
 export const CHUO_ATHLETES = profiles.map(([id,name,grade,high_school,...marks])=>{
   const source=CHUO_SOURCE+'player/?p_name='+id;
   const profile={id:'chuo:'+id,name,grade,high_school,gender:'男',block:'長距離',
     clubSource:source,source_url:source,_profileSources:{high_school:CHUO_ROSTER_SOURCE},_pbSources:{}};
+  if(mainEvents[id]){
+    const [event,eventSource]=mainEvents[id];
+    profile.mainEvent=event;
+    profile._profileSources.mainEvent=eventSource;
+  }
   const fields=['pb5000','pb10000','pbHalf','pb1500'];
   fields.forEach((field,index)=>{
     if(!marks[index])return;
