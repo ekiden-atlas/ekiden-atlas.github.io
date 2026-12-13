@@ -1,3 +1,5 @@
+import {ATHLETE_HISTORY_PILOT} from './athlete-history-pilot.js';
+import {isChuo} from './team.js';
 import {t,language,languageTag} from './i18n.js';
 import {canonicalAthleteName} from './athlete-names.js';
 
@@ -53,7 +55,8 @@ export function describeRoute(head, params=new URLSearchParams(), extras={}){
     const displayName = canonicalAthleteName(name);
     title = `${displayName} | EKIDEN ATLAS`;
     description = t('metaAthleteDescription',{name:displayName});
-    pathname = withQuery('/athletes/', params, ['name']);
+    const pilot=(isChuo||extras.team==='chuo')&&ATHLETE_HISTORY_PILOT.find(athlete=>athlete.name===displayName);
+    pathname = pilot?.path || withQuery('/athletes/', params, ['name']);
   }else if(ARCHIVE[head]){
     const [titleKey, descriptionKey, path] = ARCHIVE[head];
     title = `${t(titleKey)} | EKIDEN ATLAS`;

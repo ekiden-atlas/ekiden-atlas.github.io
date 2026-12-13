@@ -1,3 +1,4 @@
+import {athleteHistoryAt} from './athlete-history-pilot.js';
 import {isChuo} from './team.js';
 // Hash links stay the in-app default. Path URLs such as /athletes/ are the
 // crawlable copies generated at build time. A hash on the site root is left
@@ -33,6 +34,12 @@ function hashToken(){
 export function routeToken(){
   const hash = hashToken();
   if(hash) return hash;
+  const pilot=athleteHistoryAt(location.pathname);
+  if(pilot){
+    const params=new URLSearchParams(location.search);
+    params.set('name',pilot.name);
+    return 'athletes?'+params;
+  }
   const path = cleanPath(location.pathname);
   if(path && isPublicRoute(path)){
     const query = location.search.startsWith('?') ? location.search.slice(1) : '';

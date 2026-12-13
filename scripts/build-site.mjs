@@ -3,6 +3,9 @@ import {cp,mkdir,readFile,readdir,rm,writeFile} from 'node:fs/promises';
 import {join,relative} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {build} from 'esbuild';
+import {CHUO_ATHLETE_HISTORY} from '../data/chuo-athlete-history.js';
+import {ATHLETE_HISTORY_PILOT} from '../js/athlete-history-pilot.js';
+import {SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY} from '../js/config.js';
 
 const root=new URL('../',import.meta.url),out=new URL('../dist/',import.meta.url);
 await rm(out,{recursive:true,force:true});
@@ -65,6 +68,7 @@ const shellRoutes=[
 ];
 const homeHtml=await readFile(new URL('index.html',out),'utf8');
 for(const route of shellRoutes) await writeShell(route.head,route.head!=='home');
+await writeAthleteHistoryPilot();
 // Aliases are real files too. Metadata still points at the canonical path.
 for(const head of ['ekiden','archive/ekiden','history']) await writeShell(head,true);
 let notFound=stampRoute(homeHtml,describeRoute('home'),true);
@@ -95,6 +99,7 @@ const REQUIRED_ARTIFACT_FILES=[
  'data/ekiden-course-hak.json','data/ekiden-course-izu.json','data/ekiden-course-zen.json',
  'assets/fonts/allura-liene.woff2',
  'athletes/index.html','schedule/index.html','results/index.html',
+ ...ATHLETE_HISTORY_PILOT.map(({path})=>path.slice(1)+'index.html'),
  'archive/index.html','archive/school/index.html','archive/alltime/index.html','archive/charts/index.html','archive/ekiden/index.html',
  'guide/index.html','submissions/index.html','fans/index.html','forum/index.html',
  'privacy/index.html','terms/index.html','security/index.html','admin/index.html',
@@ -203,6 +208,57 @@ async function writeShell(head,nested){
  await writeFile(new URL('index.html',directory),html);
  if(nested)assertDocumentBase(html,`${head}/index.html`);
 }
+async function writeAthleteHistoryPilot(){
+ const pilots=ATHLETE_HISTORY_PILOT.map(athlete=>({
+  ...athlete,
+  rows:CHUO_ATHLETE_HISTORY.filter(row=>row.name===athlete.name&&row.verification==='primary'&&row.source?.startsWith('https://'))
+ }));
+ // Leave any managed correction or removal to the live profile. Only read
+ // keys for the rows that could otherwise be included in the static HTML.
+ let edited;
+ try{
+  const url=new URL('/rest/v1/wsd_public_content',SUPABASE_URL);
+  url.search=new URLSearchParams({
+   select:'record_key',kind:'eq.result',
+   record_key:'in.('+pilots.flatMap(athlete=>athlete.rows.map(row=>row.id)).join(',')+')'
+  });
+  const response=await fetch(url,{headers:{apikey:SUPABASE_PUBLISHABLE_KEY},signal:AbortSignal.timeout(5000)});
+  if(!response.ok)throw new Error('Public overrides unavailable');
+  edited=new Set((await response.json()).map(row=>row.record_key));
+ }catch{
+  console.warn('Athlete history pilot: serving the standard profile until public overrides can be checked.');
+ }
+ const loading='<div class="loading"><span data-i18n="loading">読み込み中…</span></div>';
+ for(const {name,path,rows} of pilots){
+  const directory=new URL(path.slice(1),out);
+  const described=describeRoute('athletes',new URLSearchParams({name}),{team:'chuo'});
+  let html=stampRoute(homeHtml,described,true);
+  const verified=edited?rows.filter(row=>!edited.has(row.id)):[];
+  if(verified.length){
+   const snapshot=renderAthleteHistory(name,verified);
+   if(!html.includes(loading))throw new Error('Missing default loading shell for athlete history.');
+   html=html.replace(loading,()=>snapshot);
+  }
+  await mkdir(directory,{recursive:true});
+  assertDocumentBase(html,path);
+  await writeFile(new URL('index.html',directory),html);
+ }
+}
+
+function renderAthleteHistory(name,rows){
+ return `<section class="wrap section" data-athlete-prerender="${escapeAttr(name)}">
+  <a class="btn btn-sm" href="/athletes/?team=chuo" data-i18n="navAthletes">${escapeHtml(t('navAthletes'))}</a>
+  <h1>${escapeHtml(name)}</h1>
+  <h2 data-i18n="historyPreview">${escapeHtml(t('historyPreview'))}</h2>
+  <div class="table-wrap"><table class="data-table"><thead><tr>${['date','meet','event','resultMark','source'].map(key=>`<th scope="col" data-i18n="${key}">${escapeHtml(t(key))}</th>`).join('')}</tr></thead>
+  <tbody>${rows.map(row=>`<tr>
+   <td>${escapeHtml(row.date)}</td><td>${escapeHtml(row.meet)}</td>
+   <td>${escapeHtml(row.event)}</td><td class="mono">${escapeHtml(row.time)}</td>
+   <td><a href="${escapeAttr(row.source)}" target="_blank" rel="noopener noreferrer" data-i18n="viewSource">${escapeHtml(t('viewSource'))}</a></td>
+  </tr>`).join('')}</tbody></table></div>
+ </section>`;
+}
+
 function assertDocumentBase(html,label){
  if(!html.includes('<base href="/">')) throw new Error(`${label} is missing <base href="/">`);
  if(!/href="style\.css(?:\?v=[0-9a-f]+)?"/.test(html)) throw new Error(`${label} stylesheet is not a root-relative style.css URL`);
