@@ -37,9 +37,13 @@ teamButtons.forEach(btn=>{
  btn.addEventListener('click',()=>{
   if(team===activeTeam)return;
   const head=routeHead();
-  const target=['athletes','results','schedule','archive','archive/school','archive/alltime','archive/charts','archive/timemachine','ekiden/hak','ekiden/izu','ekiden/zen'].includes(head)?head:'';
+  const target=['submissions','athletes','results','schedule','archive','archive/school','archive/alltime','archive/charts','archive/timemachine','ekiden/hak','ekiden/izu','ekiden/zen'].includes(head)?head:'';
   const url=new URL(target?'/'+target+'/':'/',location.origin);
   if(team==='chuo')url.searchParams.set('team','chuo');
+  if(target==='submissions'&&routeParams().has('review')){
+    url.searchParams.set('review','1');
+    if(routeParams().has('history'))url.searchParams.set('history','1');
+  }
   if(target.startsWith('ekiden/')&&routeParams().has('leg'))url.searchParams.set('leg',routeParams().get('leg'));
   location.assign(url);
  });
@@ -1388,6 +1392,8 @@ loadData().finally(()=>{
  if(url.searchParams.get('atlas-submissions')==='1'){
    const destination=sessionStorage.getItem('atlas-submission-return');
    sessionStorage.removeItem('atlas-submission-return');
+   sessionStorage.removeItem('atlas-submission-team');
+   if(isChuo)url.searchParams.set('team','chuo');
    url.searchParams.delete('atlas-submissions');
    const submissionReturn=destination==='#fans'?'#forum':destination;
    url.hash=submissionReturn==='#forum'||submissionReturn?.startsWith('#forum')||submissionReturn?.startsWith('#submissions')?submissionReturn:'#submissions';

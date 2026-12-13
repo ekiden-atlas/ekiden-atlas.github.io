@@ -1,10 +1,11 @@
+import {activeTeam,isChuo} from './team.js';
 import {bindSiteLogout,siteLogoutMarkup} from './site-logout.js';
 import {readReviewRoles,reviewRoleBadge} from './submission-review-roles.js';
 import {submissionErrorKey} from './submission-errors.js';
 import {submissionBadgeMarkup,watchSubmissionBadge} from './submission-badge.js';
 import {readOtherSubmissions,renderOtherSubmissions} from './other-submissions.js';
 import {OFFICIAL_LONG_DISTANCE_ROSTER} from '../data/official-club-roster.js';
-import {getDb,personalResults,serviceIssueKey,state,managedContentFields,rememberManagedContent,athletes,nameSearch,officialAthleteName} from './data.js';
+import {getSubmissionDb,personalResults,serviceIssueKey,state,managedContentFields,rememberManagedContent,athletes,nameSearch,officialAthleteName} from './data.js';
 import {routeParams} from './route.js';
 import {meetLabel,recordLabel} from './record-names.js';
 
@@ -14,12 +15,12 @@ const fields='id,target_key,athlete_name,meet,event,race_date,mark,source_url,st
 function adminLinks(t,E,review,admin){
  return `<div class="admin-actions">
  <a href="${review?'#submissions':'#submissions?review'}">${E(t(review?'submissionTitle':'submissionReview'))}${review?'':submissionBadgeMarkup}</a>
- ${admin?`<a href="#admin">${E(t('navAdmin'))}</a>`:''}</div>`;
+ ${admin?`<a href="${isChuo?'/admin/':'#admin'}">${E(t('navAdmin'))}</a>`:''}</div>`;
 }
 
 function athletePicker(t,E){
  const names=new Map(athletes().map(({name})=>[nameSearch(name),name]));
- const options=OFFICIAL_LONG_DISTANCE_ROSTER.map(({name})=>names.get(nameSearch(name))??name)
+ const options=(isChuo?athletes():OFFICIAL_LONG_DISTANCE_ROSTER).map(({name})=>names.get(nameSearch(name))??name)
    .sort((a,b)=>officialAthleteName(a).localeCompare(officialAthleteName(b),'ja'))
    .map(name=>`<option value="${E(name)}">${E(officialAthleteName(name))}</option>`).join('');
  return `<label class="field"><span id="submission-athlete-label">${E(t('submissionAthlete'))}</span>
@@ -40,7 +41,7 @@ export async function renderSubmissions(root,{t,E,sourceLink,toast,messageKey}){
  const say=key=>{root.innerHTML=`<p role="status">${E(t(key))}</p>`;};
  try{
    if(!state.submissionsReady){say('submissionUnavailable');return;}
-   const db=await getDb();
+   const db=await getSubmissionDb();
    const {data:{user}}=await db.auth.getUser();
    if(!root.isConnected)return;
    const canSubmit=user?.app_metadata?.provider==='google'||user?.app_metadata?.providers?.includes('google');
@@ -63,14 +64,15 @@ export async function renderSubmissions(root,{t,E,sourceLink,toast,messageKey}){
      ${canReview?adminLinks(t,E,false,admin):''}
      <p role="status" data-login-status></p>
      ${user?siteLogoutMarkup(t,E):''}`;
-     watchSubmissionBadge(root,db,t);
+     watchSubmissionBadge(root,db,t,state.schoolSubmissionsReady?activeTeam:undefined);
      bindLogout();
      const button=root.querySelector('[data-submission-login]');
      button.onclick=async()=>{
        button.disabled=true;
        try{
          sessionStorage.setItem('atlas-submission-return',location.hash||'#submissions'+location.search);
-         const options={redirectTo:location.origin+location.pathname+'?atlas-submissions=1'};
+         sessionStorage.setItem('atlas-submission-team',activeTeam);
+         const options={redirectTo:location.origin+'/?atlas-submissions=1'};
          if(user)options.queryParams={prompt:'select_account'};
          const {error}=await db.auth.signInWithOAuth({provider:'google',options});
          if(error)throw error;
@@ -90,11 +92,16 @@ export async function renderSubmissions(root,{t,E,sourceLink,toast,messageKey}){
    const detailsReady=details?.data===true;
    const upgraded=attachments?.data===true;
    const optionalSource=upgraded&&sourceOption?.data===true;
-   const initialRead=upgraded&&!target
+   const schoolScoped=state.schoolSubmissionsReady;
+   const schoolName=team=>t(team==='chuo'?'submissionChuo':'submissionWaseda');
+   const initialRead=upgraded&&!target&&!isChuo
      ?readOtherSubmissions(root,{db,user,review,history,selfEdit}).catch(error=>({error}))
      :undefined;
-   const selectedFields=fields+(selfEdit?',revision':'')+(detailsReady?',finish_rank,race_division':'')+(state.resultRemovalsReady?',removal_reason':'');
-   const query=()=>db.from(table).select(selectedFields).order('created_at',{ascending:false});
+   const selectedFields=fields+(selfEdit?',revision':'')+(detailsReady?',finish_rank,race_division':'')+(state.resultRemovalsReady?',removal_reason':'')+(schoolScoped?',team':'');
+   const query=()=>{
+     const rows=db.from(table).select(selectedFields).order('created_at',{ascending:false});
+     return schoolScoped?rows.eq('team',activeTeam):rows;
+   };
    let rows;
    if(review){
      const pending=new Map();
@@ -142,6 +149,7 @@ export async function renderSubmissions(root,{t,E,sourceLink,toast,messageKey}){
      const current=original?`${original.name} · ${meetLabel(original.meet)} · ${recordLabel(original.event)} · ${original.time}`:'';
      const canEdit=selfEdit&&!review&&canSubmit&&row.status==='pending';
      return `<article class="card"><h3>${E(original?.name||row.athlete_name)} · ${E(meetLabel(original?.meet||row.meet))}</h3>
+     ${schoolScoped?`<span class="tag">${E(schoolName(row.team))}</span>`:''}
      <p>${E(t(isRemoval?'submissionRemoval':row.target_key?'submissionCorrection':'submissionNew'))} · ${E(t(isRemoval&&row.status==='published'?'submissionRemovalApproved':'submissionStatus.'+row.status))} ${reviewRoles?reviewRoleBadge(reviewRoles.get(row.id),t,E):''}</p>
      ${isRemoval?`<p><strong>${E(t('submissionRemovalReason'))}</strong> · ${E(row.removal_reason)}</p>`:''}
      ${review&&!admin&&row.target_key?`<p>${E(t('submissionCorrectionAdminOnly'))}</p>`:''}
@@ -180,13 +188,17 @@ export async function renderSubmissions(root,{t,E,sourceLink,toast,messageKey}){
    root.innerHTML=`
    <div class="section-head"><h2>${E(t(history?'submissionReviewHistory':review?'submissionReview':'submissionMine'))}</h2>
    <div class="admin-actions">${canReview?adminLinks(t,E,review,admin):''}${siteLogoutMarkup(t,E)}</div></div>
+   ${schoolScoped?`<p><strong>${E(t('submissionSchool'))}</strong> · ${E(schoolName(activeTeam))}</p>
+   ${canReview&&review?`<nav class="actions" aria-label="${E(t('submissionSchool'))}">
+     ${['waseda','chuo'].map(team=>`<a class="btn btn-sm" href="/submissions/?${team==='chuo'?'team=chuo&':''}review=1${history?'&history=1':''}" ${team===activeTeam?'aria-current="page"':''}>${E(schoolName(team))}</a>`).join('')}
+   </nav>`:''}`:''}
    ${review&&admin?`<p><a class="btn" href="${history?'#submissions?review':'#submissions?review&history'}">${E(t(history?'submissionReview':'submissionReviewHistory'))}</a></p>`:''}
-   ${!review&&admin?`<div class="card">
+   ${!review&&admin&&!isChuo?`<div class="card">
      <h3>${E(t(target?'adminDirectCorrection':'adminDirectResult'))}</h3>
      <p>${E(t('adminDirectResultHelp'))}</p>
      <a class="btn btn-primary" href="#admin?result=${encodeURIComponent(target?.id||'')}">${E(t(target?'adminDirectCorrection':'adminDirectResult'))}</a>
    </div>`:''}
-   ${!review&&canSubmit&&!admin?`<form class="card submission-form">
+   ${!review&&canSubmit&&(!admin||isChuo)?`<form class="card submission-form">
      <h3>${E(t(removal?'submissionRemoval':target?'submissionCorrection':'submissionNew'))}</h3>
      ${target?`<p>${E([target.date,meetLabel(target.meet),recordLabel(target.event),target.time].filter(Boolean).join(' · '))}</p>`:''}
      ${target?input('submissionAthlete','athlete_name','text',120,target.name,true):athletePicker(t,E)}
@@ -201,8 +213,8 @@ export async function renderSubmissions(root,{t,E,sourceLink,toast,messageKey}){
    <p role="status" data-submission-status>${messageKey?E(t(messageKey)):''}</p>
    <div data-submission-return>${successLink}</div>
    <div class="submission-list" data-result-submissions>${listing||`<p>${E(t('empty'))}</p>`}</div>
-   ${upgraded&&!target?'<section data-other-submissions></section>':''}`;
-   watchSubmissionBadge(root,db,t);
+   ${upgraded&&!target&&!isChuo?'<section data-other-submissions></section>':''}`;
+   watchSubmissionBadge(root,db,t,state.schoolSubmissionsReady?activeTeam:undefined);
    bindLogout();
    const status=root.querySelector('[data-submission-status]');
    const form=root.querySelector('.submission-form');
@@ -216,7 +228,7 @@ export async function renderSubmissions(root,{t,E,sourceLink,toast,messageKey}){
      try{
        const values=formValues(form);
        if(removal)values.source_url=values.source_url||null;
-       const {data,error}=await db.from(table).insert({...values,target_key:target?.id||null})
+       const {data,error}=await db.from(table).insert({...values,target_key:target?.id||null,...(schoolScoped?{team:activeTeam}:{})})
          .select(selectedFields).single();
        if(error)throw error;
        saved=data;
@@ -281,7 +293,7 @@ export async function renderSubmissions(root,{t,E,sourceLink,toast,messageKey}){
          if(!listing.children.length)listing.innerHTML=`<p>${E(t('empty'))}</p>`;
        }
        if(decision==='published'){
-         const key=row.target_key||'submission-'+row.id;
+         const key=row.target_key||`${row.team==='chuo'?'chuo:':''}submission-${row.id}`;
          const {data:published}=await db.from('wsd_public_content').select(managedContentFields)
            .eq('kind','result').eq('record_key',key).maybeSingle();
          if(published)rememberManagedContent(published);
