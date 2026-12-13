@@ -43,13 +43,16 @@ export function ensureCatalog(){
 }
 export function getDb(){
   if(isChuo)return Promise.reject(new Error('School-specific services are unavailable.'));
+  return getSubmissionDb();
+}
+export function getSubmissionDb(){
   if(!supabasePromise)supabasePromise=createSupabase().then(client=>{state.supabaseSdk='ready';return client;}).catch(error=>{supabasePromise=null;state.supabaseSdk='failed';throw error;});
   return supabasePromise;
 }
 export function serviceIssueKey(fallback){
   return state.supabaseSdk==='failed'?'supabaseUnavailable':fallback;
 }
-const stateData={profiles:[],rankings:[],legacyEdits:[],managed:[],managedReady:false,submissionsReady:false,resultRemovalsReady:false,dbOnline:false,official:null,officialOnline:false,supabaseSdk:'unknown'};
+const stateData={profiles:[],rankings:[],legacyEdits:[],managed:[],managedReady:false,submissionsReady:false,schoolSubmissionsReady:false,resultRemovalsReady:false,dbOnline:false,official:null,officialOnline:false,supabaseSdk:'unknown'};
 const derivedKeys=new Set(['profiles','rankings','legacyEdits','managed','official']);
 export const state=new Proxy(stateData,{
   get:(obj,prop)=>obj[prop],
@@ -66,11 +69,11 @@ export function rememberManagedContent(row){
  else if(state.managed[index].updated_at<=row.updated_at)state.managed[index]=row;
  invalidateDerived();
 }
-async function safeSelect(db,table,columns,order){
+async function safeSelect(db,table,columns,order,scope=query=>query){
  const rows=[];
  try {
    for(let start=0;;start+=500){
-     const {data,error}=await db.from(table).select(columns).order(order).range(start,start+499);
+     const {data,error}=await scope(db.from(table).select(columns)).order(order).range(start,start+499);
      if(error)throw error;
      rows.push(...data);
      if(data.length<500)return {ok:true,rows};
@@ -88,7 +91,19 @@ async function officialArchive(){try{
   state.officialOnline=true;return data;
 }catch{state.officialOnline=false;return null;}}
 export async function loadData(){
-  if(isChuo)return state;
+  if(isChuo){
+    try{
+      const db=await getSubmissionDb();
+      const {data:ready}=await db.rpc('wsd_atlas_school_submissions_ready');
+      if(ready!==true)return state;
+      const [managed,removals]=await Promise.all([
+        safeSelect(db,'wsd_public_content',managedContentFields,'id',query=>query.eq('kind','result').like('record_key','chuo:%')),
+        db.rpc('wsd_atlas_result_removals_ready')
+      ]);
+      if(managed.ok)Object.assign(state,{managed:managed.rows,schoolSubmissionsReady:true,submissionsReady:true,resultRemovalsReady:removals.data===true});
+    }catch{}
+    return state;
+  }
   const officialTask=officialArchive();
   try{
     const db=await getDb();
@@ -98,11 +113,11 @@ export async function loadData(){
       safeSelect(db,'wsd_open_archive_edits','id,entity_type,record_key,payload,is_deleted,updated_at','id'),
       safeSelect(db,'wsd_public_content',managedContentFields,'id')
     ]);
-    const [submissions,removals]=d.ok?await Promise.all([
-      db.rpc('wsd_atlas_submissions_ready'),db.rpc('wsd_atlas_result_removals_ready')
+    const [submissions,removals,schools]=d.ok?await Promise.all([
+      db.rpc('wsd_atlas_submissions_ready'),db.rpc('wsd_atlas_result_removals_ready'),db.rpc('wsd_atlas_school_submissions_ready')
     ]):[];
-    Object.assign(state,{profiles:a.rows,rankings:b.rows,legacyEdits:c.rows,managed:d.rows,managedReady:d.ok,submissionsReady:submissions?.data===true,resultRemovalsReady:removals?.data===true,dbOnline:a.ok||b.ok||c.ok});
-  }catch{Object.assign(state,{dbOnline:false,profiles:[],rankings:[],legacyEdits:[],managed:[],managedReady:false,submissionsReady:false,resultRemovalsReady:false});}
+    Object.assign(state,{profiles:a.rows,rankings:b.rows,legacyEdits:c.rows,managed:d.rows.filter(row=>row.kind!=='result'||!row.record_key.startsWith('chuo:')),managedReady:d.ok,submissionsReady:submissions?.data===true,schoolSubmissionsReady:schools?.data===true,resultRemovalsReady:removals?.data===true,dbOnline:a.ok||b.ok||c.ok});
+  }catch{Object.assign(state,{dbOnline:false,profiles:[],rankings:[],legacyEdits:[],managed:[],managedReady:false,submissionsReady:false,schoolSubmissionsReady:false,resultRemovalsReady:false});}
   state.official=await officialTask;
   return state;
 }
@@ -351,7 +366,7 @@ function variantNameDuplicateIds(rows){
  return drop;
 }
 function computePersonalResults(){
- if(isChuo)return [...CHUO_RESULTS,...CHUO_ATHLETE_HISTORY];
+ if(isChuo)return applyManaged('result',[...CHUO_RESULTS,...CHUO_ATHLETE_HISTORY],row=>row.id).sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')));
  if(!catalog)return [];
  const rows=new Map([...catalog.SCHOOL_RESULTS,...catalog.HONDA_SCHOOL_RESULTS,...catalog.SASAKI_SCHOOL_RESULTS,...catalog.KUDO_UNIVERSITY_RESULTS,...catalog.ROSTER_AUDITED_RESULTS,...catalog.EARLIER_ATHLETE_RESULTS,...catalog.ADDITIONAL_RESULTS_2026,...catalog.AOHARU_SCHOOL_RESULTS,...(catalog.AUTO_IMPORTED_RESULTS||[])].map(row=>[row.id,row]));
  const legacy=new Map();

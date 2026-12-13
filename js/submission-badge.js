@@ -1,6 +1,6 @@
 export const submissionBadgeMarkup='<span class="submission-badge" data-submission-badge role="status" hidden></span>';
 
-export function watchSubmissionBadge(root,db,t){
+export function watchSubmissionBadge(root,db,t,team){
  const badge=root.querySelector('[data-submission-badge]');
  if(!badge)return;
  const active=()=>badge.isConnected&&root.contains(badge);
@@ -12,9 +12,10 @@ export function watchSubmissionBadge(root,db,t){
      const {data:reviewer}=await db.rpc('wsd_atlas_can_review');
      const admin=reviewer===true||(await db.rpc('wsd_atlas_is_google_admin')).data===true;
      if(!active()||admin!==true){badge.hidden=true;return;}
+     const results=countPending('wsd_atlas_result_submissions');
      const counts=await Promise.all([
-       countPending('wsd_atlas_result_submissions'),
-       countPending('wsd_atlas_other_submissions')
+       team?results.eq('team',team):results,
+       ...(team==='chuo'?[]:[countPending('wsd_atlas_other_submissions')])
      ]);
      if(!active())return;
      if(counts.some(result=>result.error||result.count==null)){badge.hidden=true;return;}
