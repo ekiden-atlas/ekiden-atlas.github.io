@@ -263,9 +263,23 @@ const clubNews=[
  {competition:'ageo-2026',date:'2026-11-23',title:['上尾半马赛后报道与瀬間元輔采访','上尾半馬賽後報導與瀬間元輔訪談','上尾ハーフの大会レポートと瀬間元輔のコメント'],publisher:'早稲田スポーツ新聞会',url:'https://wasedasports-sousupo.com/news/trackandfield/athletics/301868/'},
  {competition:'all-japan-58',date:'2026-11-03',title:['全日本大学驿传夺冠发布会','全日本大學驛傳奪冠記者會','全日本大学駅伝の優勝会見'],publisher:'早稲田スポーツ新聞会',url:'https://wasedasports-sousupo.com/news/trackandfield/ekiden/300863/'}
 ];
+const chuoClubNews=[
+ {competition:'hakone-2027',date:'2026-12-11',title:['第103届箱根驿传赛前报道：中央大学16人注册名单与赛季回顾','第103屆箱根驛傳賽前報導：中央大學16人註冊名單與賽季回顧','第103回箱根駅伝に向けた特集：中央大学エントリー16名と今季の振り返り'],publisher:'HAKUMON Chuo',url:'https://www.chuo-u.ac.jp/hakumon_chuo/athlete/2026/12/89790/'},
+ {competition:'hakone-2027',date:'2026-12-11',title:['第103届箱根驿传官方节目册开售','第103屆箱根驛傳官方節目冊開售','第103回箱根駅伝の公式プログラム販売開始'],publisher:'箱根駅伝公式サイト',url:'https://www.hakone-ekiden.jp/topics/48aaa9e1827749500610ac61b8e2a3f1f0cfbb8e.html'},
+ {competition:'hakone-2027',date:'2026-12-10',title:['中央大学第103届箱根驿传16人注册名单解析（第100次参赛）','中央大學第103屆箱根驛傳16人註冊名單解析（第100次參賽）','第103回箱根駅伝エントリー：出場100回目を迎える中央大の16名'],publisher:'月陸Online',url:'https://www.rikujyokyogi.co.jp/archives/224894'},
+ {competition:'hakone-2027',date:'2026-12-10',title:['柴田大地获实业团 Honda 内定','柴田大地獲實業團 Honda 內定','柴田大地がHondaに加入内定'],publisher:'月陸Online',url:'https://www.rikujyokyogi.co.jp/archives/224835'},
+ {competition:'chuo-2026:コラントッテ presents MARCH対抗戦2026',date:'2026-12-10',title:['MARCH对抗赛2026战报：本間颯获第3名、4人刷新个人最佳','MARCH對抗賽2026戰報：本間颯獲第3名、4人刷新個人最佳','MARCH対抗戦2026レポート：本間颯が3位入賞、4人が自己ベスト更新'],publisher:'中大スポーツ新聞部',url:'https://chudaisports.com/article/athletics/48769/'},
+ {competition:'hakone-2027',date:'2026-12-10',title:['第103届箱根驿传公布队伍注册名单','第103屆箱根驛傳公布隊伍註冊名單','第103回箱根駅伝のチームエントリー'],publisher:'箱根駅伝公式サイト',url:'https://www.hakone-ekiden.jp/topics/bfa6ff6ccc5fbed411e4d5f8f04a8d45e32d7653.html'},
+ {competition:'hakone-2027',date:'2026-12-07',title:['中央大学发布2027箱根驿传应援手册','中央大學發布2027箱根驛傳應援手冊','「箱根駅伝応援リーフレット」完成のお知らせ'],publisher:'中央大学',url:'https://www.chuo-u.ac.jp/aboutus/news/2026/12/89713/'},
+ {competition:'chuo-2026:第39回2026上尾シティハーフマラソン',date:'2026-11-26',title:['第39届上尾城市半马战报：濵口大和领衔中大队内第一、多人刷新PB','第39屆上尾城市半馬戰報：濵口大和領銜中大隊內第一、多人刷新PB','第39回上尾シティハーフマラソンレポート：濵口大和が学内トップ、自己ベスト続出'],publisher:'中大スポーツ新聞部',url:'https://chudaisports.com/article/athletics/48486/'},
+ {competition:'hakone-2027',date:'2026-11-25',title:['第103届箱根驿传公布竞赛规程','第103屆箱根驛傳公布競賽規程','第103回箱根駅伝の開催要項'],publisher:'箱根駅伝公式サイト',url:'https://www.hakone-ekiden.jp/topics/05faf13c7bfedf84386942d753ba43c6969ada48.html'},
+ {competition:'chuo-2026:zen',date:'2026-11-04',title:['第58届全日本大学驿传赛后报道与选手采访','第58屆全日本大學驛傳賽後報導與選手採訪','第58回全日本大学駅伝の大会レポートと選手コメント'],publisher:'中大スポーツ新聞部',url:'https://chudaisports.com/article/athletics/48280/'},
+ {competition:'chuo-2026:zen',date:'2026-11-01',title:['第58届全日本大学驿传：中央大学获得综合第5名与藤原正和教练点评','第58屆全日本大學驛傳：中央大學獲得綜合第5名與藤原正和教練點評','第58回全日本大学駅伝：中央大は総合5位、藤原正和監督の総括'],publisher:'月陸Online',url:'https://www.rikujyokyogi.co.jp/archives/221295'},
+ {competition:'chuo-2026:izu',date:'2026-10-12',title:['中央大学公布第38届出云驿传赛果','中央大學公布第38屆出雲驛傳賽果','第38回出雲駅伝の結果について'],publisher:'中央大学',url:'https://www.chuo-u.ac.jp/aboutus/news/2026/10/88563/'}
+];
 function renderClubNews(competition){
- if(isChuo)return '';
- const rows=competition?clubNews.filter(row=>row.competition===competition):clubNews.slice(0,8);
+ const source=isChuo?chuoClubNews:clubNews;
+ const rows=competition?source.filter(row=>row.competition===competition):source.slice(0,8);
  if(!rows.length)return '';
  const index={zh:0,'zh-Hant':1,ja:2}[language()];
  return `<section class="${competition?'':'wrap section'}" aria-labelledby="club-news-title">
