@@ -7,6 +7,7 @@ import {HAKONE_GUIDE_SOURCE} from '../data/hakone-2027-athlete-guide.js';
 import {athleteGuide,matchesAthleteSearch} from './athlete-search.js';
 import {profileGrowthEvents,renderAthleteGrowth,selectAthleteGrowthResult,renderEkidenRankChart,mountEkidenRankTrends} from './analysis-charts.js';
 import {renderWatchPage,watchStar,toggleWatched,setCompared,setWatchEvent,setWatchSeasonFilter} from './athlete-watch.js';
+import {CHUO_CLUB_BLOG,CHUO_CLUB_DIARIES} from '../data/chuo-club-diaries.js';
 import {CLUB_DIARIES} from '../data/club-diaries.js';
 import {RECENT_UPDATES} from '../data/recent-updates.js';
 import {forumBoardLink} from './forum-link.js';
@@ -68,26 +69,27 @@ function verifiedContext(name){
 function toast(s){const x=document.querySelector('#toast');x.textContent=s;x.hidden=false;clearTimeout(toast.timer);toast.timer=setTimeout(()=>x.hidden=true,4700);}
 function pageIntro(k,desc){return `<header class="page-intro"><div class="wrap"><span class="eyebrow">EKIDEN ATLAS · DATA</span><h1>${E(t(k))}</h1><p>${E(t(desc))}</p></div></header>`;}
 function yearOption(years){return [...new Set(years)].filter(Boolean).sort((a,b)=>b-a).map(y=>`<option value="${E(y)}">${E(y)}</option>`).join('');}
-const clubDiary='https://waseda-ac.jp/diary/';
+const wasedaDiary='https://waseda-ac.jp/diary/';
+const diaryEntries=isChuo?CHUO_CLUB_DIARIES:CLUB_DIARIES;
+const diaryIndex=isChuo?CHUO_CLUB_BLOG:wasedaDiary+'category/1';
 function renderDiaryList(entries,labels){
  return `<ul class="official-link-list">${entries.map(([date,author,id])=>`<li>
- <time datetime="${E(date)}">${E(date)}</time> · ${sourceLink(clubDiary+'detail/'+id,labels?author:t('clubDiaryRead',{date}))}</li>`).join('')}</ul>`;
+ <time datetime="${E(date)}">${E(date)}</time> · ${sourceLink(isChuo?id:wasedaDiary+'detail/'+id,labels?author:t('clubDiaryRead',{date}))}</li>`).join('')}</ul>`;
 }
 function renderClubDiary(home=false){
- if(isChuo)return '';
- const latestDates=new Set([...new Set(CLUB_DIARIES.map(([date])=>date))].sort().reverse().slice(0,5));
- const entries=CLUB_DIARIES.filter(([date])=>latestDates.has(date)).sort(([a],[b])=>b.localeCompare(a));
- const relatedHref=home?'#guide?diary=1':'/#home?diary=1';
+ const latestDates=new Set([...new Set(diaryEntries.map(([date])=>date))].sort().reverse().slice(0,5));
+ const entries=diaryEntries.filter(([date])=>latestDates.has(date)).sort(([a],[b])=>b.localeCompare(a));
+ const relatedHref=home?'#guide?diary=1':isChuo?'/?team=chuo#home?diary=1':'/#home?diary=1';
  const relatedLabel=home?'clubDiaryInGuide':'clubDiaryOnHome';
  return `<section class="section club-diary" aria-labelledby="club-diary-title">
  <div class="section-head"><div><h2 id="club-diary-title" tabindex="-1">${E(t('clubDiaryTitle'))}</h2>
  <p>${E(t('clubDiaryDesc'))}</p></div></div>
  <div class="card">${renderDiaryList(entries,true)}
  <div class="official-link-list"><a href="${relatedHref}">${E(t(relatedLabel))}</a>
- ${sourceLink(clubDiary+'category/1',t('clubDiaryAll'))}</div></div></section>`;
+ ${sourceLink(diaryIndex,t('clubDiaryAll'))}</div></div></section>`;
 }
 function renderAthleteDiaries(name){
- const entries=CLUB_DIARIES.filter(([,author])=>athleteKey(author)===athleteKey(name))
+ const entries=diaryEntries.filter(([,author])=>athleteKey(author)===athleteKey(name))
    .sort(([a],[b])=>b.localeCompare(a));
  if(!entries.length)return '';
  const currentYear=new Intl.DateTimeFormat('en',{timeZone:'Asia/Tokyo',year:'numeric'}).format(new Date());
@@ -411,13 +413,13 @@ function renderHome(){
  </article>`).join('')||`<p>${E(t(dataLoaded?'empty':'historyBusy'))}</p>`}</div></div></section>
  <section class="wrap section" aria-labelledby="club-intro-title">
  <div class="section-head"><h2 id="club-intro-title">${E(t('clubIntroTitle'))}</h2></div>
- <div class="intro-panel">${isChuo?`<p>${sourceLink(CHUO_SOURCE,t('officialWebsite'))}</p>`:`<p><span class="tag">${E(t('clubIntroCoachRole'))}</span> <strong>花田 勝彦</strong></p>
+ <div class="intro-panel"><p><span class="tag">${E(t('clubIntroCoachRole'))}</span> <strong>${isChuo?'藤原 正和':'花田 勝彦'}</strong></p>
  <p>${E(t('clubIntroBody'))}</p>
  <div class="actions"><a class="btn btn-sm" href="#athletes">${E(t('navAthletes'))}</a>
- ${sourceLink('https://waseda-ac.jp/team/member/block/3',t('clubIntroSource'))}
- ${sourceLink('https://waseda-ac.jp/recruit/',t('clubIntroCoachSource'))}</div>`}</div>
+ ${sourceLink(isChuo?'https://chuo-tf.com/':'https://waseda-ac.jp/team/member/block/3',t('clubIntroSource'))}
+ ${sourceLink(isChuo?'https://chuo-tf.com/member-long/staff/':'https://waseda-ac.jp/recruit/',t('clubIntroCoachSource'))}</div></div>
  </section>
- <div class="wrap">${isChuo?'':forumBoardLink(t,E)+renderClubDiary(true)+renderOfficialLinks(false)}</div><div class="wrap statusbar">${E(t('sourceFallback'))} · ${E(DATA_SNAPSHOT)}</div>`;
+ <div class="wrap">${isChuo?renderClubDiary(true):forumBoardLink(t,E)+renderClubDiary(true)+renderOfficialLinks(false)}</div><div class="wrap statusbar">${E(t('sourceFallback'))} · ${E(DATA_SNAPSHOT)}</div>`;
 }
 const rosterDivision=a=>a.graduation_year?'alumni':a.officialGrade==='大学院'?'graduate':String(a.grade??'');
 function rosterDivisionLabel(a){
@@ -1157,7 +1159,7 @@ function historyTable(tab){
  <td>${E(row.date||row.year||'—')}</td><td>${sourceLink(row.source)}</td></tr>`).join('')||
  `<tr><td colspan="${headers.length}">${E(t(isChuo||state.officialOnline?'empty':'historyFailed'))}</td></tr>`}</tbody></table></div>`;
 }
-function renderGuide(){const keys=['PB','Leg','Student','World','Team','Source'];return pageIntro('aboutTitle','guideIntro')+`<section class="wrap section"><div class="guide-grid">${keys.map(k=>`<article class="card"><span class="micro">GLOSSARY / ${E(k.toUpperCase())}</span><h3>${E(t('term'+k))}</h3><p>${E(t('term'+k+'Desc'))}</p></article>`).join('')}</div><article class="intro-panel" style="margin-top:20px"><h3>${E(t('legalTitle'))}</h3><p>${E(t('independent'))}</p><p>${E(t('legalNote'))}</p><p>${sourceLink('https://waseda-ac.jp/record/',t('sourceLabel'))}</p></article>${forumBoardLink(t,E)}${renderClubDiary()}${renderOfficialLinks(true)}</section>`;}
+function renderGuide(){const keys=['PB','Leg','Student','World','Team','Source'];return pageIntro('aboutTitle','guideIntro')+`<section class="wrap section"><div class="guide-grid">${keys.map(k=>`<article class="card"><span class="micro">GLOSSARY / ${E(k.toUpperCase())}</span><h3>${E(t('term'+k))}</h3><p>${E(t('term'+k+'Desc'))}</p></article>`).join('')}</div><article class="intro-panel" style="margin-top:20px"><h3>${E(t('legalTitle'))}</h3><p>${E(t('independent'))}</p><p>${E(t('legalNote'))}</p><p>${sourceLink(isChuo?'https://chuo-tf.com/':'https://waseda-ac.jp/record/',t('sourceLabel'))}</p></article>${forumBoardLink(t,E)}${renderClubDiary()}${renderOfficialLinks(true)}</section>`;}
 const catalogRoutes=new Set(['home','athletes','results','schedule','archive','submissions','admin']);
 let catalogState='idle';
 let announcedRoute='';
