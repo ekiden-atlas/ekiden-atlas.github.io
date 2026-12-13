@@ -22,7 +22,7 @@ import {t,language,setLanguage,loadLanguage,translateStatic,LOCALES,languageTag}
 import {applyRouteMeta} from './seo.js';
 import {pathForToken,preferPathUrl,routeHead,routeParams,routeToken} from './route.js';
 import {chuoCatalog,ensureCatalog,getDb,isCatalogReady,loadData,loadOfficialArchive,serviceIssueKey,state,switchTeamData,athletes,athlete,worldRankings,ekiden,schoolRecords,alltimeLongDistanceRankings,parseTime,formatPace,personalResults,resultGrade,specialtyPbs,sectionRecords,legHonors,athleteEkidenHonors,nameSearch,athleteKey,officialAthleteName,comparisonRankings} from './data.js';
-import {meetLabel,meetEnglishLabel,recordLabel} from './record-names.js';
+import {meetLabel,meetEnglishLabel,recordLabel,resultSchoolLabels} from './record-names.js';
 import {DATA_SNAPSHOT} from '../data/roster.js';
 const app=document.querySelector('#app');
 const teamButtons=[...document.querySelectorAll('#atlas-team [data-team-btn]')];
@@ -92,7 +92,7 @@ const E=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt
 const validUrl=(v,allowHttp=false)=>{try{const u=new URL(String(v));return (u.protocol==='https:'||(allowHttp&&u.protocol==='http:'))&&!u.username&&!u.password&&!/(?:^|\.)(github\.com|github\.io|githubusercontent\.com)$/.test(u.hostname)?u.href:null;}catch{return null;}};
 const sourceLink=(url,label=t('viewSource'))=>{const href=validUrl(url,true);return href?`<a href="${E(href)}" target="_blank" rel="noopener noreferrer">${E(label)} ↗</a>`:'';};
 const raceName=r=>t({hak:'introHak',izu:'introIzu',zen:'introZen',other:'otherEkiden'}[r]||'introHak');
-const gradeName=n=>t({1:'first',2:'second',3:'third',4:'fourth',5:'fifth',6:'sixth'}[n]||'notRecorded');
+const gradeName=n=>/^[1-6]$/.test(n)?n+'年':t('notRecorded');
 function verifiedContext(name){
  const rows=comparisonRankings().filter(row=>row.name===name);
  return rows.length?`<div class="verified-context">${rows.map(row=>`<div>
@@ -960,10 +960,8 @@ function resultDivision(row){
  const grade=resultGrade(row);
  if(row.status==='OB')return 'OB / OG';
  if(row.status==='student')return grade?gradeName(grade):t('resultGradeUnknown');
- if(['primarySchool','middleSchool','highSchool'].includes(row.status)){
-   const school=t(row.status);
-   return grade?t('schoolResultGrade',{school,grade:gradeName(grade)}):school;
- }
+ const school=resultSchoolLabels[row.status];
+ if(school)return school+(grade?gradeName(grade):'');
  return t('notRecorded');
 }
 let canManageProfileResults=false;
@@ -1044,7 +1042,7 @@ function resultPanel(records,showAthlete,name='',year){
  ${eventsHtml}</select></label>
  <label class="field">${E(t('groupResults'))}<select id="result-group">
  <option value="year">${E(t('years'))}</option><option value="meet">${E(t('meet'))}</option></select></label>
- <label class="field">${E(t('resultStatus'))}<select id="result-status"><option value="">${E(t('all'))}</option><option value="primarySchool">${E(t('primarySchool'))}</option><option value="middleSchool">${E(t('middleSchool'))}</option><option value="highSchool">${E(t('highSchool'))}</option><option value="student">${E(t('student'))}</option><option value="OB">OB / OG</option></select></label>
+ <label class="field">${E(t('resultStatus'))}<select id="result-status"><option value="">${E(t('all'))}</option><option value="primarySchool">${E(resultSchoolLabels.primarySchool)}</option><option value="middleSchool">${E(resultSchoolLabels.middleSchool)}</option><option value="highSchool">${E(resultSchoolLabels.highSchool)}</option><option value="student">${E(t('student'))}</option><option value="OB">OB / OG</option></select></label>
  <label class="field">${E(t('filterGrade'))}<select id="result-grade"><option value="">${E(t('all'))}</option>${[1,2,3,4,5,6].map(grade=>`<option value="${grade}">${E(gradeName(grade))}</option>`).join('')}</select></label>
  </div>${showAthlete?`<p>${E(t('resultsMatching'))}</p>`:''}
  <p id="result-count" role="status" tabindex="-1"></p><div class="table-wrap"><table class="data-table">
@@ -1078,7 +1076,7 @@ function updateResults(reset=false){
  const group=document.querySelector('#result-group').value;
  const groups=new Map();
  const matching=records.filter(r=>(!event||recordLabel(r.event)===event)&&(!meet||meetLabel(r.meet)===meet)&&(!year||String(r.year)===year)&&(!status||r.status===status)&&(!grade||resultGrade(r)===grade)&&
-   (!q||matchesAthleteSearch(r.name,q)||[r.meet,r.meetAlias,meetEnglishLabel(r.meet,r.meetEn),r.event,r.unit,meetLabel(r.meet),recordLabel(r.event),r.location,recordLabel(r.location)].some(value=>nameSearch(value).includes(q))));
+   (!q||matchesAthleteSearch(r.name,q)||[r.meet,r.meetAlias,meetEnglishLabel(r.meet,r.meetEn),r.event,r.unit,meetLabel(r.meet),recordLabel(r.event),r.location,recordLabel(r.location),resultDivision(r)].some(value=>nameSearch(value).includes(q))));
  for(const row of matching){
    const key=(group==='meet'?meetLabel(row.meet):String(row.year||''))||t('notRecorded');
    if(!groups.has(key))groups.set(key,[]);

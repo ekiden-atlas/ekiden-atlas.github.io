@@ -1,5 +1,5 @@
 import {parseTime} from './data.js';
-import {recordLabel} from './record-names.js';
+import {recordLabel,resultSchoolLabels} from './record-names.js';
 
 const entryYear=2027;
 const table='wsd_atlas_recruit_drafts';
@@ -185,7 +185,7 @@ export function recruitResultForDisplay(row,{t,gradeName,pb}){
  const status=academicYear&&(academicYear[1].startsWith('高')?'highSchool':'middleSchool');
  const endGrade=/至(?:初|中学|高|高校)([一二三123])/.exec(year||'');
  const startGrade=academicYear&&gradeName(grades[academicYear[2]]);
- const division=endGrade&&status?t('schoolResultGrade',{school:t(status),grade:startGrade+'–'+gradeName(grades[endGrade[1]])}):'';
+ const division=endGrade&&status?resultSchoolLabels[status]+startGrade+'–'+gradeName(grades[endGrade[1]]):'';
  const rankText=row.rank.normalize('NFKC');
  const finishRank=/(?:^|[\s;组組])(?:区[间間]|小組|小组|初一組|初一组|全国)?第\s*(\d+)(?:名|位)?(?=$|[\s;])/.exec(rankText)?.[1];
  const rank=finishRank||
