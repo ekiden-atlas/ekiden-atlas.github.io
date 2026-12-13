@@ -96,13 +96,19 @@ async function safeSelect(db,table,columns,order,scope=query=>query){
 async function officialArchive(){try{
   // Local build artifact: public browser traffic never requests the original personal GitHub repository.
   const url=versionedUrl(new URL('../data/official-records.json',import.meta.url),'data/official-records.json',import.meta.url);
-  const r=await fetch(url,{cache:'no-cache',signal:AbortSignal.timeout(6000)});
+  const r=await fetch(url,{signal:AbortSignal.timeout(6000)});
   if(!r.ok)throw new Error('Archive HTTP '+r.status);
   const data=await r.json();
   if(!Array.isArray(data.hakone)||!Array.isArray(data.rankings)||!Array.isArray(data.school))throw new Error('Invalid archive');
   if(!data.hakone.length && !data.otherEkiden?.length){state.officialOnline=false;return null;}
   state.officialOnline=true;return data;
 }catch{state.officialOnline=false;return null;}}
+let officialPromise=null;
+export function loadOfficialArchive(){
+  if(isChuo)return Promise.resolve(null);
+  if(!officialPromise)officialPromise=officialArchive().then(data=>{state.official=data;return data;});
+  return officialPromise;
+}
 export async function loadData(){
   if(isChuo){
     try{
@@ -117,21 +123,21 @@ export async function loadData(){
     }catch{}
     return state;
   }
-  const officialTask=officialArchive();
+  const officialTask=loadOfficialArchive();
   try{
     const db=await getDb();
-    const [a,b,c,d]=await Promise.all([
+    const [a,b,c,d,submissions,removals,schools]=await Promise.all([
       safeSelect(db,'wsd_athlete_basic_profiles','athlete_name,birthday,birthplace,hometown,high_school,height_cm,source_url,updated_at','athlete_name'),
       safeSelect(db,'wsd_athlete_world_rankings','id,athlete_name,event_name,world_rank,asia_rank,ranking_points,ranking_date,source_url,rank_basis','id'),
       safeSelect(db,'wsd_open_archive_edits','id,entity_type,record_key,payload,is_deleted,updated_at','id'),
-      safeSelect(db,'wsd_public_content',managedContentFields,'id')
+      safeSelect(db,'wsd_public_content',managedContentFields,'id'),
+      db.rpc('wsd_atlas_submissions_ready').catch(()=>({})),
+      db.rpc('wsd_atlas_result_removals_ready').catch(()=>({})),
+      db.rpc('wsd_atlas_school_submissions_ready').catch(()=>({}))
     ]);
-    const [submissions,removals,schools]=d.ok?await Promise.all([
-      db.rpc('wsd_atlas_submissions_ready'),db.rpc('wsd_atlas_result_removals_ready'),db.rpc('wsd_atlas_school_submissions_ready')
-    ]):[];
-    Object.assign(state,{profiles:a.rows,rankings:b.rows,legacyEdits:c.rows,managed:d.rows.filter(row=>row.kind!=='result'||!row.record_key.startsWith('chuo:')),managedReady:d.ok,submissionsReady:submissions?.data===true,schoolSubmissionsReady:schools?.data===true,resultRemovalsReady:removals?.data===true,dbOnline:a.ok||b.ok||c.ok});
+    Object.assign(state,{profiles:a.rows,rankings:b.rows,legacyEdits:c.rows,managed:d.rows.filter(row=>row.kind!=='result'||!row.record_key.startsWith('chuo:')),managedReady:d.ok,submissionsReady:d.ok&&submissions?.data===true,schoolSubmissionsReady:d.ok&&schools?.data===true,resultRemovalsReady:d.ok&&removals?.data===true,dbOnline:a.ok||b.ok||c.ok});
   }catch{Object.assign(state,{dbOnline:false,profiles:[],rankings:[],legacyEdits:[],managed:[],managedReady:false,submissionsReady:false,schoolSubmissionsReady:false,resultRemovalsReady:false});}
-  state.official=await officialTask;
+  await officialTask;
   return state;
 }
 export {nameSearch,athleteKey,sameAthlete,aliasCanonicalName} from './athlete-names.js';

@@ -21,7 +21,7 @@ import {OFFICIAL_LINK_GROUPS,CHUO_OFFICIAL_LINK_GROUPS} from '../data/official-l
 import {t,language,setLanguage,loadLanguage,translateStatic,LOCALES,languageTag} from './i18n.js';
 import {applyRouteMeta} from './seo.js';
 import {pathForToken,preferPathUrl,routeHead,routeParams,routeToken} from './route.js';
-import {chuoCatalog,ensureCatalog,getDb,isCatalogReady,loadData,serviceIssueKey,state,athletes,athlete,worldRankings,ekiden,schoolRecords,alltimeLongDistanceRankings,parseTime,formatPace,personalResults,resultGrade,specialtyPbs,sectionRecords,legHonors,athleteEkidenHonors,nameSearch,athleteKey,officialAthleteName,comparisonRankings} from './data.js';
+import {chuoCatalog,ensureCatalog,getDb,isCatalogReady,loadData,loadOfficialArchive,serviceIssueKey,state,athletes,athlete,worldRankings,ekiden,schoolRecords,alltimeLongDistanceRankings,parseTime,formatPace,personalResults,resultGrade,specialtyPbs,sectionRecords,legHonors,athleteEkidenHonors,nameSearch,athleteKey,officialAthleteName,comparisonRankings} from './data.js';
 import {meetLabel,meetEnglishLabel,recordLabel} from './record-names.js';
 import {DATA_SNAPSHOT} from '../data/roster.js';
 const app=document.querySelector('#app');
@@ -794,6 +794,7 @@ function renderSectionRecords(){
 const resultsPageSize=50;
 let resultsPage=0;
 let dataLoaded=false;
+let officialReady=isChuo;
 function athleteResultRows(name){
  return personalResults().filter(row=>athleteKey(row.name)===athleteKey(name));
 }
@@ -998,7 +999,7 @@ function resultPanel(records,showAthlete,name='',year){
  </div>${showAthlete?`<p>${E(t('resultsMatching'))}</p>`:''}
  <p id="result-count" role="status" tabindex="-1"></p><div class="table-wrap"><table class="data-table">
  <thead><tr>${headers.map(key=>`<th scope="col">${E(t(key))}</th>`).join('')}</tr></thead>
- <tbody id="result-rows">${!dataLoaded?`<tr><td colspan="${headers.length}">${E(t('loading'))}</td></tr>`:''}</tbody></table></div><div class="actions">
+ <tbody id="result-rows">${!officialReady?`<tr><td colspan="${headers.length}">${E(t('loading'))}</td></tr>`:''}</tbody></table></div><div class="actions">
  <button id="result-prev" class="btn" type="button" disabled>${E(t('previousPage'))}</button>
  <button id="result-next" class="btn" type="button" disabled>${E(t('nextPage'))}</button></div>`;
 }
@@ -1188,7 +1189,7 @@ function historyTable(tab){
  `<tr><td colspan="${headers.length}">${E(t(isChuo||state.officialOnline?'empty':'historyFailed'))}</td></tr>`}</tbody></table></div>`;
 }
 function renderGuide(){const keys=['PB','Leg','Student','World','Team','Source'];return pageIntro('aboutTitle','guideIntro')+`<section class="wrap section"><div class="guide-grid">${keys.map(k=>`<article class="card"><span class="micro">GLOSSARY / ${E(k.toUpperCase())}</span><h3>${E(t('term'+k))}</h3><p>${E(t('term'+k+'Desc'))}</p></article>`).join('')}</div><article class="intro-panel" style="margin-top:20px"><h3>${E(t('legalTitle'))}</h3><p>${E(t('independent'))}</p><p>${E(t('legalNote'))}</p><p>${sourceLink(isChuo?'https://chuo-tf.com/':'https://waseda-ac.jp/record/',t('sourceLabel'))}</p></article>${forumBoardLink(t,E)}${renderClubDiary()}${renderOfficialLinks(true)}</section>`;}
-const catalogRoutes=new Set(['home','athletes','results','schedule','archive','submissions','admin']);
+const catalogRoutes=new Set([...(isChuo?['home']:[]),'athletes','results','schedule','archive','submissions','admin']);
 let catalogState='idle';
 let announcedRoute='';
 function startCatalog(){
@@ -1251,7 +1252,7 @@ if(!location.hash&&snapshot?.head===current&&app.querySelector('[data-history-pr
  if(!snapshot.name&&!snapshot.year)return;
  if(!dataLoaded||!isCatalogReady())return;
 }
-if(current!=='home'&&catalogRoutes.has(current)&&!isCatalogReady()){app.innerHTML=`<p class="wrap section" role="status">${E(t(catalogState==='failed'?'historyFailed':'historyBusy'))}</p>`;return;}if(!dataLoaded&&['results','archive','schedule','submissions'].includes(current)){app.innerHTML=`<p class="wrap section" role="status">${E(t('historyBusy'))}</p>`;return;}if(['privacy','terms','security'].includes(current)){
+if(current!=='home'&&catalogRoutes.has(current)&&!isCatalogReady()){app.innerHTML=`<p class="wrap section" role="status">${E(t(catalogState==='failed'?'historyFailed':'historyBusy'))}</p>`;return;}if((!officialReady&&['results','archive','schedule'].includes(current))||(!dataLoaded&&current==='submissions')){app.innerHTML=`<p class="wrap section" role="status">${E(t('historyBusy'))}</p>`;return;}if(['privacy','terms','security'].includes(current)){
  app.innerHTML=pageIntro(current+'Title',current+'Intro')+`<article class="wrap section">
  <div class="card">${t(current+'Body').split('|').map(text=>`<p>${E(text)}</p>`).join('')}
  <p><a class="btn btn-sm" href="#submissions">${E(t('submissionTitle'))}</a> <button class="btn btn-sm" type="button" data-open-feedback>${E(t('footerContact'))}</button></p></div></article>`;
@@ -1312,7 +1313,7 @@ if(current==='athletes'){
      }).catch(unavailable);
    }
  }
- else if(dataLoaded){
+ else if(officialReady){
    restoreResultView();
    updateResults();
    const resultsRoot=document.querySelector('#result-rows');
@@ -1424,6 +1425,7 @@ window.addEventListener('hashchange',event=>{
  }
 });
 chooseLanguage(language());
+if(!isChuo)loadOfficialArchive().finally(()=>{officialReady=true;render();});
 loadData().finally(()=>{
  const url=new URL(location.href);
  if(url.searchParams.get('atlas-submissions')==='1'){
