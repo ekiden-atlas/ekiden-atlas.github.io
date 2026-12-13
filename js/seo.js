@@ -1,5 +1,4 @@
-import {ATHLETE_HISTORY_PILOT} from './athlete-history-pilot.js';
-import {isChuo} from './team.js';
+import {historyPageAt} from './history-pages.js';
 import {t,language,languageTag} from './i18n.js';
 import {canonicalAthleteName} from './athlete-names.js';
 
@@ -55,8 +54,7 @@ export function describeRoute(head, params=new URLSearchParams(), extras={}){
     const displayName = canonicalAthleteName(name);
     title = `${displayName} | EKIDEN ATLAS`;
     description = t('metaAthleteDescription',{name:displayName});
-    const pilot=(isChuo||extras.team==='chuo')&&ATHLETE_HISTORY_PILOT.find(athlete=>athlete.name===displayName);
-    pathname = pilot?.path || withQuery('/athletes/', params, ['name']);
+    pathname = withQuery('/athletes/', params, ['name']);
   }else if(ARCHIVE[head]){
     const [titleKey, descriptionKey, path] = ARCHIVE[head];
     title = `${t(titleKey)} | EKIDEN ATLAS`;
@@ -78,6 +76,11 @@ export function describeRoute(head, params=new URLSearchParams(), extras={}){
       description=t('ecLead',{legs,km});
       pathname=`/ekiden/${course[1]}/`;
     }
+  }
+  const snapshot=extras.snapshot;
+  if(snapshot){
+    pathname=snapshot.path;
+    if(!snapshot.name)title=`${snapshot.year||t('historySeasons')} · ${title}`;
   }
   return {title, description, pathname, robots, canonical:SITE_ORIGIN+pathname};
 }
@@ -108,7 +111,8 @@ function property(name, content){
 }
 
 export function applyRouteMeta(head, params, extras){
-  const metaInfo = describeRoute(head, params, extras);
+  const snapshot=globalThis.location?.hash?null:historyPageAt(globalThis.location?.pathname);
+  const metaInfo = describeRoute(head, params, snapshot?{...extras,snapshot}:extras);
   if(typeof document==='undefined' || !document.head) return metaInfo;
   document.documentElement.lang = languageTag();
   document.title = metaInfo.title;

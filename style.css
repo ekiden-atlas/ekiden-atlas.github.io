@@ -1282,3 +1282,16 @@ html[lang="ja"] .home-ob-ticker-track{font-family:"Hiragino Mincho ProN","Yu Min
   .team-strip-label{display:none}
 }
 [data-team="chuo"] [data-nav="forum"],[data-team="chuo"] #ai-fab{display:none}
+
+.history-season-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(5rem, 1fr));
+  gap: 0.75rem;
+  list-style: none;
+  padding: 0;
+}
+.history-season-list a {
+  display: block;
+  padding: 0.5rem;
+  text-align: center;
+}
