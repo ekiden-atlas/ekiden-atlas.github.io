@@ -63,10 +63,73 @@ const mainEvents={
   '24_Sato_Daisuke':['ハーフマラソン',schoolRecordsSource],
 };
 
+// Verified basic profile fields from official Chuo grade rosters and the Hakone 2027 guide.
+const gradeSources={
+  4:'https://chuo-tf.com/member-long/4th-grade/',
+  3:'https://chuo-tf.com/member-long/3rd-grade/',
+  2:'https://chuo-tf.com/member-long/2nd-grade/',
+  1:'https://chuo-tf.com/member-long/1st-grade/',
+};
+const hakoneGuideSource='https://www.rikujyokyogi.co.jp/archives/222754';
+const waSteepleSource='https://worldathletics.org/world-rankings/3000msc/men?rankDate=2026-12-08&regionType=area&page=1&region=asia';
+// [affiliation (学部・学科), birthday (YYYY-MM-DD), reading (ふりがな), optional birthdaySource]
+const basicProfiles={
+  '23_Fujita_Daichi':['文学部・人文社会学科-東洋史学専攻','2004-07-12','ふじた だいち'],
+  '23_Goto_Ryutaro':['文学部・人文社会学科-国文学専攻','2004-04-15','ごとう りゅうたろう'],
+  '23_Honma_Hayate':['経済学部・経済学科','2004-09-15','ほんま はやて'],
+  '23_Ito_Haruki':['法学部・政治学科','2005-02-02','いとう はるき'],
+  '23_Sato_Ren':['法学部・法律学科','2005-02-09','さとう れん'],
+  '23_Shibata_Daichi':['文学部・人文社会学科-日本史学専攻','2004-11-02','しばた だいち'],
+  '23_Suzuki_Kotaro':['法学部・法律学科','2004-06-03','すずき こうたろう'],
+  '23_Yamasaki_Sota':['文学部・人文社会学科-学びのパスポートプログラム','2004-10-19','',waSteepleSource],
+  '24_Aichi_Kazumu':['理工学部・情報工学科'],
+  '24_Harada_Nozomu':['文学部・人文社会学科-日本史学専攻','2005-10-24','はらだ のぞむ'],
+  '24_Ikeda_Keijiro':['経済学部・経済学科','2005-05-11','いけだ けいじろう'],
+  '24_Miura_Shota':['文学部・人文社会学科-フランス語文学文化専攻'],
+  '24_Namikawa_Sota':['法学部・法律学科','2005-04-11','なみかわ そうた'],
+  '24_Nanatsue_Nao':['法学部・法律学科','2006-03-17','ななつえ なお'],
+  '24_Okada_Kaisei':['法学部・法律学科','2005-08-30','おかだ かいせい'],
+  '24_Sato_Daisuke':['文学部・人文社会学科-日本史学専攻','2005-04-30','さとう だいすけ'],
+  '24_Tahara_Kotaro':['文学部・人文社会学科-学びのパスポートプログラム','2005-05-25','たはら こたろう'],
+  '24_Takayoshi_Harunoshin':['経済学部・経済学科'],
+  '24_Tanaka_Reo':['文学部・人文社会学科-学びのパスポートプログラム','2006-01-30','たなか れお'],
+  '25_Ando_Kaito':['文学部・人文社会学科-社会情報学専攻'],
+  '25_Hamaguchi_Yamato':['法学部・法律学科','2006-05-03','はまぐち やまと'],
+  '25_Hasegawa_Hiroto':['文学部・人文社会学科-日本史学専攻','2006-09-22','はせがわ ひろと'],
+  '25_Inoue_Yuto':['法学部・法律学科'],
+  '25_Ishikawa_Ao':['文学部・人文社会学科-学びのパスポートプログラム'],
+  '25_Miyake_Yuto':['文学部・人文社会学科-学びのパスポートプログラム','2006-12-11','みやけ ゆうと'],
+  '25_Namae_Rintaro':['法学部・法律学科'],
+  '25_Sugimoto_Kensuke':['文学部・人文社会学科-学びのパスポートプログラム','2006-10-05','すぎもと けんすけ'],
+  '25_Tsuji_Homare':['文学部・人文社会学科-学びのパスポートプログラム'],
+  '26_Iemitsu_Osuke':['文学部・人文社会学科-社会情報学専攻'],
+  '26_Kaihara_Yuri':['法学部・政治学科'],
+  '26_Kamo_Yu':['法学部・法律学科','2007-04-17','かもう ゆう'],
+  '26_Kurimura_Ryo':['法学部・法律学科','2007-07-04','くりむら りょう'],
+  '26_Matsuo_Tsubasa':['文学部・人文社会学科-学びのパスポートプログラム'],
+  '26_Monma_Sodai':['法学部・法律学科','2007-04-13','もんま そうだい'],
+  '26_Sakai_Shuji':['文学部・人文社会学科-学びのパスポートプログラム'],
+  '26_Sueta_Ikumi':['法学部・政治学科','2008-03-02','すえだ いくみ'],
+  '26_Tokuyama_Hiroki':['法学部・法律学科','2007-07-03','とくやま ひろき'],
+  '26_Tzu_Chieh_Chien':['文学部・人文社会学科-英語文学文化専攻','2007-04-05','かん しけつ'],
+};
+
 export const CHUO_ATHLETES = profiles.map(([id,name,grade,high_school,...marks])=>{
   const source=CHUO_SOURCE+'player/?p_name='+id;
   const profile={id:'chuo:'+id,name,grade,high_school,gender:'男',block:'長距離',
     clubSource:source,source_url:source,_profileSources:{high_school:CHUO_ROSTER_SOURCE},_pbSources:{}};
+  if(basicProfiles[id]){
+    const [affiliation,birthday,reading,birthdaySource]=basicProfiles[id];
+    if(affiliation){
+      profile.affiliation=affiliation;
+      profile._profileSources.affiliation=gradeSources[grade];
+    }
+    if(birthday){
+      profile.birthday=birthday;
+      profile._profileSources.birthday=birthdaySource||hakoneGuideSource;
+    }
+    if(reading)profile.reading=reading;
+  }
   if(mainEvents[id]){
     const [event,eventSource]=mainEvents[id];
     profile.mainEvent=event;
