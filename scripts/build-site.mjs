@@ -174,7 +174,7 @@ async function bundleScripts(versions,historyProfiles){
   entryNames:'[name]',
   // Chunks sit next to the entries, so import.meta.url-relative paths (../data/, ./vendor/) still resolve.
   chunkNames:'[name]-[hash]',
-  bundle:true,splitting:true,format:'esm',minify:true,target:'es2022',
+  bundle:true,splitting:true,format:'esm',minify:true,charset:'utf8',target:'es2022',
   legalComments:'none',logLevel:'warning',
   // Only files fetched by URL at runtime need the map; module imports carry their key in the specifier.
   define:{__ATLAS_HISTORY_PROFILES__:JSON.stringify(historyProfiles),__ASSET_VERSIONS__:JSON.stringify(Object.fromEntries(Object.entries(versions).filter(([file])=>/^data\/.+\.json$|^js\/vendor\/.+\.js$|^assets\/landmarks\/.+\.webp$/.test(file))))},
@@ -182,14 +182,16 @@ async function bundleScripts(versions,historyProfiles){
  });
 }
 async function versionStylesheet(versions){
+ const {transform}=await import('esbuild');
  const file=new URL('style.css',out);
  const css=await readFile(file,'utf8');
- const next=css.replace(/url\((['"]?)([^'")]+)\1\)/g,(full,quote,url)=>{
+ const versioned=css.replace(/url\((['"]?)([^'")]+)\1\)/g,(full,quote,url)=>{
   if(url.startsWith('data:')||url.includes('?v='))return full;
   const key=versions[url];
   if(!key)throw new Error(`style.css references ${url} without a cache key`);
   return `url(${quote}${url}?v=${key}${quote})`;
  });
+ const {code:next}=await transform(versioned,{loader:'css',minify:true,charset:'utf8'});
  await writeFile(file,next);
  versions['style.css']=hashOf(next);
 }
