@@ -1,3 +1,4 @@
+import {CHUO_SCHOOL_RECORDS,CHUO_ALLTIME_RANKS} from '../data/chuo-records.js';
 import {isChuo} from './team.js';
 import {CHUO_ATHLETES} from '../data/chuo.js';
 import {CHUO_RESULTS} from '../data/chuo-2026-results.js';
@@ -260,7 +261,7 @@ function computeEkiden(){
 function parseLegs(s){return s.split('\n').map(line=>line.split(/[｜|]/).map(x=>x.trim())).filter(x=>x.length>=4).map(([leg,name,km,time,rank])=>({leg:Number(leg),name,km:km||null,time,rank:rank?Number(rank):null}));}
 export function schoolRecords(){return memo('school',computeSchoolRecords);}
 function computeSchoolRecords(){
- if(isChuo)return [];
+ if(isChuo)return CHUO_SCHOOL_RECORDS;
  const snapshot=state.official?.school||[];
  const counts=new Map();
  for(const row of snapshot){
@@ -275,7 +276,7 @@ function computeSchoolRecords(){
 }
 export function alltimeRankings(){return memo('alltime',computeAlltimeRankings);}
 function computeAlltimeRankings(){
- if(isChuo)return [];
+ if(isChuo)return CHUO_ALLTIME_RANKS;
  const snapshot=state.official?.rankings||[];
  const known=new Set(snapshot.map(row=>[row.gender,row.event,nameSearch(row.athlete)].join(':')));
  const rows=[...snapshot];

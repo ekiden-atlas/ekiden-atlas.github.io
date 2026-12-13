@@ -1,3 +1,4 @@
+import {CHUO_SCHOOL_RECORDS_SOURCE,CHUO_ALLTIME_REFERENCE} from '../data/chuo-records.js';
 import {activeTeam,isChuo} from './team.js';
 import {CHUO_SOURCE,CHUO_ROSTER_SOURCE,CHUO_LEADERSHIP,CHUO_LEADERSHIP_SOURCE,CHUO_HAKONE_TEAM_ENTRY} from '../data/chuo.js';
 import {EKIDEN_COURSES} from '../data/ekiden-courses.js';
@@ -1120,7 +1121,8 @@ function renderArchive(tab){
  return pageIntro('navArchive','archiveDesc')+`<section class="wrap section archive-section">
  ${tabs}${tab==='ekiden'&&beginner?`<details class="ekiden-help archive-ekiden-help">
  <summary>${E(t('ekidenGlossary'))}</summary>${ekidenTerms()}</details>`:''}<p class="micro">${E(t('lastChecked'))} · ${E(state.official?.meta?.refreshed||state.official?.meta?.fetched||DATA_SNAPSHOT)}
- ${tab==='ekiden'?'':sourceLink(isChuo?CHUO_SOURCE:'https://waseda-ac.jp/record/')}</p>
+ ${tab==='ekiden'?'':sourceLink(isChuo?(tab==='school'?CHUO_SCHOOL_RECORDS_SOURCE:CHUO_ALLTIME_REFERENCE):'https://waseda-ac.jp/record/')}</p>
+ ${isChuo&&tab==='alltime'?`<p class="note">${E(t('chuoAlltimeSourceNote'))}</p>`:''}
  <div class="filterbar">${controls}</div>
  ${tab==='ekiden'
    ?`${beginner?'':records}<div id="race-results" class="race-grid"></div><p class="note">${E(t('historyNote'))}</p>${beginner?records:''}`
@@ -1151,7 +1153,7 @@ function historyTable(tab){
  <tbody>${rows.map(row=>`<tr>${hasRank?`<td>${E(row.rank??'—')}</td>`:''}
  <td>${E(row.athlete?.includes('・')?row.athlete:officialAthleteName(row.athlete))}</td><td>${E(recordLabel(row.event))}</td><td class="mono">${E(row.performance)}</td>
  <td>${E(row.date||row.year||'—')}</td><td>${sourceLink(row.source)}</td></tr>`).join('')||
- `<tr><td colspan="${headers.length}">${E(t(state.officialOnline?'empty':'historyFailed'))}</td></tr>`}</tbody></table></div>`;
+ `<tr><td colspan="${headers.length}">${E(t(isChuo||state.officialOnline?'empty':'historyFailed'))}</td></tr>`}</tbody></table></div>`;
 }
 function renderGuide(){const keys=['PB','Leg','Student','World','Team','Source'];return pageIntro('aboutTitle','guideIntro')+`<section class="wrap section"><div class="guide-grid">${keys.map(k=>`<article class="card"><span class="micro">GLOSSARY / ${E(k.toUpperCase())}</span><h3>${E(t('term'+k))}</h3><p>${E(t('term'+k+'Desc'))}</p></article>`).join('')}</div><article class="intro-panel" style="margin-top:20px"><h3>${E(t('legalTitle'))}</h3><p>${E(t('independent'))}</p><p>${E(t('legalNote'))}</p><p>${sourceLink('https://waseda-ac.jp/record/',t('sourceLabel'))}</p></article>${forumBoardLink(t,E)}${renderClubDiary()}${renderOfficialLinks(true)}</section>`;}
 const catalogRoutes=new Set(['home','athletes','results','schedule','archive','submissions','admin']);
