@@ -97,12 +97,18 @@ const meetLabels = new Map([
   ["World Athletics Cross Country Championships Belgrade 24", "ベオグラード2024世界クロスカントリー選手権大会"],
 ]);
 
+const meetLabelCache = new Map();
 export function meetLabel(value) {
-  return meetLabels.get(value) ?? String(value??'')
+  const key = String(value ?? '');
+  const hit = meetLabelCache.get(key);
+  if (hit !== undefined) return hit;
+  const out = meetLabels.get(value) ?? key
     .replace(/NITTAIDAI Challenge Games/gi,'日体大チャレンジゲームズ')
     .replace(/(\d+)st 日体大チャレンジゲームズ/g,'第$1回日体大チャレンジゲームズ')
     .replace(/^The Road of WASEDA$/i,'ザ・ロード・オブ・早稲田')
     .replace(/^トラックゲームズ in TOKOROZAWA$/i,'トラックゲームズ・イン・所沢');
+  meetLabelCache.set(key, out);
+  return out;
 }
 
 const terminology = [
@@ -148,14 +154,20 @@ const terminology = [
   ['不参加', '不出場'],
 ];
 
+const recordLabelCache = new Map();
 export function recordLabel(value) {
-  let label = String(value ?? '').normalize('NFKC');
+  const key = String(value ?? '');
+  const hit = recordLabelCache.get(key);
+  if (hit !== undefined) return hit;
+  let label = key.normalize('NFKC');
   for (const [from, to] of terminology) label = label.replaceAll(from, to);
-  return label
+  const out = label
     .replace(/第(\d+)区/g, '$1区')
     .replace(/^(\d+m)H$/, '$1ハードル')
     .replace(/^(\d+k?m)W$/, '$1競歩')
     .replace(/^(4×\d+m)R$/, '$1リレー');
+  recordLabelCache.set(key, out);
+  return out;
 }
 
 // Overseas meets and selected Japanese events with a katakana brand name.
