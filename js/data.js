@@ -268,8 +268,8 @@ export const alltimeKey=row=>row._recordKey||row._legacyKey||'rank:'+row.gender+
 const legacySchoolKey=row=>'school:'+row.gender+':'+row.event;
 export const schoolKey=row=>row._recordKey||row._legacyKey||legacySchoolKey(row);
 export function ekiden(){return memo('ekiden',computeEkiden);}
-function computeEkiden(){
- if(isChuo)return CHUO_EKIDEN;
+function computeEkiden(chuo=isChuo){
+ if(chuo)return CHUO_EKIDEN;
  const old=state.official?
  [...(state.official.hakone||[]).map(x=>({...x,race:'hak'})),...(state.official.otherEkiden||[]).map(x=>({...x,race:x.type}))]:RECENT_EKIDEN;
  const existing=new Set(old.map(row=>`race:${row.race}:${row.year}`));
@@ -340,6 +340,10 @@ export function resultGrade(row){
  const maxGrade={primarySchool:6,student:4,highSchool:3,middleSchool:3}[row.status];
  return Number(value)<=maxGrade?value:'';
 }
+// Used by the build after loading the public snapshot and its corrections.
+export function historicalRowsForBuild(team){
+ return {results:computePersonalResults(team==='chuo'),archive:computeEkiden(team==='chuo')};
+}
 export function personalResults(){return memo('results',computePersonalResults);}
 function datesAgree(a,b){
  const x=String(a||''),y=String(b||'');
@@ -370,8 +374,8 @@ function variantNameDuplicateIds(rows){
  }
  return drop;
 }
-function computePersonalResults(){
- if(isChuo)return applyManaged('result',[...CHUO_RESULTS,...CHUO_ATHLETE_HISTORY],row=>row.id).sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')));
+function computePersonalResults(chuo=isChuo){
+ if(chuo)return applyManaged('result',[...CHUO_RESULTS,...CHUO_ATHLETE_HISTORY],row=>row.id).sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')));
  if(!catalog)return [];
  const rows=new Map([...catalog.SCHOOL_RESULTS,...catalog.HONDA_SCHOOL_RESULTS,...catalog.SASAKI_SCHOOL_RESULTS,...catalog.KUDO_UNIVERSITY_RESULTS,...catalog.ROSTER_AUDITED_RESULTS,...catalog.EARLIER_ATHLETE_RESULTS,...catalog.ADDITIONAL_RESULTS_2026,...catalog.AOHARU_SCHOOL_RESULTS,...(catalog.AUTO_IMPORTED_RESULTS||[])].map(row=>[row.id,row]));
  const legacy=new Map();
