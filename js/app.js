@@ -1013,20 +1013,35 @@ function scrollToSubmissionOrigin(){
  });
 }
 
+const jaCollator=new Intl.Collator('ja');
+const jaNumCollator=new Intl.Collator('ja',{numeric:true});
+const resultFilterCache=new WeakMap();
+function resultFilterOptions(records){
+ let cached=resultFilterCache.get(records);
+ if(cached)return cached;
+ const names=[...new Set(records.map(row=>row.name))].sort(jaCollator.compare);
+ const meets=[...new Set(records.map(row=>meetLabel(row.meet)).filter(Boolean))].sort(jaCollator.compare);
+ const events=[...new Set(records.map(row=>recordLabel(row.event)).filter(Boolean))].sort(jaNumCollator.compare);
+ cached={
+   namesHtml:names.map(value=>`<option value="${E(value)}"></option>`).join(''),
+   meetsHtml:meets.map(value=>`<option value="${E(value)}">${E(value)}</option>`).join(''),
+   eventsHtml:events.map(value=>`<option value="${E(value)}">${E(value)}</option>`).join('')
+ };
+ resultFilterCache.set(records,cached);
+ return cached;
+}
 function resultPanel(records,showAthlete,name='',year){
- const names=[...new Set(records.map(row=>row.name))].sort((a,b)=>a.localeCompare(b,'ja'));
- const meets=[...new Set(records.map(row=>meetLabel(row.meet)).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ja'));
- const events=[...new Set(records.map(row=>recordLabel(row.event)).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ja',{numeric:true}));
+ const {namesHtml,meetsHtml,eventsHtml}=resultFilterOptions(records);
  const headers=[...(showAthlete?['profile']:[]),'date','meet','event','resultMark','rank','resultStatus','source'];
  resultsPage=0;
  return `<div class="filterbar results-filters">
  ${showAthlete?`<label class="field">${E(t('resultSearch'))}<input id="result-q" type="search" list="result-names" value="${E(name)}"></label>
- <datalist id="result-names">${names.map(value=>`<option value="${E(value)}"></option>`).join('')}</datalist>`:''}
+ <datalist id="result-names">${namesHtml}</datalist>`:''}
  <label class="field">${E(t('filterYear'))}<select id="result-year"><option value="">${E(t('all'))}</option>${yearOption(records.map(row=>row.year),year)}</select></label>
  <label class="field">${E(t('meet'))}<select id="result-meet"><option value="">${E(t('all'))}</option>
- ${meets.map(value=>`<option value="${E(value)}">${E(value)}</option>`).join('')}</select></label>
+ ${meetsHtml}</select></label>
  <label class="field">${E(t('event'))}<select id="result-event"><option value="">${E(t('all'))}</option>
- ${events.map(value=>`<option value="${E(value)}">${E(value)}</option>`).join('')}</select></label>
+ ${eventsHtml}</select></label>
  <label class="field">${E(t('groupResults'))}<select id="result-group">
  <option value="year">${E(t('years'))}</option><option value="meet">${E(t('meet'))}</option></select></label>
  <label class="field">${E(t('resultStatus'))}<select id="result-status"><option value="">${E(t('all'))}</option><option value="primarySchool">${E(t('primarySchool'))}</option><option value="middleSchool">${E(t('middleSchool'))}</option><option value="highSchool">${E(t('highSchool'))}</option><option value="student">${E(t('student'))}</option><option value="OB">OB / OG</option></select></label>
@@ -1408,6 +1423,11 @@ function chooseLanguage(locale){
  loadLanguage(locale).then(apply,()=>{if(request===languageRequest)toast?.(t('historyFailed'));});
 }
 document.querySelector('#menu-btn').addEventListener('click',()=>{const n=document.querySelector('#mobile-nav');n.hidden=!n.hidden;document.querySelector('#menu-btn').setAttribute('aria-expanded',String(!n.hidden));});
+document.querySelectorAll('[data-nav]').forEach(link=>{
+ const warm=()=>{if(needsCatalog(link.dataset.nav))startCatalog();};
+ link.addEventListener('pointerenter',warm,{passive:true});
+ link.addEventListener('focus',warm,{passive:true});
+});
 document.addEventListener('input',e=>{if(e.target?.id==='result-q')updateResults(true);if(e.target?.id==='filter-q'){filter.q=e.target.value;renderAthleteTable();}if(e.target?.id==='history-search'){rankingFilters.alltime.name=e.target.value;historyTable('alltime');}});
 document.addEventListener('change',event=>{
  const {id,value}=event.target;

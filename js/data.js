@@ -421,8 +421,9 @@ function variantNameDuplicateIds(rows){
  }
  return drop;
 }
+const cmpDesc=(a,b)=>{const x=String(a||''),y=String(b||'');return x===y?0:x>y?-1:1;};
 function computePersonalResults(chuo=isChuo){
- if(chuo)return applyManaged('result',[...(chuoData?.CHUO_RESULTS||[]),...(chuoData?.CHUO_ATHLETE_HISTORY||[])],row=>row.id).sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')));
+ if(chuo)return applyManaged('result',[...(chuoData?.CHUO_RESULTS||[]),...(chuoData?.CHUO_ATHLETE_HISTORY||[])],row=>row.id).sort((a,b)=>cmpDesc(a.date,b.date));
  if(!catalog)return [];
  const rows=new Map([...catalog.SCHOOL_RESULTS,...catalog.HONDA_SCHOOL_RESULTS,...catalog.SASAKI_SCHOOL_RESULTS,...catalog.KUDO_UNIVERSITY_RESULTS,...catalog.ROSTER_AUDITED_RESULTS,...catalog.EARLIER_ATHLETE_RESULTS,...catalog.ADDITIONAL_RESULTS_2026,...catalog.AOHARU_SCHOOL_RESULTS,...(catalog.AUTO_IMPORTED_RESULTS||[])].map(row=>[row.id,row]));
  const legacy=new Map();
@@ -500,7 +501,7 @@ function computePersonalResults(chuo=isChuo){
      /^https:\/\/waseda-ac\.jp\/competition\/detail\/(327|557)$/.test(row.source)&&/^\d+:\d{2}\.[0-5]\d$/.test(row.time)
      ?{...row,time:row.time.replace('.',':')}:row)
    .filter(x=>x.id&&x.name&&(x.event||x.verification==='userProvided'))
-   .sort((a,b)=>Number(b.year)-Number(a.year)||String(b.date||'').localeCompare(String(a.date||'')));
+   .sort((a,b)=>Number(b.year)-Number(a.year)||cmpDesc(a.date,b.date));
  const variantDuplicates=variantNameDuplicateIds(sorted);
  return variantDuplicates.size?sorted.filter(row=>!variantDuplicates.has(row.id)):sorted;
 }
