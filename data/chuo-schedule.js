@@ -1,6 +1,5 @@
 import {CHUO_RESULTS} from './chuo-2026-results.js';
 import {CHUO_EKIDEN} from './chuo-ekiden-history.js';
-import {meetLabel} from '../js/record-names.js';
 
 const clubSchedule='https://chuo-tf.com/schedule/';
 
@@ -15,7 +14,7 @@ const individualMeets=[...meets].map(([title,{source,dates}])=>{
   const start=resultDates[0];
   return {
     id:'chuo-2026:'+title,title,start,end:resultDates.length>1?resultDates.at(-1):undefined,
-    source,resultMeet:meetLabel(title),resultDates
+    source,resultMeet:title,resultDates
   };
 });
 

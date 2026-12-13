@@ -210,7 +210,7 @@ function competitionCalendar(){
  const relays=ekiden();
  return COMPETITIONS.map(meet=>{
    const relay=meet.race?relays.find(row=>row.race===meet.race&&String(row.year)===meet.start.slice(0,4)):null;
-   const marks=meet.resultMeet?results.filter(row=>meetLabel(row.meet)===meet.resultMeet&&row.date>=meet.start&&row.date<=(meet.end||meet.start)):[];
+   const marks=meet.resultMeet?results.filter(row=>(isChuo?row.meet:meetLabel(row.meet))===meet.resultMeet&&row.date>=meet.start&&row.date<=(meet.end||meet.start)):[];
    const phase=(relay?.legs?.length||marks.length)?'scheduleResults':
      (meet.end||meet.start)<today?'scheduleAwaitingResults':meet.entryStatus||'scheduleDateOnly';
    return {...meet,relay,marks,phase};
