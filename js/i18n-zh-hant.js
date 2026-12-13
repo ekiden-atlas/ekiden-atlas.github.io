@@ -482,6 +482,7 @@ export default {
   "profileEkidenCaptain": "主將",
   "profileEkidenManager": "主務",
   "handoffRank": "交棒時團隊名次",
+  "athleteMainEvent": "主項",
   "athleteOverviewTitle": "選手速覽",
   "athleteBasicsTitle": "基本資料",
   "athleteOverviewDetails": "排名說明",
