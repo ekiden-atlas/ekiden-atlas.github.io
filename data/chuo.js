@@ -83,14 +83,3 @@ export const CHUO_HAKONE_TEAM_ENTRY = {
     '栗村 凌','末田 唯久海'
   ]
 };
-
-export const CHUO_RESULTS = [
-  ['23_Fujita_Daichi','1:02:01',2,true],['25_Miyake_Yuto','1:02:28',3],['24_Okada_Kaisei','1:03:19',4],
-  ['24_Sato_Daisuke','1:03:19',5],['26_Tzu_Chieh_Chien','1:03:22',6,true],['23_Shibata_Daichi','1:03:26',9],
-].map(([athleteId,time,rank,pb=false])=>{
-  const {id,name,grade}=athleteById.get(athleteId);
-  return {id:'chuo:arakawa-20261129:'+id.slice(5),athleteId:id,name,year:2026,date:'2026-11-29',
-    status:'student',gradeAtRace:grade,unit:'中央大学',gender:'男',
-    meet:'The Challenge Race ARAKAWA 42',event:'ハーフマラソン',time,rank,pb,
-    verification:'primary',source:CHUO_SOURCE+'2026/11/29/261128result_nssu334/'};
-});
