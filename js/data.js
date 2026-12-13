@@ -1,6 +1,7 @@
 import {isChuo} from './team.js';
 import {CHUO_ATHLETES} from '../data/chuo.js';
 import {CHUO_RESULTS} from '../data/chuo-2026-results.js';
+import {CHUO_ATHLETE_HISTORY} from '../data/chuo-athlete-history.js';
 import {CHUO_EKIDEN} from '../data/chuo-ekiden-history.js';
 import {meetLabel,recordLabel} from './record-names.js';
 import {isLongDistanceEvent} from '../scripts/lib/official-import/long-distance.mjs';
@@ -349,7 +350,7 @@ function variantNameDuplicateIds(rows){
  return drop;
 }
 function computePersonalResults(){
- if(isChuo)return CHUO_RESULTS;
+ if(isChuo)return [...CHUO_RESULTS,...CHUO_ATHLETE_HISTORY];
  if(!catalog)return [];
  const rows=new Map([...catalog.SCHOOL_RESULTS,...catalog.HONDA_SCHOOL_RESULTS,...catalog.SASAKI_SCHOOL_RESULTS,...catalog.KUDO_UNIVERSITY_RESULTS,...catalog.ROSTER_AUDITED_RESULTS,...catalog.EARLIER_ATHLETE_RESULTS,...catalog.ADDITIONAL_RESULTS_2026,...catalog.AOHARU_SCHOOL_RESULTS,...(catalog.AUTO_IMPORTED_RESULTS||[])].map(row=>[row.id,row]));
  const legacy=new Map();
