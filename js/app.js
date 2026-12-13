@@ -1,3 +1,4 @@
+import {CHUO_COMPETITIONS} from '../data/chuo-schedule.js';
 import {CHUO_SCHOOL_RECORDS_SOURCE,CHUO_ALLTIME_REFERENCE} from '../data/chuo-records.js';
 import {activeTeam,isChuo} from './team.js';
 import {CHUO_SOURCE,CHUO_ROSTER_SOURCE,CHUO_LEADERSHIP,CHUO_LEADERSHIP_SOURCE,CHUO_HAKONE_TEAM_ENTRY} from '../data/chuo.js';
@@ -49,10 +50,10 @@ if(isChuo){
  if(!document.querySelector('base'))document.head.prepend(document.createElement('base'));
  document.querySelector('base').href='/?team=chuo';
 }
-const COMPETITIONS=isChuo?WASEDA_COMPETITIONS.filter(meet=>meet.id==='hakone-2027')
+const COMPETITIONS=isChuo?[...CHUO_COMPETITIONS,...WASEDA_COMPETITIONS.filter(meet=>meet.id==='hakone-2027')
  .map(({id,title,start,end,venue,source,race,entryStatus,entrySource,entryHeading})=>({
    id,title,start,end,venue,source,race,entryStatus,entrySource,entryHeading,entries:[CHUO_HAKONE_TEAM_ENTRY]
- })):WASEDA_COMPETITIONS;
+ }))]:WASEDA_COMPETITIONS;
 const E=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const validUrl=(v,allowHttp=false)=>{try{const u=new URL(String(v));return (u.protocol==='https:'||(allowHttp&&u.protocol==='http:'))&&!u.username&&!u.password&&!/(?:^|\.)(github\.com|github\.io|githubusercontent\.com)$/.test(u.hostname)?u.href:null;}catch{return null;}};
 const sourceLink=(url,label=t('viewSource'))=>{const href=validUrl(url,true);return href?`<a href="${E(href)}" target="_blank" rel="noopener noreferrer">${E(label)} ↗</a>`:'';};
@@ -224,7 +225,7 @@ function renderCompetitionList(home=false){
  ${home?`<a class="btn btn-sm" href="#schedule">${E(t('navSchedule'))} →</a>`:''}</div>
  <div class="results-mini">${competitionCards(home?next.slice(0,3):next)||`<p>${E(t('scheduleNoUpcoming'))}</p>`}</div>
  <div class="section-head schedule-past"><h2>${E(t('schedulePast'))}</h2></div>
- <div class="results-mini">${competitionCards(home?past.slice(0,2):past)||`<p>${E(t('empty'))}</p>`}</div>
+ <div class="results-mini">${competitionCards(home?past.slice(0,2):isChuo?past.slice(0,8):past)||`<p>${E(t('empty'))}</p>`}</div>
  ${home&&language()==='zh'?`<div class="actions"><a class="btn" href="#athletes">${E(t('homeMeetAthletes'))} →</a></div>`:''}</section>`;
 }
 function competitionAthlete(name){
@@ -317,7 +318,7 @@ function renderCompetitionMonth(month,today){
    const day=i-offset+1;
    if(day<1||day>total)return '<div class="schedule-day schedule-day-blank" aria-hidden="true"></div>';
    const date=month+'-'+String(day).padStart(2,'0');
-   const dayEvents=events.filter(meet=>meet.start<=date&&(meet.end||meet.start)>=date);
+   const dayEvents=events.filter(meet=>meet.resultDates?meet.resultDates.includes(date):meet.start<=date&&(meet.end||meet.start)>=date);
    return `<div class="schedule-day"><time datetime="${date}"${date===today?' aria-current="date"':''}>${day}</time>
    ${dayEvents.map(meet=>`<a class="schedule-day-event" href="${competitionHref(meet,month)}" title="${E(meet.title)}">${E(meet.title)}</a>`).join('')}</div>`;
  }).join('');
