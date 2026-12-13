@@ -5,18 +5,25 @@ import {profileGrowthEvents,renderAthleteComparison} from './analysis-charts.js'
 import {athletes,ekiden,athleteKey,officialAthleteName,parseTime,personalResults,specialtyPbs} from './data.js';
 import {meetLabel,recordLabel} from './record-names.js';
 
-const storageKey=isChuo?'atlas-athlete-watch-chuo':'atlas-athlete-watch';
+const storageKey=()=>isChuo?'atlas-athlete-watch-chuo':'atlas-athlete-watch';
 const readSaved=()=>{
  try{
-   const value=JSON.parse(localStorage.getItem(storageKey));
+   const value=JSON.parse(localStorage.getItem(storageKey()));
    // Older saves stored nameSearch keys; map reviewed variants onto the shared athlete key.
    return new Set(Array.isArray(value)?value.filter(item=>typeof item==='string').map(athleteKey):[]);
  }catch{return new Set();}
 };
-const saved=readSaved();
+let saved=readSaved();
 const comparison=new Set();
 let event='5000m';
 const seasonFilters={name:'',year:'',event:''};
+export function resetWatchState(){
+ saved=readSaved();
+ comparison.clear();
+ seasonFilters.name='';
+ seasonFilters.year='';
+ seasonFilters.event='';
+}
 
 export function setWatchSeasonFilter(field,value){
  if(Object.hasOwn(seasonFilters,field))seasonFilters[field]=value;
@@ -27,7 +34,7 @@ export function toggleWatched(name){
  const key=athleteKey(name);
  if(saved.delete(key))comparison.delete(key);
  else saved.add(key);
- try{localStorage.setItem(storageKey,JSON.stringify([...saved]));}catch{}
+ try{localStorage.setItem(storageKey(),JSON.stringify([...saved]));}catch{}
 }
 
 export function setCompared(name,checked){

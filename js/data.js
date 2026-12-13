@@ -66,6 +66,29 @@ export function serviceIssueKey(fallback){
   return state.supabaseSdk==='failed'?'supabaseUnavailable':fallback;
 }
 const stateData={profiles:[],rankings:[],legacyEdits:[],managed:[],managedReady:false,submissionsReady:false,schoolSubmissionsReady:false,resultRemovalsReady:false,dbOnline:false,official:null,officialOnline:false,supabaseSdk:'unknown'};
+const teamStateKeys=['profiles','rankings','legacyEdits','managed','managedReady','submissionsReady','schoolSubmissionsReady','resultRemovalsReady','dbOnline'];
+const emptyTeamState=()=>({profiles:[],rankings:[],legacyEdits:[],managed:[],managedReady:false,submissionsReady:false,schoolSubmissionsReady:false,resultRemovalsReady:false,dbOnline:false});
+const teamSnapshots={waseda:null,chuo:null};
+const teamLoaded={waseda:false,chuo:false};
+const loadPromises={waseda:null,chuo:null};
+function applyTeamState(targetTeam,patch){
+  const merged={...(teamSnapshots[targetTeam]||emptyTeamState()),...patch};
+  teamSnapshots[targetTeam]=merged;
+  teamLoaded[targetTeam]=true;
+  if((isChuo?'chuo':'waseda')===targetTeam){
+    Object.assign(stateData,merged);
+    invalidateDerived();
+  }
+}
+export function switchTeamData(prevTeam,nextTeam){
+  if(teamLoaded[prevTeam]){
+    teamSnapshots[prevTeam]=Object.fromEntries(teamStateKeys.map(k=>[k,stateData[k]]));
+  }
+  const restored=teamSnapshots[nextTeam]||emptyTeamState();
+  Object.assign(stateData,restored);
+  invalidateDerived();
+  return teamLoaded[nextTeam];
+}
 const derivedKeys=new Set(['profiles','rankings','legacyEdits','managed','official']);
 export const state=new Proxy(stateData,{
   get:(obj,prop)=>obj[prop],
@@ -104,41 +127,46 @@ async function officialArchive(){try{
   state.officialOnline=true;return data;
 }catch{state.officialOnline=false;return null;}}
 let officialPromise=null;
-export function loadOfficialArchive(){
-  if(isChuo)return Promise.resolve(null);
+export function loadOfficialArchive(force=false){
+  if(isChuo&&!force)return Promise.resolve(null);
   if(!officialPromise)officialPromise=officialArchive().then(data=>{state.official=data;return data;});
   return officialPromise;
 }
-export async function loadData(){
-  if(isChuo){
+export function loadData(targetTeam=isChuo?'chuo':'waseda'){
+  if(loadPromises[targetTeam])return loadPromises[targetTeam];
+  const task=(async()=>{
+    if(targetTeam==='chuo'){
+      try{
+        const db=await getSubmissionDb();
+        const {data:ready}=await db.rpc('wsd_atlas_school_submissions_ready');
+        if(ready!==true){applyTeamState('chuo',{});return state;}
+        const [managed,removals]=await Promise.all([
+          safeSelect(db,'wsd_public_content',managedContentFields,'id',query=>query.eq('kind','result').like('record_key','chuo:%')),
+          db.rpc('wsd_atlas_result_removals_ready')
+        ]);
+        applyTeamState('chuo',managed.ok?{managed:managed.rows,schoolSubmissionsReady:true,submissionsReady:true,resultRemovalsReady:removals.data===true}:{});
+      }catch{applyTeamState('chuo',{});}
+      return state;
+    }
+    const officialTask=loadOfficialArchive(true);
     try{
       const db=await getSubmissionDb();
-      const {data:ready}=await db.rpc('wsd_atlas_school_submissions_ready');
-      if(ready!==true)return state;
-      const [managed,removals]=await Promise.all([
-        safeSelect(db,'wsd_public_content',managedContentFields,'id',query=>query.eq('kind','result').like('record_key','chuo:%')),
-        db.rpc('wsd_atlas_result_removals_ready')
+      const [a,b,c,d,submissions,removals,schools]=await Promise.all([
+        safeSelect(db,'wsd_athlete_basic_profiles','athlete_name,birthday,birthplace,hometown,high_school,height_cm,source_url,updated_at','athlete_name'),
+        safeSelect(db,'wsd_athlete_world_rankings','id,athlete_name,event_name,world_rank,asia_rank,ranking_points,ranking_date,source_url,rank_basis','id'),
+        safeSelect(db,'wsd_open_archive_edits','id,entity_type,record_key,payload,is_deleted,updated_at','id'),
+        safeSelect(db,'wsd_public_content',managedContentFields,'id'),
+        db.rpc('wsd_atlas_submissions_ready').catch(()=>({})),
+        db.rpc('wsd_atlas_result_removals_ready').catch(()=>({})),
+        db.rpc('wsd_atlas_school_submissions_ready').catch(()=>({}))
       ]);
-      if(managed.ok)Object.assign(state,{managed:managed.rows,schoolSubmissionsReady:true,submissionsReady:true,resultRemovalsReady:removals.data===true});
-    }catch{}
+      applyTeamState('waseda',{profiles:a.rows,rankings:b.rows,legacyEdits:c.rows,managed:d.rows.filter(row=>row.kind!=='result'||!row.record_key.startsWith('chuo:')),managedReady:d.ok,submissionsReady:d.ok&&submissions?.data===true,schoolSubmissionsReady:d.ok&&schools?.data===true,resultRemovalsReady:d.ok&&removals?.data===true,dbOnline:a.ok||b.ok||c.ok});
+    }catch{applyTeamState('waseda',emptyTeamState());}
+    await officialTask;
     return state;
-  }
-  const officialTask=loadOfficialArchive();
-  try{
-    const db=await getDb();
-    const [a,b,c,d,submissions,removals,schools]=await Promise.all([
-      safeSelect(db,'wsd_athlete_basic_profiles','athlete_name,birthday,birthplace,hometown,high_school,height_cm,source_url,updated_at','athlete_name'),
-      safeSelect(db,'wsd_athlete_world_rankings','id,athlete_name,event_name,world_rank,asia_rank,ranking_points,ranking_date,source_url,rank_basis','id'),
-      safeSelect(db,'wsd_open_archive_edits','id,entity_type,record_key,payload,is_deleted,updated_at','id'),
-      safeSelect(db,'wsd_public_content',managedContentFields,'id'),
-      db.rpc('wsd_atlas_submissions_ready').catch(()=>({})),
-      db.rpc('wsd_atlas_result_removals_ready').catch(()=>({})),
-      db.rpc('wsd_atlas_school_submissions_ready').catch(()=>({}))
-    ]);
-    Object.assign(state,{profiles:a.rows,rankings:b.rows,legacyEdits:c.rows,managed:d.rows.filter(row=>row.kind!=='result'||!row.record_key.startsWith('chuo:')),managedReady:d.ok,submissionsReady:d.ok&&submissions?.data===true,schoolSubmissionsReady:d.ok&&schools?.data===true,resultRemovalsReady:d.ok&&removals?.data===true,dbOnline:a.ok||b.ok||c.ok});
-  }catch{Object.assign(state,{dbOnline:false,profiles:[],rankings:[],legacyEdits:[],managed:[],managedReady:false,submissionsReady:false,schoolSubmissionsReady:false,resultRemovalsReady:false});}
-  await officialTask;
-  return state;
+  })();
+  loadPromises[targetTeam]=task;
+  return task;
 }
 export {nameSearch,athleteKey,sameAthlete,aliasCanonicalName} from './athlete-names.js';
 let printProfilesByName=new Map();

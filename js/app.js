@@ -1,11 +1,11 @@
 import {athleteHistoryPath,historyPageAt,seasonHistoryPath} from './history-pages.js';
-import {activeTeam,isChuo} from './team.js';
+import {activeTeam,detectTeam,isChuo,setTeam} from './team.js';
 import {CHUO_SOURCE,CHUO_ROSTER_SOURCE,CHUO_LEADERSHIP,CHUO_LEADERSHIP_SOURCE,CHUO_HAKONE_TEAM_ENTRY} from '../data/chuo.js';
 import {EKIDEN_COURSES} from '../data/ekiden-courses.js';
 import {HAKONE_GUIDE_SOURCE} from '../data/hakone-2027-athlete-guide.js';
 import {athleteGuide,matchesAthleteSearch} from './athlete-search.js';
 import {profileGrowthEvents,renderAthleteGrowth,selectAthleteGrowthResult,renderEkidenRankChart,mountEkidenRankTrends} from './analysis-charts.js';
-import {renderWatchPage,watchStar,toggleWatched,setCompared,setWatchEvent,setWatchSeasonFilter} from './athlete-watch.js';
+import {renderWatchPage,watchStar,toggleWatched,setCompared,setWatchEvent,setWatchSeasonFilter,resetWatchState} from './athlete-watch.js';
 import {CHUO_CLUB_BLOG,CHUO_CLUB_DIARIES} from '../data/chuo-club-diaries.js';
 import {CLUB_DIARIES} from '../data/club-diaries.js';
 import {RECENT_UPDATES} from '../data/recent-updates.js';
@@ -21,16 +21,33 @@ import {OFFICIAL_LINK_GROUPS,CHUO_OFFICIAL_LINK_GROUPS} from '../data/official-l
 import {t,language,setLanguage,loadLanguage,translateStatic,LOCALES,languageTag} from './i18n.js';
 import {applyRouteMeta} from './seo.js';
 import {pathForToken,preferPathUrl,routeHead,routeParams,routeToken} from './route.js';
-import {chuoCatalog,ensureCatalog,getDb,isCatalogReady,loadData,loadOfficialArchive,serviceIssueKey,state,athletes,athlete,worldRankings,ekiden,schoolRecords,alltimeLongDistanceRankings,parseTime,formatPace,personalResults,resultGrade,specialtyPbs,sectionRecords,legHonors,athleteEkidenHonors,nameSearch,athleteKey,officialAthleteName,comparisonRankings} from './data.js';
+import {chuoCatalog,ensureCatalog,getDb,isCatalogReady,loadData,loadOfficialArchive,serviceIssueKey,state,switchTeamData,athletes,athlete,worldRankings,ekiden,schoolRecords,alltimeLongDistanceRankings,parseTime,formatPace,personalResults,resultGrade,specialtyPbs,sectionRecords,legHonors,athleteEkidenHonors,nameSearch,athleteKey,officialAthleteName,comparisonRankings} from './data.js';
 import {meetLabel,meetEnglishLabel,recordLabel} from './record-names.js';
 import {DATA_SNAPSHOT} from '../data/roster.js';
 const app=document.querySelector('#app');
 const teamButtons=[...document.querySelectorAll('#atlas-team [data-team-btn]')];
-teamButtons.forEach(btn=>{
- const team=btn.dataset.teamBtn;
- btn.setAttribute('aria-pressed',String(team===activeTeam));
- btn.addEventListener('click',()=>{
-  if(team===activeTeam)return;
+function applyTeamChrome(){
+ document.documentElement.dataset.team=activeTeam;
+ teamButtons.forEach(btn=>btn.setAttribute('aria-pressed',String(btn.dataset.teamBtn===activeTeam)));
+ document.querySelector('meta[name="theme-color"]')?.setAttribute('content',isChuo?'#ffffff':'#4b1729');
+ document.querySelector('footer a[data-i18n="sourceLabel"]')?.setAttribute('href',isChuo?CHUO_SOURCE:'https://waseda-ac.jp/record/');
+ let base=document.querySelector('base');
+ if(isChuo){
+  if(!base){base=document.createElement('base');document.head.prepend(base);}
+  base.href='/?team=chuo';
+ }else if(base){
+  base.href='/';
+ }
+}
+function prefetchTeam(team){
+ if(team===activeTeam)return;
+ startCatalog(team);
+ if(team==='waseda'&&!wasedaOfficialReady)loadOfficialArchive(true).then(()=>{wasedaOfficialReady=true;}).catch(()=>{});
+}
+function switchTeam(team,{push=true}={}){
+ if(team===activeTeam)return;
+ const prev=activeTeam;
+ if(push){
   const head=routeHead();
   const target=['submissions','athletes','results','schedule','archive','archive/school','archive/alltime','archive/charts','archive/timemachine','ekiden/hak','ekiden/izu','ekiden/zen'].includes(head)?head:'';
   const url=new URL(target?'/'+target+'/':'/',location.origin);
@@ -40,16 +57,30 @@ teamButtons.forEach(btn=>{
     if(routeParams().has('history'))url.searchParams.set('history','1');
   }
   if(target.startsWith('ekiden/')&&routeParams().has('leg'))url.searchParams.set('leg',routeParams().get('leg'));
-  location.assign(url);
- });
-});
-document.documentElement.dataset.team=activeTeam;
-if(isChuo){
- document.querySelector('meta[name="theme-color"]')?.setAttribute('content','#ffffff');
- document.querySelector('footer a[data-i18n="sourceLabel"]')?.setAttribute('href',CHUO_SOURCE);
- if(!document.querySelector('base'))document.head.prepend(document.createElement('base'));
- document.querySelector('base').href='/?team=chuo';
+  history.pushState(null,'',url);
+ }
+ const restored=switchTeamData(prev,team);
+ setTeam(team);
+ resetWatchState();
+ applyTeamChrome();
+ filter.q='';
+ resultsPage=0;
+ dataLoaded=restored;
+ if(!isChuo&&!wasedaOfficialReady)loadOfficialArchive(true).finally(()=>{wasedaOfficialReady=true;if(!isChuo)render();});
+ if(!restored){
+  const requested=team;
+  loadData(requested).finally(()=>{if(activeTeam===requested){dataLoaded=true;render();}});
+ }
+ render();
+ if(routeHead()==='home')window.scrollTo({top:0,behavior:'instant'});
 }
+teamButtons.forEach(btn=>{
+ const team=btn.dataset.teamBtn;
+ btn.addEventListener('click',()=>switchTeam(team));
+ btn.addEventListener('pointerenter',()=>prefetchTeam(team),{passive:true});
+ btn.addEventListener('focus',()=>prefetchTeam(team),{passive:true});
+});
+applyTeamChrome();
 const chuoHakoneMeet=WASEDA_COMPETITIONS.filter(meet=>meet.id==='hakone-2027')
  .map(({id,title,start,end,venue,source,race,entryStatus,entrySource,entryHeading})=>({
    id,title,start,end,venue,source,race,entryStatus,entrySource,entryHeading,entries:[CHUO_HAKONE_TEAM_ENTRY]
@@ -72,15 +103,16 @@ function toast(s){const x=document.querySelector('#toast');x.textContent=s;x.hid
 function pageIntro(k,desc){return `<header class="page-intro"><div class="wrap"><span class="eyebrow">EKIDEN ATLAS · DATA</span><h1>${E(t(k))}</h1><p>${E(t(desc))}</p></div></header>`;}
 function yearOption(years,selected){return [...new Set(years)].filter(Boolean).sort((a,b)=>b-a).map(y=>`<option value="${E(y)}"${String(y)===selected?' selected':''}>${E(y)}</option>`).join('');}
 const wasedaDiary='https://waseda-ac.jp/diary/';
-const diaryEntries=isChuo?CHUO_CLUB_DIARIES:CLUB_DIARIES;
-const diaryIndex=isChuo?CHUO_CLUB_BLOG:wasedaDiary+'category/1';
+const diaryEntries=()=>isChuo?CHUO_CLUB_DIARIES:CLUB_DIARIES;
+const diaryIndex=()=>isChuo?CHUO_CLUB_BLOG:wasedaDiary+'category/1';
 function renderDiaryList(entries,labels){
  return `<ul class="official-link-list">${entries.map(([date,author,id])=>`<li>
  <time datetime="${E(date)}">${E(date)}</time> · ${sourceLink(isChuo?id:wasedaDiary+'detail/'+id,labels?author:t('clubDiaryRead',{date}))}</li>`).join('')}</ul>`;
 }
 function renderClubDiary(home=false){
- const latestDates=new Set([...new Set(diaryEntries.map(([date])=>date))].sort().reverse().slice(0,5));
- const entries=diaryEntries.filter(([date])=>latestDates.has(date)).sort(([a],[b])=>b.localeCompare(a));
+ const list=diaryEntries();
+ const latestDates=new Set([...new Set(list.map(([date])=>date))].sort().reverse().slice(0,5));
+ const entries=list.filter(([date])=>latestDates.has(date)).sort(([a],[b])=>b.localeCompare(a));
  const relatedHref=home?'#guide?diary=1':isChuo?'/?team=chuo#home?diary=1':'/#home?diary=1';
  const relatedLabel=home?'clubDiaryInGuide':'clubDiaryOnHome';
  return `<section class="section club-diary" aria-labelledby="club-diary-title">
@@ -88,10 +120,10 @@ function renderClubDiary(home=false){
  <p>${E(t('clubDiaryDesc'))}</p></div></div>
  <div class="card">${renderDiaryList(entries,true)}
  <div class="official-link-list"><a href="${relatedHref}">${E(t(relatedLabel))}</a>
- ${sourceLink(diaryIndex,t('clubDiaryAll'))}</div></div></section>`;
+ ${sourceLink(diaryIndex(),t('clubDiaryAll'))}</div></div></section>`;
 }
 function renderAthleteDiaries(name){
- const entries=diaryEntries.filter(([,author])=>athleteKey(author)===athleteKey(name))
+ const entries=diaryEntries().filter(([,author])=>athleteKey(author)===athleteKey(name))
    .sort(([a],[b])=>b.localeCompare(a));
  if(!entries.length)return '';
  const currentYear=new Intl.DateTimeFormat('en',{timeZone:'Asia/Tokyo',year:'numeric'}).format(new Date());
@@ -541,16 +573,18 @@ function renderAthleteHighlights(name,records){
  <h2 id="athlete-highlights-title">${E(t('athleteHighlights'))}</h2>
  <ul>${cards.join('')}</ul></section>`:'';
 }
-const ekidenLeadershipSource=isChuo?CHUO_LEADERSHIP_SOURCE:'https://waseda-ac.jp/news/detail/751';
-const ekidenLeadership=new Map((isChuo?CHUO_LEADERSHIP:[
+const wasedaLeadership=new Map([
  ['小平 敦之','profileEkidenCaptain'],
  ['髙尾 啓太朗','profileEkidenManager']
-]).map(([name,role])=>[athleteKey(name),role]));
+].map(([name,role])=>[athleteKey(name),role]));
+const chuoLeadership=new Map(CHUO_LEADERSHIP.map(([name,role])=>[athleteKey(name),role]));
+const ekidenLeadershipSource=()=>isChuo?CHUO_LEADERSHIP_SOURCE:'https://waseda-ac.jp/news/detail/751';
+const ekidenLeadership=()=>isChuo?chuoLeadership:wasedaLeadership;
 function ekidenRoleBadge(name,withSource=false){
- const role=ekidenLeadership.get(athleteKey(name));
+ const role=ekidenLeadership().get(athleteKey(name));
  if(!role)return '';
  const label=t(role);
- return ` <span class="tag">${withSource?sourceLink(ekidenLeadershipSource,label):E(label)}</span>`;
+ return ` <span class="tag">${withSource?sourceLink(ekidenLeadershipSource(),label):E(label)}</span>`;
 }
 function profileDetail(name,records,raceEntries,requestedEvent,privateAthlete){
  const a=privateAthlete||athlete(name)||{name};
@@ -794,7 +828,8 @@ function renderSectionRecords(){
 const resultsPageSize=50;
 let resultsPage=0;
 let dataLoaded=false;
-let officialReady=isChuo;
+let wasedaOfficialReady=false;
+const isOfficialReady=()=>isChuo||wasedaOfficialReady;
 function athleteResultRows(name){
  return personalResults().filter(row=>athleteKey(row.name)===athleteKey(name));
 }
@@ -1189,13 +1224,14 @@ function historyTable(tab){
  `<tr><td colspan="${headers.length}">${E(t(isChuo||state.officialOnline?'empty':'historyFailed'))}</td></tr>`}</tbody></table></div>`;
 }
 function renderGuide(){const keys=['PB','Leg','Student','World','Team','Source'];return pageIntro('aboutTitle','guideIntro')+`<section class="wrap section"><div class="guide-grid">${keys.map(k=>`<article class="card"><span class="micro">GLOSSARY / ${E(k.toUpperCase())}</span><h3>${E(t('term'+k))}</h3><p>${E(t('term'+k+'Desc'))}</p></article>`).join('')}</div><article class="intro-panel" style="margin-top:20px"><h3>${E(t('legalTitle'))}</h3><p>${E(t('independent'))}</p><p>${E(t('legalNote'))}</p><p>${sourceLink(isChuo?'https://chuo-tf.com/':'https://waseda-ac.jp/record/',t('sourceLabel'))}</p></article>${forumBoardLink(t,E)}${renderClubDiary()}${renderOfficialLinks(true)}</section>`;}
-const catalogRoutes=new Set([...(isChuo?['home']:[]),'athletes','results','schedule','archive','submissions','admin']);
-let catalogState='idle';
+const baseCatalogRoutes=new Set(['athletes','results','schedule','archive','submissions','admin']);
+const needsCatalog=route=>route==='home'?isChuo:baseCatalogRoutes.has(route);
+const catalogState={waseda:'idle',chuo:'idle'};
 let announcedRoute='';
-function startCatalog(){
- if(catalogState!=='idle')return;
- catalogState='pending';
- ensureCatalog().then(()=>{catalogState='ready';render();}).catch(()=>{catalogState='failed';render();});
+function startCatalog(team=activeTeam){
+ if(catalogState[team]!=='idle'&&catalogState[team]!=='failed')return;
+ catalogState[team]='pending';
+ ensureCatalog(team).then(()=>{catalogState[team]='ready';if(activeTeam===team)render();}).catch(()=>{catalogState[team]='failed';if(activeTeam===team)render();});
 }
 function announceRoute(){
  const slot=document.querySelector('#route-status');
@@ -1246,13 +1282,13 @@ function openAiAssistant(){
  task.then(instance=>instance?.open());
 }
 function cancelForumRender(){forumModule?.cancelForumRender();}
-async function render(){try{cancelForumRender();preferPathUrl();adminModule?.detachAdmin();canManageProfileResults=false;const path=routeHead();if(path==='fans'){history.replaceState(history.state,'',pathForToken(routeParams().has('review')?'forum?admin=threads':'forum'));return render();}const forumThread=/^forum\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i.exec(path);const courseId=/^ekiden\/(hak|izu|zen)$/.exec(path)?.[1]||'';const tab=archiveTab(path);const current=courseId?'ekiden':tab?'archive':forumThread||path==='forum'?'forum':['home','athletes','results','schedule','guide','admin','submissions','privacy','terms','security'].includes(path)?path:'home';const params=routeParams();applyRouteMeta(path,params,routeExtras(path,params));document.querySelectorAll('[data-nav]').forEach(a=>{const on=a.dataset.nav===current;a.classList.toggle('active',on);if(on)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});document.querySelector('#mobile-nav').hidden=true;document.querySelector('#menu-btn').setAttribute('aria-expanded','false');translateStatic(document);renderFooterMails();document.querySelectorAll('[data-submission-link]').forEach(link=>{link.hidden=!state.submissionsReady;});const courseKey=courseId?`${courseId}:${language()}:${routeParams().get('leg')||''}`:'';if(courseKey){if(ekidenKey===courseKey&&(ekidenTask||app.querySelector('.ec'))){if(ekidenTask)await ekidenTask;return;}ekidenCourse?.destroyEkidenCourse();ekidenKey=courseKey;const requested=courseId;const task=(async()=>{app.innerHTML=`<p class="wrap section" role="status">${E(t('loading'))}</p>`;ekidenCourse??=await import('./ekiden-course.js');if(ekidenKey!==courseKey||routeHead()!==`ekiden/${requested}`)return;await ekidenCourse.renderEkidenCourse(app,{id:requested,t,base:'.',lang:language(),leg:routeParams().get('leg')});})();ekidenTask=task;try{await task;}catch(error){if(ekidenKey===courseKey)ekidenKey='';if(error?.name==='AbortError'||routeHead()!==`ekiden/${requested}`)return;app.innerHTML=`<p class="wrap section" role="status">${E(t('historyFailed'))}</p>`;}finally{if(ekidenTask===task)ekidenTask=null;}return;}if(ekidenKey){ekidenCourse?.destroyEkidenCourse();ekidenKey='';ekidenTask=null;}if(catalogRoutes.has(current))startCatalog();
+async function render(){try{cancelForumRender();preferPathUrl();adminModule?.detachAdmin();canManageProfileResults=false;const path=routeHead();if(path==='fans'){history.replaceState(history.state,'',pathForToken(routeParams().has('review')?'forum?admin=threads':'forum'));return render();}const forumThread=/^forum\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i.exec(path);const courseId=/^ekiden\/(hak|izu|zen)$/.exec(path)?.[1]||'';const tab=archiveTab(path);const current=courseId?'ekiden':tab?'archive':forumThread||path==='forum'?'forum':['home','athletes','results','schedule','guide','admin','submissions','privacy','terms','security'].includes(path)?path:'home';const params=routeParams();applyRouteMeta(path,params,routeExtras(path,params));document.querySelectorAll('[data-nav]').forEach(a=>{const on=a.dataset.nav===current;a.classList.toggle('active',on);if(on)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});document.querySelector('#mobile-nav').hidden=true;document.querySelector('#menu-btn').setAttribute('aria-expanded','false');translateStatic(document);renderFooterMails();document.querySelectorAll('[data-submission-link]').forEach(link=>{link.hidden=!state.submissionsReady;});const courseKey=courseId?`${activeTeam}:${courseId}:${language()}:${routeParams().get('leg')||''}`:'';if(courseKey){if(ekidenKey===courseKey&&(ekidenTask||app.querySelector('.ec'))){if(ekidenTask)await ekidenTask;return;}ekidenCourse?.destroyEkidenCourse();ekidenKey=courseKey;const requested=courseId;const task=(async()=>{app.innerHTML=`<p class="wrap section" role="status">${E(t('loading'))}</p>`;ekidenCourse??=await import('./ekiden-course.js');if(ekidenKey!==courseKey||routeHead()!==`ekiden/${requested}`)return;await ekidenCourse.renderEkidenCourse(app,{id:requested,t,base:'.',lang:language(),leg:routeParams().get('leg')});})();ekidenTask=task;try{await task;}catch(error){if(ekidenKey===courseKey)ekidenKey='';if(error?.name==='AbortError'||routeHead()!==`ekiden/${requested}`)return;app.innerHTML=`<p class="wrap section" role="status">${E(t('historyFailed'))}</p>`;}finally{if(ekidenTask===task)ekidenTask=null;}return;}if(ekidenKey){ekidenCourse?.destroyEkidenCourse();ekidenKey='';ekidenTask=null;}if(needsCatalog(current))startCatalog();
 const snapshot=historyPageAt(location.pathname);
 if(!location.hash&&snapshot?.head===current&&app.querySelector('[data-history-prerender]')){
  if(!snapshot.name&&!snapshot.year)return;
  if(!dataLoaded||!isCatalogReady())return;
 }
-if(current!=='home'&&catalogRoutes.has(current)&&!isCatalogReady()){app.innerHTML=`<p class="wrap section" role="status">${E(t(catalogState==='failed'?'historyFailed':'historyBusy'))}</p>`;return;}if((!officialReady&&['results','archive','schedule'].includes(current))||(!dataLoaded&&current==='submissions')){app.innerHTML=`<p class="wrap section" role="status">${E(t('historyBusy'))}</p>`;return;}if(['privacy','terms','security'].includes(current)){
+if(current!=='home'&&needsCatalog(current)&&!isCatalogReady()){app.innerHTML=`<p class="wrap section" role="status">${E(t(catalogState[activeTeam]==='failed'?'historyFailed':'historyBusy'))}</p>`;return;}if((!isOfficialReady()&&['results','archive','schedule'].includes(current))||(!dataLoaded&&current==='submissions')){app.innerHTML=`<p class="wrap section" role="status">${E(t('historyBusy'))}</p>`;return;}if(['privacy','terms','security'].includes(current)){
  app.innerHTML=pageIntro(current+'Title',current+'Intro')+`<article class="wrap section">
  <div class="card">${t(current+'Body').split('|').map(text=>`<p>${E(text)}</p>`).join('')}
  <p><a class="btn btn-sm" href="#submissions">${E(t('submissionTitle'))}</a> <button class="btn btn-sm" type="button" data-open-feedback>${E(t('footerContact'))}</button></p></div></article>`;
@@ -1313,7 +1349,7 @@ if(current==='athletes'){
      }).catch(unavailable);
    }
  }
- else if(officialReady){
+ else if(isOfficialReady()){
    restoreResultView();
    updateResults();
    const resultsRoot=document.querySelector('#result-rows');
@@ -1404,7 +1440,11 @@ if(id==='history-gender'||id==='history-event'){
  historyTable(tab);
 }
 });
-window.addEventListener('popstate',()=>{render();});
+window.addEventListener('popstate',()=>{
+ const detected=detectTeam();
+ if(detected!==activeTeam)switchTeam(detected,{push:false});
+ else render();
+});
 window.addEventListener('hashchange',event=>{
  preferPathUrl();
  const oldHash=new URL(event.oldURL).hash;
@@ -1425,8 +1465,9 @@ window.addEventListener('hashchange',event=>{
  }
 });
 chooseLanguage(language());
-if(!isChuo)loadOfficialArchive().finally(()=>{officialReady=true;render();});
-loadData().finally(()=>{
+if(!isChuo)loadOfficialArchive().finally(()=>{wasedaOfficialReady=true;if(!isChuo)render();});
+const bootTeam=activeTeam;
+loadData(bootTeam).finally(()=>{
  const url=new URL(location.href);
  if(url.searchParams.get('atlas-submissions')==='1'){
    const destination=sessionStorage.getItem('atlas-submission-return');
@@ -1438,8 +1479,10 @@ loadData().finally(()=>{
    url.hash=submissionReturn==='#forum'||submissionReturn?.startsWith('#forum')||submissionReturn?.startsWith('#submissions')?submissionReturn:'#submissions';
    history.replaceState(history.state,'',url);
  }
- dataLoaded=true;
- render();
+ if(activeTeam===bootTeam){
+   dataLoaded=true;
+   render();
+ }
 });
 
 function refreshWatch(selector){
