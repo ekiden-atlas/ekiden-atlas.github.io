@@ -1286,7 +1286,7 @@ async function render(){try{cancelForumRender();preferPathUrl();adminModule?.det
 const snapshot=historyPageAt(location.pathname);
 if(!location.hash&&snapshot?.head===current&&app.querySelector('[data-history-prerender]')){
  if(!snapshot.name&&!snapshot.year)return;
- if(!dataLoaded||!isCatalogReady())return;
+ if(!isOfficialReady()||!isCatalogReady())return;
 }
 if(current!=='home'&&needsCatalog(current)&&!isCatalogReady()){app.innerHTML=`<p class="wrap section" role="status">${E(t(catalogState[activeTeam]==='failed'?'historyFailed':'historyBusy'))}</p>`;return;}if((!isOfficialReady()&&['results','archive','schedule'].includes(current))||(!dataLoaded&&current==='submissions')){app.innerHTML=`<p class="wrap section" role="status">${E(t('historyBusy'))}</p>`;return;}if(['privacy','terms','security'].includes(current)){
  app.innerHTML=pageIntro(current+'Title',current+'Intro')+`<article class="wrap section">
@@ -1524,6 +1524,13 @@ document.addEventListener('click',e=>{
    if(destination.hash){
      params.set('rosterScroll',String(top));
      profileLink.hash='athletes?'+params;
+   }else if(destination.origin===location.origin&&historyPageAt(destination.pathname)){
+     e.preventDefault();
+     destination.searchParams.set('rosterScroll',String(top));
+     history.pushState(null,'',destination.pathname+destination.search);
+     render();
+     window.scrollTo({top:0,behavior:'instant'});
+     return;
    }else{
      destination.searchParams.set('rosterScroll',String(top));
      profileLink.href=destination.href;
