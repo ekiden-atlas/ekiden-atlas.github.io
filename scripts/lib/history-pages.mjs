@@ -25,7 +25,7 @@ async function readEditedKeys(table,fields,filter){
 
 export async function collectHistoryPages(officialFile){
  state.official=JSON.parse(await readFile(officialFile,'utf8'));
- await ensureCatalog();
+ await ensureCatalog('all');
  const initial=Object.fromEntries(teams.map(team=>[team,historicalRowsForBuild(team)]));
  let managed,legacy;
  try{

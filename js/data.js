@@ -1,9 +1,5 @@
-import {CHUO_SCHOOL_RECORDS,CHUO_ALLTIME_RANKS} from '../data/chuo-records.js';
 import {isChuo} from './team.js';
 import {CHUO_ATHLETES} from '../data/chuo.js';
-import {CHUO_RESULTS} from '../data/chuo-2026-results.js';
-import {CHUO_ATHLETE_HISTORY} from '../data/chuo-athlete-history.js';
-import {CHUO_EKIDEN} from '../data/chuo-ekiden-history.js';
 import {meetLabel,recordLabel} from './record-names.js';
 import {isLongDistanceEvent} from '../scripts/lib/official-import/long-distance.mjs';
 import {OFFICIAL_CLUB_ROSTER} from '../data/official-club-roster.js';
@@ -15,6 +11,8 @@ import {RECENT_EKIDEN} from '../data/recent-ekiden.js';
 import {VERIFIED_5000M,VERIFIED_SCHOOL_SOURCE,VERIFIED_STUDENT_SOURCE} from '../data/verified.js';
 let catalog=null;
 let catalogPromise=null;
+let chuoData=null;
+let chuoPromise=null;
 let supabasePromise;
 const derivedCache=new Map();
 let derivedGeneration=0;
@@ -27,8 +25,9 @@ function memo(name,compute){
   return value;
 }
 const rowsOf=(key)=>catalog?.[key]??[];
-export function isCatalogReady(){return catalog!==null;}
-export function ensureCatalog(){
+export function chuoCatalog(){return chuoData||{};}
+export function isCatalogReady(){return isChuo?chuoData!==null:catalog!==null;}
+function loadWasedaCatalog(){
   if(!catalogPromise){
     catalogPromise=import('./data-catalog.js').then(mod=>{
       catalog=mod;
@@ -40,6 +39,20 @@ export function ensureCatalog(){
     }).catch(error=>{catalogPromise=null;throw error;});
   }
   return catalogPromise;
+}
+function loadChuoCatalog(){
+  if(!chuoPromise){
+    chuoPromise=import('./chuo-catalog.js').then(mod=>{
+      chuoData=mod;
+      invalidateDerived();
+      return mod;
+    }).catch(error=>{chuoPromise=null;throw error;});
+  }
+  return chuoPromise;
+}
+export function ensureCatalog(scope=isChuo?'chuo':'waseda'){
+  if(scope==='all')return Promise.all([loadWasedaCatalog(),loadChuoCatalog()]);
+  return scope==='chuo'?loadChuoCatalog():loadWasedaCatalog();
 }
 export function getDb(){
   if(isChuo)return Promise.reject(new Error('School-specific services are unavailable.'));
@@ -214,7 +227,7 @@ export const worldRankKey=x=>x._recordKey||[x.athlete_name,x.event_name,x.rankin
 export function worldRankings(name){return memo('world:'+(name||''),()=>computeWorldRankings(name));}
 function computeWorldRankings(name){
  if(isChuo){
-   return rowsOf('CHUO_WORLD_RANKINGS')
+   return (chuoData?.CHUO_WORLD_RANKINGS||[])
      .filter(x=>x.ranking_date&&x.source_url&&(!name||athleteKey(x.athlete_name)===athleteKey(name)))
      .sort((a,b)=>String(b.ranking_date).localeCompare(String(a.ranking_date))||
        (a.world_rank??Infinity)-(b.world_rank??Infinity));
@@ -269,7 +282,7 @@ const legacySchoolKey=row=>'school:'+row.gender+':'+row.event;
 export const schoolKey=row=>row._recordKey||row._legacyKey||legacySchoolKey(row);
 export function ekiden(){return memo('ekiden',computeEkiden);}
 function computeEkiden(chuo=isChuo){
- if(chuo)return CHUO_EKIDEN;
+ if(chuo)return chuoData?.CHUO_EKIDEN||[];
  const old=state.official?
  [...(state.official.hakone||[]).map(x=>({...x,race:'hak'})),...(state.official.otherEkiden||[]).map(x=>({...x,race:x.type}))]:RECENT_EKIDEN;
  const existing=new Set(old.map(row=>`race:${row.race}:${row.year}`));
@@ -281,7 +294,7 @@ function computeEkiden(chuo=isChuo){
 function parseLegs(s){return s.split('\n').map(line=>line.split(/[｜|]/).map(x=>x.trim())).filter(x=>x.length>=4).map(([leg,name,km,time,rank])=>({leg:Number(leg),name,km:km||null,time,rank:rank?Number(rank):null}));}
 export function schoolRecords(){return memo('school',computeSchoolRecords);}
 function computeSchoolRecords(){
- if(isChuo)return CHUO_SCHOOL_RECORDS;
+ if(isChuo)return chuoData?.CHUO_SCHOOL_RECORDS||[];
  const snapshot=state.official?.school||[];
  const counts=new Map();
  for(const row of snapshot){
@@ -296,7 +309,7 @@ function computeSchoolRecords(){
 }
 export function alltimeRankings(){return memo('alltime',computeAlltimeRankings);}
 function computeAlltimeRankings(){
- if(isChuo)return CHUO_ALLTIME_RANKS;
+ if(isChuo)return chuoData?.CHUO_ALLTIME_RANKS||[];
  const snapshot=state.official?.rankings||[];
  const known=new Set(snapshot.map(row=>[row.gender,row.event,nameSearch(row.athlete)].join(':')));
  const rows=[...snapshot];
@@ -375,7 +388,7 @@ function variantNameDuplicateIds(rows){
  return drop;
 }
 function computePersonalResults(chuo=isChuo){
- if(chuo)return applyManaged('result',[...CHUO_RESULTS,...CHUO_ATHLETE_HISTORY],row=>row.id).sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')));
+ if(chuo)return applyManaged('result',[...(chuoData?.CHUO_RESULTS||[]),...(chuoData?.CHUO_ATHLETE_HISTORY||[])],row=>row.id).sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')));
  if(!catalog)return [];
  const rows=new Map([...catalog.SCHOOL_RESULTS,...catalog.HONDA_SCHOOL_RESULTS,...catalog.SASAKI_SCHOOL_RESULTS,...catalog.KUDO_UNIVERSITY_RESULTS,...catalog.ROSTER_AUDITED_RESULTS,...catalog.EARLIER_ATHLETE_RESULTS,...catalog.ADDITIONAL_RESULTS_2026,...catalog.AOHARU_SCHOOL_RESULTS,...(catalog.AUTO_IMPORTED_RESULTS||[])].map(row=>[row.id,row]));
  const legacy=new Map();
