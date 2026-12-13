@@ -67,10 +67,30 @@ function landmarkAssetUrl(file, base='.'){
   const url=new URL(`${base}/assets/landmarks/${file}`, root);
   return versionedUrl(url,`assets/landmarks/${file}`,import.meta.url).href;
 }
+const courseCache=new Map();
+function preconnect(origin){
+  if(typeof document==='undefined'||document.querySelector(`link[rel="preconnect"][href="${origin}"]`))return;
+  const l=document.createElement('link');l.rel='preconnect';l.href=origin;l.crossOrigin='';document.head.append(l);
+}
+function loadCourseData(id,base='.',signal){
+  const key=`${base}:${id}`;
+  if(courseCache.has(key))return Promise.resolve(courseCache.get(key));
+  return fetch(courseDataUrl(id,base),signal?{signal}:undefined).then(r=>{
+    if(!r.ok)throw new Error(String(r.status));
+    return r.json();
+  }).then(data=>{courseCache.set(key,data);return data;});
+}
+export function prefetchCourse(id,base='.'){
+  loadLeaflet().catch(()=>{});
+  if(id)loadCourseData(id,base).catch(()=>{});
+}
 let leafletPromise=null;
 export function loadLeaflet(){
   if(window.L)return Promise.resolve(window.L);
   if(leafletPromise)return leafletPromise;
+  preconnect('https://cdn.jsdelivr.net');
+  preconnect('https://tile.openstreetmap.org');
+  preconnect('https://cyberjapandata.gsi.go.jp');
   if(!document.querySelector(`link[href="${LEAFLET_CSS}"]`)){const l=document.createElement('link');l.rel='stylesheet';l.href=LEAFLET_CSS;l.crossOrigin='';document.head.append(l)}
   leafletPromise=new Promise((res,rej)=>{const s=document.createElement('script');s.src=LEAFLET_JS;s.crossOrigin='';s.onload=()=>res(window.L);s.onerror=()=>{leafletPromise=null;rej(new Error('leaflet'))};document.head.append(s)});
   return leafletPromise;
@@ -98,6 +118,7 @@ export function destroyEkidenCourse(){
 }
 export async function renderEkidenCourse(root,{id,t,base='.',lang,leg}={}){
   destroyEkidenCourse();
+  loadLeaflet().catch(()=>{});
   const textLang=lang||language();
   const tx=value=>courseText(value,textLang);
   const abort=new AbortController();const sig={signal:abort.signal};
@@ -106,9 +127,7 @@ export async function renderEkidenCourse(root,{id,t,base='.',lang,leg}={}){
   const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
   let data;
   try{
-    const response=await fetch(courseDataUrl(id,base),sig);
-    if(!response.ok)throw new Error(String(response.status));
-    data=await response.json();
+    data=await loadCourseData(id,base,abort.signal);
   }catch(err){
     if(err?.name==='AbortError'||current!==st)return;
     throw err;
@@ -190,7 +209,7 @@ export async function renderEkidenCourse(root,{id,t,base='.',lang,leg}={}){
       tiles.on('loading',()=>{
         loaded=0;
         clearTimeout(st.timer);
-        st.timer=setTimeout(unavailable,6000);
+        st.timer=setTimeout(unavailable,2500);
       });
       tiles.on('tileload',()=>{loaded++;msg('')});
       tiles.on('load',unavailable);

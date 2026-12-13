@@ -1426,6 +1426,15 @@ document.querySelectorAll('[data-nav]').forEach(link=>{
  link.addEventListener('pointerenter',warm,{passive:true});
  link.addEventListener('focus',warm,{passive:true});
 });
+const warmCourse=e=>{
+ const link=e.target?.closest?.('a[href*="#ekiden/"],a[href*="/ekiden/"]');
+ const m=link&&/ekiden\/(hak|izu|zen)/.exec(link.getAttribute('href')||'');
+ if(!m)return;
+ (ekidenCourse?Promise.resolve(ekidenCourse):import('./ekiden-course.js').then(mod=>(ekidenCourse=mod)))
+   .then(mod=>mod.prefetchCourse?.(m[1],'.')).catch(()=>{});
+};
+document.addEventListener('pointerover',warmCourse,{passive:true});
+document.addEventListener('focusin',warmCourse,{passive:true});
 document.addEventListener('input',e=>{if(e.target?.id==='result-q')updateResults(true);if(e.target?.id==='filter-q'){filter.q=e.target.value;renderAthleteTable();}if(e.target?.id==='history-search'){rankingFilters.alltime.name=e.target.value;historyTable('alltime');}});
 document.addEventListener('change',event=>{
  const {id,value}=event.target;
