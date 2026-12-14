@@ -1,8 +1,10 @@
 // Date, author, and original post from the official long-distance team blog.
-export const CHUO_CLUB_BLOG='https://chuoekiden.blogspot.com/';
+export const CHUO_CLUB_BLOG="https://chuoekiden.blogspot.com/";
 export const CHUO_CLUB_DIARIES=[
+  ["2026-12-13","佐藤 蓮","https://chuoekiden.blogspot.com/2026/12/final-lap_02141720296.html"],
   ["2026-12-10","伊藤 春輝","https://chuoekiden.blogspot.com/2026/12/final-lap_01491533577.html"],
   ["2026-12-05","後藤 琉太朗","https://chuoekiden.blogspot.com/2026/12/final-lap_01532976142.html"],
+  ["2026-12-01","鈴木 耕太郎","https://chuoekiden.blogspot.com/2026/12/final-lap.html"],
   ["2026-11-29","岡田 開成","https://chuoekiden.blogspot.com/2026/11/2026-vol52.html"],
   ["2026-11-26","家光 応輔","https://chuoekiden.blogspot.com/2026/11/2026-vol51.html"],
   ["2026-11-23","德山 博貴","https://chuoekiden.blogspot.com/2026/11/2026-vol50.html"],

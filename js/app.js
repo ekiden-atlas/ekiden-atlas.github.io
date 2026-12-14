@@ -86,7 +86,7 @@ const chuoHakoneMeet=WASEDA_COMPETITIONS.filter(meet=>meet.id==='hakone-2027')
    id,title,start,end,venue,source,race,entryStatus,entrySource,entryHeading,entries:[CHUO_HAKONE_TEAM_ENTRY]
  }));
 function competitions(){
- return isChuo?[...(chuoCatalog().CHUO_COMPETITIONS||[]),...chuoHakoneMeet]:WASEDA_COMPETITIONS;
+ return isChuo?[...(chuoCatalog().CHUO_COMPETITIONS||[]).filter(meet=>!chuoHakoneMeet.some(entry=>meet.race===entry.race&&meet.start===entry.start)),...chuoHakoneMeet]:WASEDA_COMPETITIONS;
 }
 const E=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const validUrl=(v,allowHttp=false)=>{try{const u=new URL(String(v));return (u.protocol==='https:'||(allowHttp&&u.protocol==='http:'))&&!u.username&&!u.password&&!/(?:^|\.)(github\.com|github\.io|githubusercontent\.com)$/.test(u.hostname)?u.href:null;}catch{return null;}};
