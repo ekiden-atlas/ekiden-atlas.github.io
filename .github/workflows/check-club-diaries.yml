@@ -35,7 +35,7 @@ jobs:
       - name: Detect verified updates
         id: changes
         run: |
-          if ! git diff --quiet -- data/club-diaries.js data/chuo-club-diaries.js data/chuo-official-calendar.js; then
+          if ! git diff --quiet -- data/club-diaries.js data/chuo-club-diaries.js data/chuo-official-calendar.js data/chuo-race-reports.js; then
             echo "publish=true" >> "$GITHUB_OUTPUT"
           fi
       - name: Validate verified updates
@@ -51,7 +51,7 @@ jobs:
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add -- data/club-diaries.js data/chuo-club-diaries.js data/chuo-official-calendar.js
+          git add -- data/club-diaries.js data/chuo-club-diaries.js data/chuo-official-calendar.js data/chuo-race-reports.js
           git commit -m 'Sync verified team diaries and Chuo calendar'
           git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push origin HEAD:refs/heads/main
           # Pushes from GITHUB_TOKEN do not trigger the Pages push workflow.

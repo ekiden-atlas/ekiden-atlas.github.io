@@ -5,3 +5,4 @@ export {CHUO_ATHLETE_HISTORY} from '../data/chuo-athlete-history.js';
 export {CHUO_EKIDEN} from '../data/chuo-ekiden-history.js';
 export {CHUO_COMPETITIONS} from '../data/chuo-schedule.js';
 export {CHUO_WORLD_RANKINGS} from '../data/chuo-world-ranking-snapshot.js';
+export {CHUO_RACE_REPORTS} from '../data/chuo-race-reports.js';

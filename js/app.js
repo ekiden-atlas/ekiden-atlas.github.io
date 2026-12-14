@@ -86,7 +86,14 @@ const chuoHakoneMeet=WASEDA_COMPETITIONS.filter(meet=>meet.id==='hakone-2027')
    id,title,start,end,venue,source,race,entryStatus,entrySource,entryHeading,entries:[CHUO_HAKONE_TEAM_ENTRY]
  }));
 function competitions(){
- return isChuo?[...(chuoCatalog().CHUO_COMPETITIONS||[]).filter(meet=>!chuoHakoneMeet.some(entry=>meet.race===entry.race&&meet.start===entry.start)),...chuoHakoneMeet]:WASEDA_COMPETITIONS;
+ if(!isChuo)return WASEDA_COMPETITIONS;
+ const local=chuoCatalog().CHUO_COMPETITIONS||[];
+ const sameRelay=(a,b)=>a.race&&a.race===b.race&&a.start===b.start;
+ const hakone=chuoHakoneMeet.map(entry=>{
+  const report=local.find(meet=>sameRelay(meet,entry));
+  return {...entry,entrySource:report?.entrySource||entry.entrySource,resultSource:report?.resultSource};
+ });
+ return [...local.filter(meet=>!hakone.some(entry=>sameRelay(meet,entry))),...hakone];
 }
 const E=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const validUrl=(v,allowHttp=false)=>{try{const u=new URL(String(v));return (u.protocol==='https:'||(allowHttp&&u.protocol==='http:'))&&!u.username&&!u.password&&!/(?:^|\.)(github\.com|github\.io|githubusercontent\.com)$/.test(u.hostname)?u.href:null;}catch{return null;}};
@@ -247,7 +254,7 @@ function competitionCalendar(){
  return competitions().map(meet=>{
    const relay=meet.race?relays.find(row=>row.race===meet.race&&String(row.year)===meet.start.slice(0,4)):null;
    const marks=meet.resultMeet?results.filter(row=>(isChuo?row.meet:meetLabel(row.meet))===meet.resultMeet&&row.date>=meet.start&&row.date<=(meet.end||meet.start)):[];
-   const phase=(relay?.legs?.length||marks.length)?'scheduleResults':
+   const phase=(relay?.legs?.length||marks.length||meet.resultSource)?'scheduleResults':
      (meet.end||meet.start)<today?'scheduleAwaitingResults':meet.entryStatus||'scheduleDateOnly';
    return {...meet,relay,marks,phase};
  });
@@ -339,9 +346,10 @@ function renderCompetitionDetail(meet,month){
  <ul class="schedule-athletes">${entry.athletes.map((name,index)=>entryAthleteItem(name,entry.orderedLegs?`${E(t('scheduleEntryLeg',{leg:index+1}))} · `:'')).join('')}</ul>
  ${entry.reserves?.length?`<h4>${E(t('scheduleEntryReserves'))}</h4>
  <ul class="schedule-athletes">${entry.reserves.map(name=>entryAthleteItem(name)).join('')}</ul>`:''}</article>`).join('')}`
- :`<p>${E(t(marks.length?'scheduleEntriesUnarchived':'scheduleEntriesAwaiting'))}</p>`}</section>
+ :`<p>${meet.entrySource?sourceLink(meet.entrySource,t('scheduleEntries')):E(t(marks.length?'scheduleEntriesUnarchived':'scheduleEntriesAwaiting'))}</p>`}</section>
  <section aria-labelledby="schedule-results-title"><div class="section-head"><h2 id="schedule-results-title">${E(t('scheduleResults'))}</h2>
  ${meet.relay?`<a class="btn btn-sm" href="${raceArchiveLink(meet.race,meet.relay.year)}">${E(t('navEkiden'))} →</a>`:''}</div>
+ ${meet.resultSource?`<p>${sourceLink(meet.resultSource,t('scheduleResults'))}</p>`:''}
  ${meet.id==='nittai-334'?`<p>${E(t('nittai334RankNote'))}</p>`:''}
  ${meet.replayUrl?`<p>${sourceLink(meet.replayUrl,t('scheduleReplay'))}</p>`:''}
  ${marks.some(row=>row.provisional)?`<p>${E(t('scheduleProvisionalMarks'))}</p>`:''}
@@ -350,7 +358,7 @@ function renderCompetitionDetail(meet,month){
  <tbody>${marks.map(row=>`<tr><td>${competitionAthlete(row.name)}</td>
  <td>${E(recordLabel(row.event))}${row.stage?`<span class="subline">${E(recordLabel(row.stage))}</span>`:''}</td>
  <td class="mono">${E(row.time||'—')}${row.pb?' · PB':''}</td><td>${E(row.rank??'—')}</td><td>${sourceLink(row.source)}</td></tr>`).join('')}
- </tbody></table></div>`:`<p>${E(t('scheduleAwaitingResults'))}</p>`}</section>
+ </tbody></table></div>`:meet.resultSource?'':`<p>${E(t('scheduleAwaitingResults'))}</p>`}</section>
  ${renderClubNews(meet.id)}</div>`;
 }
 function renderCompetitionMonth(month,today){

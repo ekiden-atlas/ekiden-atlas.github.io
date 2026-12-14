@@ -423,7 +423,14 @@ function variantNameDuplicateIds(rows){
 }
 const cmpDesc=(a,b)=>{const x=String(a||''),y=String(b||'');return x===y?0:x>y?-1:1;};
 function computePersonalResults(chuo=isChuo){
- if(chuo)return applyManaged('result',[...(chuoData?.CHUO_RESULTS||[]),...(chuoData?.CHUO_ATHLETE_HISTORY||[])],row=>row.id).sort((a,b)=>cmpDesc(a.date,b.date));
+ if(chuo){
+  const curated=[...(chuoData?.CHUO_RESULTS||[]),...(chuoData?.CHUO_ATHLETE_HISTORY||[])];
+  const fact=row=>[row.date,athleteKey(row.name),recordLabel(row.event),row.time].join('|');
+  const known=new Set(curated.map(fact));
+  const automatic=Object.values(chuoData?.CHUO_RACE_REPORTS||{}).flatMap(report=>report.marks||[])
+   .filter(row=>!known.has(fact(row)));
+  return applyManaged('result',[...curated,...automatic],row=>row.id).sort((a,b)=>cmpDesc(a.date,b.date));
+ }
  if(!catalog)return [];
  const rows=new Map([...catalog.SCHOOL_RESULTS,...catalog.HONDA_SCHOOL_RESULTS,...catalog.SASAKI_SCHOOL_RESULTS,...catalog.KUDO_UNIVERSITY_RESULTS,...catalog.ROSTER_AUDITED_RESULTS,...catalog.EARLIER_ATHLETE_RESULTS,...catalog.ADDITIONAL_RESULTS_2026,...catalog.AOHARU_SCHOOL_RESULTS,...(catalog.AUTO_IMPORTED_RESULTS||[])].map(row=>[row.id,row]));
  const legacy=new Map();
