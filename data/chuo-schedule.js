@@ -1,7 +1,7 @@
 import {CHUO_RESULTS} from './chuo-2026-results.js';
 import {CHUO_EKIDEN} from './chuo-ekiden-history.js';
 
-const clubSchedule='https://chuo-tf.com/schedule/';
+import {CHUO_OFFICIAL_CALENDAR} from './chuo-official-calendar.js';
 
 const meets=new Map();
 for(const row of CHUO_RESULTS){
@@ -27,8 +27,16 @@ const relayMeets=CHUO_EKIDEN.filter(row=>row.year===2026&&relayTitles[row.race])
   id:'chuo-2026:'+race,title:relayTitles[race],start:date,end:race==='hak'?'2026-01-03':undefined,source,race
 }));
 
-export const CHUO_COMPETITIONS=[
-  ...individualMeets,...relayMeets,
-  {id:'chuo-kanto-10mile-2026',title:'関東10マイル',start:'2026-12-20',venue:'成田（千葉）',source:clubSchedule},
-  {id:'chuo-waseda-meet-2026',title:'早稲田大学記録会',start:'2026-12-27',venue:'所沢（埼玉）',source:clubSchedule}
-];
+// Merge official calendar rows with the existing result-backed events by
+// date and title. Keep distinct competitions that share a date.
+const calendarTitle=title=>title.normalize('NFKC').toLowerCase().replace(/大学/g,'大').replace(/[^\p{L}\p{N}]/gu,'');
+const fromResults=[...individualMeets,...relayMeets];
+const calendarOnly=CHUO_OFFICIAL_CALENDAR.filter(meet=>!fromResults.some(result=>{
+  if(meet.start>(result.end||result.start)||result.start>(meet.end||meet.start))return false;
+  if(meet.race&&meet.race===result.race)return true;
+  const a=calendarTitle(meet.title);
+  const b=calendarTitle(result.title);
+  return a===b||(a.length>=5&&b.includes(a));
+}));
+
+export const CHUO_COMPETITIONS=[...fromResults,...calendarOnly];

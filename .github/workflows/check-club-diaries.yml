@@ -23,30 +23,40 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test tests/check-club-diaries.mjs
-      - run: node scripts/check-club-diaries.mjs --apply
-      - name: Detect diary additions
+      - run: node --test tests/check-club-diaries.mjs tests/sync-chuo-updates.mjs
+      - name: Sync Waseda long-distance diaries
+        id: waseda
+        continue-on-error: true
+        run: node scripts/check-club-diaries.mjs --apply
+      - name: Sync Chuo long-distance diaries and calendar
+        id: chuo
+        continue-on-error: true
+        run: node scripts/sync-chuo-updates.mjs --apply
+      - name: Detect verified updates
         id: changes
         run: |
-          if ! git diff --quiet -- data/club-diaries.js; then
+          if ! git diff --quiet -- data/club-diaries.js data/chuo-club-diaries.js data/chuo-official-calendar.js; then
             echo "publish=true" >> "$GITHUB_OUTPUT"
           fi
-      - name: Validate diary additions
+      - name: Validate verified updates
         if: steps.changes.outputs.publish == 'true'
         run: |
           npm ci --ignore-scripts
           npm test
           node tests/data-integrity.mjs
-      - name: Publish verified diary additions
+      - name: Publish verified updates
         if: steps.changes.outputs.publish == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add -- data/club-diaries.js
-          git commit -m 'Add verified long-distance club diaries'
+          git add -- data/club-diaries.js data/chuo-club-diaries.js data/chuo-official-calendar.js
+          git commit -m 'Sync verified team diaries and Chuo calendar'
           git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push origin HEAD:refs/heads/main
           # Pushes from GITHUB_TOKEN do not trigger the Pages push workflow.
           gh workflow run deploy.yml --repo "$GITHUB_REPOSITORY" --ref main
           echo '已写入主分支并触发 Pages 部署。' >> "$GITHUB_STEP_SUMMARY"
+      - name: Report an unsuccessful source check
+        if: steps.waseda.outcome == 'failure' || steps.chuo.outcome == 'failure'
+        run: exit 1
