@@ -1345,3 +1345,132 @@ body {
     background: #fdf7f7;
   }
 }
+
+.team-picker-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(34, 24, 28, .54);
+  backdrop-filter: blur(8px);
+}
+.team-picker {
+  width: min(560px, 100%);
+  background: #fff;
+  border: 1px solid #e7dde0;
+  border-radius: 24px;
+  padding: 28px 28px 26px;
+  box-shadow: 0 24px 64px rgba(24, 14, 18, .24);
+  color: #281a20;
+}
+.team-picker-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.team-picker-eyebrow {
+  font-size: 11px;
+  font-weight: 760;
+  letter-spacing: .18em;
+  color: #776a71;
+}
+.team-picker-lang {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid #e2d5d9;
+  border-radius: 9px;
+  padding: 2px;
+  background: #faf8f6;
+}
+.team-picker-lang button {
+  border: 0;
+  border-radius: 6px;
+  padding: 4px 8px;
+  background: transparent;
+  color: #776a71;
+  font-size: 11px;
+  font-weight: 650;
+}
+.team-picker-lang button[aria-pressed="true"] {
+  background: #281a20;
+  color: #fff;
+}
+.team-picker h2 {
+  margin: 0 0 6px;
+  font: 600 clamp(22px, 3vw, 27px) Georgia, "Noto Serif SC", "Noto Serif JP", serif;
+  letter-spacing: -.015em;
+  color: #281a20;
+}
+.team-picker-desc {
+  margin: 0 0 22px;
+  font-size: 13px;
+  color: #776a71;
+}
+.team-picker-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.team-picker-card {
+  position: relative;
+  display: grid;
+  gap: 6px;
+  text-align: left;
+  padding: 20px 18px 18px;
+  border-radius: 16px;
+  border: 1.5px solid #e6dce0;
+  background: #fdfcfb;
+  color: #281a20;
+  overflow: hidden;
+  transition: transform .15s, border-color .15s, box-shadow .15s, background .15s;
+}
+.team-picker-card::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 4px;
+}
+.team-picker-card--waseda::before { background: #59162c; }
+.team-picker-card--chuo::before { background: #c02835; }
+.team-picker-card:hover,
+.team-picker-card:focus-visible {
+  transform: translateY(-2px);
+  background: #fff;
+  box-shadow: 0 10px 26px rgba(34, 24, 28, .1);
+}
+.team-picker-card--waseda:hover,
+.team-picker-card--waseda:focus-visible { border-color: #59162c; }
+.team-picker-card--chuo:hover,
+.team-picker-card--chuo:focus-visible { border-color: #c02835; }
+.team-picker-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font: 700 18px Georgia, "Noto Serif SC", "Noto Serif JP", serif;
+}
+.team-picker-en {
+  font-size: 11px;
+  letter-spacing: .06em;
+  color: #8c7b82;
+  font-weight: 600;
+}
+.team-picker-sub {
+  font-size: 12px;
+  color: #5d4d54;
+  margin-top: 4px;
+}
+.team-picker-arrow {
+  margin-top: 8px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.team-picker-card--waseda .team-picker-arrow { color: #59162c; }
+.team-picker-card--chuo .team-picker-arrow { color: #c02835; }
+@media (max-width: 520px) {
+  .team-picker { padding: 22px 18px 20px; border-radius: 20px; }
+  .team-picker-grid { grid-template-columns: 1fr; }
+}

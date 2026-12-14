@@ -826,5 +826,9 @@ export default {
   "aiStarter7": "長距離官方日誌",
   "aiSwitchHint": "一鍵切換",
   "aiLinksHeading": "出處與相關頁面",
-  "aiEmptyQuery": "請輸入想查詢的選手、驛傳或榜單問題。"
+  "aiEmptyQuery": "請輸入想查詢的選手、驛傳或榜單問題。",
+  "teamPickerTitle": "選擇要查看的大學",
+  "teamPickerDesc": "之後可隨時在頂部切換。",
+  "teamPickerWasedaSub": "競走部 長距離組",
+  "teamPickerChuoSub": "田徑部 長距離組"
 };
