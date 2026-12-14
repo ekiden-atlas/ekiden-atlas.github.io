@@ -1,5 +1,5 @@
 import {athleteHistoryPath,historyPageAt,seasonHistoryPath} from './history-pages.js';
-import {activeTeam,detectTeam,isChuo,setTeam} from './team.js';
+import {activeTeam,detectTeam,getSavedTeam,isChuo,saveTeam,setTeam} from './team.js';
 import {CHUO_SOURCE,CHUO_ROSTER_SOURCE,CHUO_LEADERSHIP,CHUO_LEADERSHIP_SOURCE,CHUO_HAKONE_TEAM_ENTRY} from '../data/chuo.js';
 import {EKIDEN_COURSES} from '../data/ekiden-courses.js';
 import {HAKONE_GUIDE_SOURCE} from '../data/hakone-2027-athlete-guide.js';
@@ -61,6 +61,7 @@ function switchTeam(team,{push=true}={}){
  }
  const restored=switchTeamData(prev,team);
  setTeam(team);
+ saveTeam(team);
  resetWatchState();
  applyTeamChrome();
  filter.q='';
@@ -1506,7 +1507,67 @@ window.addEventListener('hashchange',event=>{
    window.scrollTo({top:0,behavior:'instant'});
  }
 });
+function maybeShowTeamPicker(){
+ const params=new URLSearchParams(location.search);
+ if(getSavedTeam()||params.has('team')||params.has('atlas-submissions'))return;
+ if(routeHead()!=='home'||historyPageAt(location.pathname))return;
+ const backdrop=document.createElement('div');
+ backdrop.className='team-picker-backdrop';
+ const langLabels={ja:'日本語',zh:'简','zh-Hant':'繁'};
+ backdrop.innerHTML=`<div class="team-picker" role="dialog" aria-modal="true" aria-labelledby="team-picker-title">
+  <div class="team-picker-top">
+    <span class="team-picker-eyebrow">EKIDEN ATLAS</span>
+    <div class="team-picker-lang" role="group" aria-label="${E(t('langLabel'))}">
+      ${LOCALES.map(loc=>`<button type="button" data-picker-lang="${loc}" aria-pressed="${String(loc===language())}">${langLabels[loc]||loc}</button>`).join('')}
+    </div>
+  </div>
+  <h2 id="team-picker-title" data-i18n="teamPickerTitle">${E(t('teamPickerTitle'))}</h2>
+  <p class="team-picker-desc" data-i18n="teamPickerDesc">${E(t('teamPickerDesc'))}</p>
+  <div class="team-picker-grid">
+    <button type="button" class="team-picker-card team-picker-card--waseda" data-pick-team="waseda">
+      <span class="team-picker-name"><span class="team-dot team-dot--waseda" aria-hidden="true"></span>早稲田大学</span>
+      <span class="team-picker-en">WASEDA UNIVERSITY</span>
+      <span class="team-picker-sub" data-i18n="teamPickerWasedaSub">${E(t('teamPickerWasedaSub'))}</span>
+      <span class="team-picker-arrow" aria-hidden="true">→</span>
+    </button>
+    <button type="button" class="team-picker-card team-picker-card--chuo" data-pick-team="chuo">
+      <span class="team-picker-name"><span class="team-dot team-dot--chuo" aria-hidden="true"></span>中央大学</span>
+      <span class="team-picker-en">CHUO UNIVERSITY</span>
+      <span class="team-picker-sub" data-i18n="teamPickerChuoSub">${E(t('teamPickerChuoSub'))}</span>
+      <span class="team-picker-arrow" aria-hidden="true">→</span>
+    </button>
+  </div>
+ </div>`;
+ const close=chosen=>{
+  saveTeam(chosen||activeTeam);
+  document.removeEventListener('keydown',onKey);
+  backdrop.remove();
+  if(chosen&&chosen!==activeTeam)switchTeam(chosen);
+ };
+ const onKey=e=>{if(e.key==='Escape')close();};
+ backdrop.addEventListener('click',e=>{
+  if(e.target===backdrop){close();return;}
+  const langBtn=e.target.closest('[data-picker-lang]');
+  if(langBtn){
+   const loc=langBtn.dataset.pickerLang;
+   chooseLanguage(loc);
+   backdrop.querySelectorAll('[data-picker-lang]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.pickerLang===loc)));
+   return;
+  }
+  const card=e.target.closest('[data-pick-team]');
+  if(card)close(card.dataset.pickTeam);
+ });
+ backdrop.querySelectorAll('[data-pick-team]').forEach(card=>{
+  const team=card.dataset.pickTeam;
+  card.addEventListener('pointerenter',()=>prefetchTeam(team),{passive:true});
+  card.addEventListener('focus',()=>prefetchTeam(team),{passive:true});
+ });
+ document.addEventListener('keydown',onKey);
+ document.body.append(backdrop);
+ backdrop.querySelector('[data-pick-team]')?.focus({preventScroll:true});
+}
 chooseLanguage(language());
+maybeShowTeamPicker();
 if(!isChuo)loadOfficialArchive().finally(()=>{wasedaOfficialReady=true;if(!isChuo)render();});
 const bootTeam=activeTeam;
 loadData(bootTeam).finally(()=>{
