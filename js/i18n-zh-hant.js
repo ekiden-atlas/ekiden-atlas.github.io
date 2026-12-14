@@ -768,7 +768,7 @@ export default {
   "ecLoss": "採樣累計下降",
   "ecRecord": "區間紀錄",
   "ecRecordSince": "官方統計範圍 {since}",
-  "ecCompareTeams": "比較早稻田與中央大學",
+  "ecCompareTeams": "比較",
   "ecTeamComparison": "同屆區間對比",
   "ecTeamWaseda": "早稻田",
   "ecTeamChuo": "中央大學",
