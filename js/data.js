@@ -132,26 +132,33 @@ export function loadOfficialArchive(force=false){
   if(!officialPromise)officialPromise=officialArchive().then(data=>{state.official=data;return data;});
   return officialPromise;
 }
+function withTimeout(promise,ms=10000){
+  let timer;
+  return Promise.race([
+    promise,
+    new Promise((_,rej)=>{timer=setTimeout(()=>rej(new Error('timeout')),ms);})
+  ]).finally(()=>clearTimeout(timer));
+}
 export function loadData(targetTeam=isChuo?'chuo':'waseda'){
   if(loadPromises[targetTeam])return loadPromises[targetTeam];
   const task=(async()=>{
     if(targetTeam==='chuo'){
       try{
-        const db=await getSubmissionDb();
-        const {data:ready}=await db.rpc('wsd_atlas_school_submissions_ready');
+        const db=await withTimeout(getSubmissionDb());
+        const {data:ready}=await withTimeout(Promise.resolve(db.rpc('wsd_atlas_school_submissions_ready')));
         if(ready!==true){applyTeamState('chuo',{});return state;}
-        const [managed,removals]=await Promise.all([
+        const [managed,removals]=await withTimeout(Promise.all([
           safeSelect(db,'wsd_public_content',managedContentFields,'id',query=>query.eq('kind','result').like('record_key','chuo:%')),
-          db.rpc('wsd_atlas_result_removals_ready')
-        ]);
-        applyTeamState('chuo',managed.ok?{managed:managed.rows,schoolSubmissionsReady:true,submissionsReady:true,resultRemovalsReady:removals.data===true}:{});
+          Promise.resolve(db.rpc('wsd_atlas_result_removals_ready')).catch(()=>({}))
+        ]));
+        applyTeamState('chuo',managed.ok?{managed:managed.rows,schoolSubmissionsReady:true,submissionsReady:true,resultRemovalsReady:removals.data===true,dbOnline:true}:{});
       }catch{applyTeamState('chuo',{});}
       return state;
     }
     const officialTask=loadOfficialArchive(true);
     try{
-      const db=await getSubmissionDb();
-      const [a,b,c,d,submissions,removals,schools]=await Promise.all([
+      const db=await withTimeout(getSubmissionDb());
+      const [a,b,c,d,submissions,removals,schools]=await withTimeout(Promise.all([
         safeSelect(db,'wsd_athlete_basic_profiles','athlete_name,birthday,birthplace,hometown,high_school,height_cm,source_url,updated_at','athlete_name'),
         safeSelect(db,'wsd_athlete_world_rankings','id,athlete_name,event_name,world_rank,asia_rank,ranking_points,ranking_date,source_url,rank_basis','id'),
         safeSelect(db,'wsd_open_archive_edits','id,entity_type,record_key,payload,is_deleted,updated_at','id'),
@@ -159,7 +166,7 @@ export function loadData(targetTeam=isChuo?'chuo':'waseda'){
         Promise.resolve(db.rpc('wsd_atlas_submissions_ready')).catch(()=>({})),
         Promise.resolve(db.rpc('wsd_atlas_result_removals_ready')).catch(()=>({})),
         Promise.resolve(db.rpc('wsd_atlas_school_submissions_ready')).catch(()=>({}))
-      ]);
+      ]));
       applyTeamState('waseda',{profiles:a.rows,rankings:b.rows,legacyEdits:c.rows,managed:d.rows.filter(row=>row.kind!=='result'||!row.record_key.startsWith('chuo:')),managedReady:d.ok,submissionsReady:d.ok&&submissions?.data===true,schoolSubmissionsReady:d.ok&&schools?.data===true,resultRemovalsReady:d.ok&&removals?.data===true,dbOnline:a.ok||b.ok||c.ok});
     }catch{applyTeamState('waseda',emptyTeamState());}
     await officialTask;

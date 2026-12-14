@@ -1264,7 +1264,7 @@ function announceRoute(){
 }
 function appendDbStatus(){
  if(!app||app.querySelector('[data-db-status]'))return;
- const key=state.supabaseSdk==='failed'?'supabaseUnavailable':dataLoaded&&!state.dbOnline&&state.official?'databaseUnavailable':'';
+ const key=state.supabaseSdk==='failed'?'supabaseUnavailable':!isChuo&&dataLoaded&&!state.dbOnline&&state.official?'databaseUnavailable':'';
  if(!key)return;
  app.insertAdjacentHTML('beforeend',`<p class="wrap statusbar" data-db-status role="status">${E(t(key))}</p>`);
 }
@@ -1324,10 +1324,14 @@ if(current!=='home'&&needsCatalog(current)&&!isCatalogReady()){app.innerHTML=`<p
  await forumModule.renderForum(app,{t,E},{threadId:forumThread?.[1]||'',admin:params.has('admin')&&!forumThread,onTitle:title=>applyRouteMeta(path,params,{threadTitle:title})});
  return;
 }if(current==='submissions'){
- app.innerHTML=pageIntro('submissionTitle','submissionIntro')+`<section class="wrap section" id="submission-root"><p role="status">${E(t('loading'))}</p></section>`;
+ const subKey=`${activeTeam}:${language()}:${routeToken()}`;
+ const existing=document.querySelector('#submission-root');
+ if(existing&&existing.dataset.subKey===subKey)return;
+ app.innerHTML=pageIntro('submissionTitle','submissionIntro')+`<section class="wrap section" id="submission-root" data-sub-key="${E(subKey)}"><p role="status">${E(t('loading'))}</p></section>`;
  submissionsModule??=await import('./submissions.js');
- if(routeHead()!==path)return;
- await submissionsModule.renderSubmissions(document.querySelector('#submission-root'),{t,E,sourceLink,toast});
+ const root=document.querySelector('#submission-root');
+ if(!root||root.dataset.subKey!==subKey||routeHead()!==path)return;
+ await submissionsModule.renderSubmissions(root,{t,E,sourceLink,toast});
  return;
 }const isRoster=current==='athletes'&&!params.has('name')&&!params.has('watch')&&!params.has('recruit');
  const rosterTop=isRoster
