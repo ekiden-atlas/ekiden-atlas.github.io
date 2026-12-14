@@ -156,9 +156,9 @@ export function loadData(targetTeam=isChuo?'chuo':'waseda'){
         safeSelect(db,'wsd_athlete_world_rankings','id,athlete_name,event_name,world_rank,asia_rank,ranking_points,ranking_date,source_url,rank_basis','id'),
         safeSelect(db,'wsd_open_archive_edits','id,entity_type,record_key,payload,is_deleted,updated_at','id'),
         safeSelect(db,'wsd_public_content',managedContentFields,'id'),
-        db.rpc('wsd_atlas_submissions_ready').catch(()=>({})),
-        db.rpc('wsd_atlas_result_removals_ready').catch(()=>({})),
-        db.rpc('wsd_atlas_school_submissions_ready').catch(()=>({}))
+        Promise.resolve(db.rpc('wsd_atlas_submissions_ready')).catch(()=>({})),
+        Promise.resolve(db.rpc('wsd_atlas_result_removals_ready')).catch(()=>({})),
+        Promise.resolve(db.rpc('wsd_atlas_school_submissions_ready')).catch(()=>({}))
       ]);
       applyTeamState('waseda',{profiles:a.rows,rankings:b.rows,legacyEdits:c.rows,managed:d.rows.filter(row=>row.kind!=='result'||!row.record_key.startsWith('chuo:')),managedReady:d.ok,submissionsReady:d.ok&&submissions?.data===true,schoolSubmissionsReady:d.ok&&schools?.data===true,resultRemovalsReady:d.ok&&removals?.data===true,dbOnline:a.ok||b.ok||c.ok});
     }catch{applyTeamState('waseda',emptyTeamState());}
