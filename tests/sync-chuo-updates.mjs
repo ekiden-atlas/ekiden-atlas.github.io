@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {mergeChuoDiaries,parseChuoCalendar} from '../scripts/sync-chuo-updates.mjs';
+import {syncChuoRaceReports} from "../scripts/lib/chuo-race-reports.mjs";
 
 test('only known long-distance diary authors are recorded, once per canonical URL',()=>{
  const post=(title,path)=>({title:{$t:title},published:{$t:'2026-12-13T18:48:00+09:00'},link:[{rel:'alternate',href:path}]});
@@ -31,4 +32,33 @@ test('calendar uses fiscal-year rollover, month carry and skips undated events',
  ]);
  assert.throws(()=>parseChuoCalendar(html.replace('2(土)~3(日)','32(土)')));
  assert.throws(()=>parseChuoCalendar('<table></table>'));
+});
+
+test('matches announcements by race and date, deduplicates and keeps provisional posts out',()=>{
+ const meet={id:'test-meet',title:'早稲田大記録会',start:'2026-12-27'};
+ const other={id:'other-meet',title:'関東10マイル',start:'2026-12-27'};
+ const post=(title,stamp,slug,lines)=>({
+  title:{$t:title},published:{$t:stamp},
+  link:[{rel:'alternate',href:'https://chuoekiden.blogspot.com/2026/12/'+slug+'.html'}],
+  content:{$t:lines.map(line=>'<div>'+line+'</div>').join('')}
+ });
+ const entry=post('大会エントリー','2026-12-26T12:00:00+09:00','entry',[
+  '大会名：早稲田大学記録会','期日：12月27日(日)','【5000m】','栗村 凌(1)','栗村凌(1)','PM 三宅 悠斗(2)','不明 選手(1)'
+ ]);
+ const marks=['大会名：早稲田大学記録会','期日：12月27日(日)','【5000m】','2組 16:00スタート',
+  '3着　栗村 凌(1)　13\'45"12　PB','(選手コメント)','4着  三宅 悠斗(2)  14\'00"99'];
+ const final=post('大会結果','2026-12-27T17:30:00+09:00','result',marks);
+ const provisional=post('大会結果速報','2026-12-27T20:00:00+09:00','preview',marks);
+ const reports=syncChuoRaceReports([provisional,final,entry],[meet,other]);
+ assert.deepEqual(Object.keys(reports),['test-meet']);
+ assert.deepEqual(reports[meet.id].entries[0].athletes,['栗村 凌']);
+ assert.equal(reports[meet.id].marks.length,1);
+ assert.equal(reports[meet.id].marks[0].time,'13:45.12');
+ assert.equal(reports[meet.id].marks[0].rank,3);
+ assert.match(reports[meet.id].resultSource,/result\.html$/);
+ assert.deepEqual(syncChuoRaceReports([entry,final],[meet,other],reports),reports);
+ const revision=post('大会結果','2026-12-27T20:00:00+09:00','corrected',marks.map(line=>line.replace('45"12','45"13')));
+ const revised=syncChuoRaceReports([revision],[meet,other],reports);
+ assert.equal(revised[meet.id].marks.length,1);
+ assert.equal(revised[meet.id].marks[0].time,'13:45.13');
 });
