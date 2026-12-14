@@ -1,5 +1,4 @@
-import {isChuo} from './team.js';
-import {ekiden} from './data.js';
+import {chuoCatalog,ensureCatalog,parseTime} from './data.js';
 import {GMAPS_EMBED_KEY} from './config.js';
 import {language} from './i18n.js';
 import {versionedUrl} from './asset-version.js';
@@ -127,7 +126,7 @@ export async function renderEkidenCourse(root,{id,t,base='.',lang,leg}={}){
   const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
   let data;
   try{
-    data=await loadCourseData(id,base,abort.signal);
+    [data]=await Promise.all([loadCourseData(id,base,abort.signal),ensureCatalog('chuo').catch(()=>{})]);
   }catch(err){
     if(err?.name==='AbortError'||current!==st)return;
     throw err;
@@ -172,9 +171,6 @@ export async function renderEkidenCourse(root,{id,t,base='.',lang,leg}={}){
       p.innerHTML=`<h2>${E(hasDays?(st.day===1?tr('ecDay1'):tr('ecDay2')):tr('ecOverview'))}</h2>${routeLabel(ls[0].from,ls.at(-1).to)}
       <div class="ec-stats"><div><small>${E(tr('ecTotal'))}</small><strong>${tot.toFixed(1)} km</strong></div><div><small>${E(tr('ecLegs'))}</small><strong>${ls.length}</strong></div><div><small>${E(tr('ecMaxE'))}</small><strong>${Math.max(...ls.map(l=>l.maxE))} m</strong></div></div><p class="hint">${E(tr('ecHint'))}</p>`;return}
     const l=byLeg(st.sel),r=l.record;
-    const chuoRows=isChuo?ekiden().filter(row=>row.race===id).sort((a,b)=>b.year-a.year):[];
-    const minYear=chuoRows.length?chuoRows[0].year-4:0;
-    const history=isChuo?chuoRows.filter(row=>row.year>=minYear).flatMap(row=>row.legs.filter(leg=>leg.leg===l.leg).map(leg=>({...leg,year:row.year}))):l.waseda;
     p.innerHTML=`<div class="ec-panel-top"><span class="tag-leg" style="--c:${col(l.leg)}">${E(tr('ecLeg',{leg:l.leg}))}</span><button type="button" class="ec-close">${E(tr('ecClose'))}</button></div><h2>${E(tr('ecLeg',{leg:l.leg}))}</h2>
      ${routeLabel(l.from,l.to)}
      <div class="ec-stats"><div><small>${E(tr('ecDist'))}</small><strong>${l.km.toFixed(1)} km</strong></div><div><small>${E(tr('ecGain'))}</small><strong>${l.gain} m</strong></div><div><small>${E(tr('ecLoss'))}</small><strong>${l.loss} m</strong></div></div>
@@ -182,8 +178,33 @@ export async function renderEkidenCourse(root,{id,t,base='.',lang,leg}={}){
      <p class="ec-desc">${E(tx(l.desc))}</p>
      ${streetViewSection(l)}
      ${r?`<div class="rec"><strong>${E(tr('ecRecord'))}</strong>　${E(r[3])}　${E(r[2])}（${E(r[1])}，${E(r[0])}）<br><small>${E(tr('ecRecordSince',{since:r[4]}))}</small></div>`:''}
-     ${history.length?`<h3>${E(tr(isChuo?'ecChuoHistory':'ecWaseda'))}</h3><table><thead><tr><th>${E(tr('ecYear'))}</th><th>${E(tr('ecRunner'))}</th><th>${E(tr('ecTime'))}</th><th>${E(tr('ecRank'))}</th></tr></thead><tbody>${history.map(w=>`<tr><td>${w.year}</td><td>${E(canonicalAthleteName(w.name))}</td><td class="mono">${E(w.time)}</td><td>${w.rank==null?'—':E(tr('ecRankN',{n:w.rank}))}</td></tr>`).join('')}</tbody></table>`:''}`;
+     ${comparisonTable(l)}`;
     if(GMAPS_EMBED_KEY&&l.streetview?.length)showStreetView(0);
+  }
+  function comparisonTable(leg){
+    const waseda=new Map(leg.waseda.map(row=>[row.year,row]));
+    const chuo=new Map((chuoCatalog().CHUO_EKIDEN||[]).filter(row=>row.race===id).flatMap(row=>
+      row.legs.filter(mark=>mark.leg===leg.leg).map(mark=>[row.year,{...mark,source:row.source}])));
+    const years=[...new Set([...waseda.keys(),...chuo.keys()])].sort((a,b)=>b-a);
+    const recent=years.filter(year=>year>=years[0]-4);
+    if(!recent.length)return '';
+    const cell=(mark,missing,advantage)=>{
+      if(!mark)return `<td>${E(missing)}</td>`;
+      const runner=E(canonicalAthleteName(mark.name));
+      const name=mark.source?`<a href="${E(mark.source)}" target="_blank" rel="noopener noreferrer">${runner}</a>`:runner;
+      const rank=mark.rank==null?'':` · ${E(tr('ecRankN',{n:mark.rank}))}`;
+      const faster=advantage>0?`<small class="ec-team-gap">${E(tr('ecTeamFaster',{seconds:advantage}))}</small>`:'';
+      return `<td>${name}<br><strong class="mono">${E(mark.time)}</strong>${rank}${faster}</td>`;
+    };
+    return `<h3>${E(tr('ecTeamComparison'))}</h3><table class="ec-team-table">
+      <thead><tr><th scope="col">${E(tr('ecYear'))}</th><th scope="col">${E(tr('ecTeamWaseda'))}</th><th scope="col">${E(tr('ecTeamChuo'))}</th></tr></thead>
+      <tbody>${recent.map(year=>{
+        const first=waseda.get(year),second=chuo.get(year);
+        const delta=parseTime(second?.time)-parseTime(first?.time);
+        const difference=Number.isFinite(delta)?delta:0;
+        const firstMissing=id==='izu'&&year===2022?tr('ecTeamDidNotEnter'):'—';
+        return `<tr><th scope="row">${year}</th>${cell(first,firstMissing,difference)}${cell(second,'—',-difference)}</tr>`;
+      }).join('')}</tbody></table>`;
   }
   async function initMap(){
     let L;try{L=await loadLeaflet()}catch{if(current===st){msg(tr('ecMapFail'));$('.ec-map').classList.add('ec-map--off')}return}
@@ -651,7 +672,7 @@ export async function renderEkidenCourse(root,{id,t,base='.',lang,leg}={}){
   st.api={select,setDay,hover,leave};return st.api;
 }
 const FALLBACK={
-zh:{ecCrumbIntro:'三大Ekiden赛事介绍',ecTitle:'{race}：全程路线与海拔',ecLead:'共{legs}个区间、全长{km}km。点击地图上的路线或区间按钮，查看距离与早稻田近年成绩；在海拔图上滑动，地图上的圆点会同步移动。',ecDay1:'往路 第1—5区',ecDay2:'复路 第6—10区',ecDay1Date:'1月2日',ecDay2Date:'1月3日',ecLeg:'第{leg}区',ecTotal:'合计距离',ecLegs:'区间数',ecMaxE:'最高海拔(采样)',ecDist:'距离（官方）',ecGain:'采样累计上升',ecLoss:'采样累计下降',ecRecord:'区间纪录',ecRecordSince:'官方统计范围 {since}',ecWaseda:'早稻田近年成绩',ecYear:'年',ecRunner:'选手',ecTime:'时间',ecRank:'区间名次',ecRankN:'{n}位',ecProfile:'海拔剖面',ecHint:'点击地图上的线段或上方的区间按钮，查看该区间的详细信息。',ecSources:'数据来源与精度',ecMapFail:'地图库（Leaflet）未能加载。请检查网络后刷新；海拔图和区间资料仍可使用。',ecTileFail:'地图底图暂时无法加载。路线仍会显示在空白底图上，海拔图可正常使用。',ecTop:'国道1号最高点 约874m（采样 {e}m）',ecApprox:'路线为近似：线形按道路拟合，长度与官方距离相差超过3%',ecOverview:'全程概览',ecOfficial:'官方网站',ecBack:'返回首页',ecFull:'全程',ecStartE:'起点海拔',ecEndE:'终点海拔',ecClose:'关闭',ecStreetView:'街景',ecStreetViewOpen:'在 Google 地图中打开'},
-ja:{ecCrumbIntro:'三大駅伝ガイド',ecTitle:'{race}：コースと高低差',ecLead:'全{legs}区間・{km}km。地図のコースや区間ボタンを押すと距離と早稲田の近年の成績を表示。高低差グラフをなぞると地図上の点が連動します。',ecDay1:'往路 1〜5区',ecDay2:'復路 6〜10区',ecDay1Date:'1月2日',ecDay2Date:'1月3日',ecLeg:'{leg}区',ecTotal:'合計距離',ecLegs:'区間数',ecMaxE:'最高標高(推定)',ecDist:'距離（公式）',ecGain:'累積上り(推定)',ecLoss:'累積下り(推定)',ecRecord:'区間記録',ecRecordSince:'公式集計 {since}',ecWaseda:'早稲田の近年の成績',ecYear:'年',ecRunner:'選手',ecTime:'記録',ecRank:'区間順位',ecRankN:'{n}位',ecProfile:'高低差',ecHint:'地図のコースか区間ボタンを押すと詳細を表示します。',ecSources:'データの出典と精度',ecMapFail:'地図ライブラリ（Leaflet）を読み込めませんでした。高低差と区間情報は引き続き利用できます。',ecTileFail:'地図タイルを読み込めません。コースは白地図上に表示され、高低差グラフは利用できます。',ecTop:'国道1号最高地点 約874m（推定 {e}m）',ecApprox:'ルートは近似：道路に沿った線形で、公式距離との差が3%を超えます',ecOverview:'全体',ecOfficial:'公式サイト',ecBack:'トップへ',ecFull:'全区間',ecStartE:'始点標高',ecEndE:'終点標高',ecClose:'閉じる',ecStreetView:'ストリートビュー',ecStreetViewOpen:'Google マップで開く'},
-'zh-Hant':{ecCrumbIntro:'三大Ekiden賽事介紹',ecTitle:'{race}：全程路線與海拔',ecLead:'共{legs}個區間、全長{km}km。點擊地圖上的路線或區間按鈕，查看距離與早稻田近年成績；在海拔圖上滑動，地圖上的圓點會同步移動。',ecDay1:'往路 第1—5區',ecDay2:'復路 第6—10區',ecDay1Date:'1月2日',ecDay2Date:'1月3日',ecLeg:'第{leg}區',ecTotal:'合計距離',ecLegs:'區間數',ecMaxE:'最高海拔(採樣)',ecDist:'距離（官方）',ecGain:'採樣累計上升',ecLoss:'採樣累計下降',ecRecord:'區間紀錄',ecRecordSince:'官方統計範圍 {since}',ecWaseda:'早稻田近年成績',ecYear:'年',ecRunner:'選手',ecTime:'時間',ecRank:'區間名次',ecRankN:'{n}位',ecProfile:'海拔剖面',ecHint:'點擊地圖上的線段或上方的區間按鈕，查看該區間的詳細資訊。',ecSources:'資料來源與精度',ecMapFail:'地圖庫（Leaflet）未能載入。請檢查網路後重新整理；海拔圖和區間資料仍可使用。',ecTileFail:'地圖底圖暫時無法載入。路線仍會顯示在空白底圖上，海拔圖可正常使用。',ecTop:'國道1號最高點 約874m（採樣 {e}m）',ecApprox:'路線為近似：線形按道路擬合，長度與官方距離相差超過3%',ecOverview:'全程概覽',ecOfficial:'官方網站',ecBack:'返回首頁',ecFull:'全程',ecStartE:'起點海拔',ecEndE:'終點海拔',ecClose:'關閉',ecStreetView:'街景',ecStreetViewOpen:'在 Google 地圖中開啟'}
+zh:{ecCrumbIntro:'三大Ekiden赛事介绍',ecTitle:'{race}：全程路线与海拔',ecLead:'共{legs}个区间、全长{km}km。点击地图上的路线或区间按钮，查看距离和两校同届区间成绩；在海拔图上滑动，地图上的圆点会同步移动。',ecDay1:'往路 第1—5区',ecDay2:'复路 第6—10区',ecDay1Date:'1月2日',ecDay2Date:'1月3日',ecLeg:'第{leg}区',ecTotal:'合计距离',ecLegs:'区间数',ecMaxE:'最高海拔(采样)',ecDist:'距离（官方）',ecGain:'采样累计上升',ecLoss:'采样累计下降',ecRecord:'区间纪录',ecRecordSince:'官方统计范围 {since}',ecWaseda:'早稻田近年成绩',ecYear:'年',ecRunner:'选手',ecTime:'时间',ecRank:'区间名次',ecRankN:'{n}位',ecProfile:'海拔剖面',ecHint:'点击地图上的线段或上方的区间按钮，查看该区间的详细信息。',ecSources:'数据来源与精度',ecMapFail:'地图库（Leaflet）未能加载。请检查网络后刷新；海拔图和区间资料仍可使用。',ecTileFail:'地图底图暂时无法加载。路线仍会显示在空白底图上，海拔图可正常使用。',ecTop:'国道1号最高点 约874m（采样 {e}m）',ecApprox:'路线为近似：线形按道路拟合，长度与官方距离相差超过3%',ecOverview:'全程概览',ecOfficial:'官方网站',ecBack:'返回首页',ecFull:'全程',ecStartE:'起点海拔',ecEndE:'终点海拔',ecClose:'关闭',ecStreetView:'街景',ecStreetViewOpen:'在 Google 地图中打开'},
+ja:{ecCrumbIntro:'三大駅伝ガイド',ecTitle:'{race}：コースと高低差',ecLead:'全{legs}区間・{km}km。地図のコースや区間ボタンを押すと距離と両校の同大会の区間成績を表示。高低差グラフをなぞると地図上の点が連動します。',ecDay1:'往路 1〜5区',ecDay2:'復路 6〜10区',ecDay1Date:'1月2日',ecDay2Date:'1月3日',ecLeg:'{leg}区',ecTotal:'合計距離',ecLegs:'区間数',ecMaxE:'最高標高(推定)',ecDist:'距離（公式）',ecGain:'累積上り(推定)',ecLoss:'累積下り(推定)',ecRecord:'区間記録',ecRecordSince:'公式集計 {since}',ecWaseda:'早稲田の近年の成績',ecYear:'年',ecRunner:'選手',ecTime:'記録',ecRank:'区間順位',ecRankN:'{n}位',ecProfile:'高低差',ecHint:'地図のコースか区間ボタンを押すと詳細を表示します。',ecSources:'データの出典と精度',ecMapFail:'地図ライブラリ（Leaflet）を読み込めませんでした。高低差と区間情報は引き続き利用できます。',ecTileFail:'地図タイルを読み込めません。コースは白地図上に表示され、高低差グラフは利用できます。',ecTop:'国道1号最高地点 約874m（推定 {e}m）',ecApprox:'ルートは近似：道路に沿った線形で、公式距離との差が3%を超えます',ecOverview:'全体',ecOfficial:'公式サイト',ecBack:'トップへ',ecFull:'全区間',ecStartE:'始点標高',ecEndE:'終点標高',ecClose:'閉じる',ecStreetView:'ストリートビュー',ecStreetViewOpen:'Google マップで開く'},
+'zh-Hant':{ecCrumbIntro:'三大Ekiden賽事介紹',ecTitle:'{race}：全程路線與海拔',ecLead:'共{legs}個區間、全長{km}km。點擊地圖上的路線或區間按鈕，查看距離和兩校同屆區間成績；在海拔圖上滑動，地圖上的圓點會同步移動。',ecDay1:'往路 第1—5區',ecDay2:'復路 第6—10區',ecDay1Date:'1月2日',ecDay2Date:'1月3日',ecLeg:'第{leg}區',ecTotal:'合計距離',ecLegs:'區間數',ecMaxE:'最高海拔(採樣)',ecDist:'距離（官方）',ecGain:'採樣累計上升',ecLoss:'採樣累計下降',ecRecord:'區間紀錄',ecRecordSince:'官方統計範圍 {since}',ecWaseda:'早稻田近年成績',ecYear:'年',ecRunner:'選手',ecTime:'時間',ecRank:'區間名次',ecRankN:'{n}位',ecProfile:'海拔剖面',ecHint:'點擊地圖上的線段或上方的區間按鈕，查看該區間的詳細資訊。',ecSources:'資料來源與精度',ecMapFail:'地圖庫（Leaflet）未能載入。請檢查網路後重新整理；海拔圖和區間資料仍可使用。',ecTileFail:'地圖底圖暫時無法載入。路線仍會顯示在空白底圖上，海拔圖可正常使用。',ecTop:'國道1號最高點 約874m（採樣 {e}m）',ecApprox:'路線為近似：線形按道路擬合，長度與官方距離相差超過3%',ecOverview:'全程概覽',ecOfficial:'官方網站',ecBack:'返回首頁',ecFull:'全程',ecStartE:'起點海拔',ecEndE:'終點海拔',ecClose:'關閉',ecStreetView:'街景',ecStreetViewOpen:'在 Google 地圖中開啟'}
 };
