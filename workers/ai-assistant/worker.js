@@ -3,7 +3,7 @@
 // other OpenAI-compatible providers (DeepSeek / OpenAI).
 // Enforces Origin allowlist, per-IP sliding-window rate limit, payload size limit, and anti-hallucination System Prompt.
 
-const DEFAULT_ALLOWED_ORIGINS = ['https://ekiden-atlas.github.io'];
+const DEFAULT_ALLOWED_ORIGINS = ['https://ekiden-atlas.org', 'https://ekiden-atlas.github.io'];
 const DEFAULT_BASE_URL = 'https://generativelanguage.googleapis.com/v1beta/openai';
 const DEFAULT_MODEL = 'gemini-3.5-flash-lite';
 const DEFAULT_RATE_LIMIT_PER_MIN = 12;
