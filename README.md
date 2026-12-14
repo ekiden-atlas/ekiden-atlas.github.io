@@ -65,3 +65,11 @@ node scripts/build-site.mjs
 ```
 
 [部署说明](docs/DEPLOY.md) · [投稿与审核说明](docs/SUBMISSION-REVIEW-AND-ATTACHMENTS.md)
+
+## 版权与使用声明（All Rights Reserved）
+
+- 本仓库未采用开源许可协议，**保留所有权利（All Rights Reserved）**。
+- 赛事时间、名次、官方距离等基础成绩属于公开事实，其权利归各官方赛事主办方与数据源所有。
+- 本站的**源代码、页面设计与交互排版、原创三语文案、手绘水彩地标插画，以及本站清洗加工整理的路线/海拔与结构化数据集（如 `data/ekiden-course-*.json`）**均受著作权保护。
+- **欢迎以链接形式引用或推荐 [EKIDEN ATLAS](https://ekiden-atlas.github.io/)**；未经书面许可，禁止复制、搬运、镜像、二次分发或将本站代码、插画及整理后的数据集直接用于其他网站或项目。
+
