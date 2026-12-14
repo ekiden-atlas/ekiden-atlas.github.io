@@ -11,7 +11,7 @@ const root=new URL('../',import.meta.url),out=new URL('../dist/',import.meta.url
 await rm(out,{recursive:true,force:true});
 await mkdir(out,{recursive:true});
 // Source JS is bundled below; only the vendored SDK is copied as-is.
-for(const file of ['index.html','style.css','favicon.svg','.nojekyll','js/vendor','data','assets']){
+for(const file of ['index.html','style.css','favicon.svg','.nojekyll','CNAME','js/vendor','data','assets']){
  await cp(new URL(file,root),new URL(file,out),{recursive:true});
 }
 for(const file of ['js/ekiden-course.js','data/ekiden-course-hak.json','data/ekiden-course-izu.json','data/ekiden-course-zen.json']){
@@ -91,11 +91,11 @@ await writeFile(new URL('robots.txt',out),`User-agent: *
 Allow: /
 Disallow: /admin/
 
-Sitemap: https://ekiden-atlas.github.io/sitemap.xml
+Sitemap: https://ekiden-atlas.org/sitemap.xml
 `);
 if(t('metaDescription')!==describeRoute('home').description)throw new Error('Home description drifted from i18n.');
 const REQUIRED_ARTIFACT_FILES=[
- 'index.html','404.html','style.css','favicon.svg','.nojekyll','robots.txt','sitemap.xml',
+ 'index.html','404.html','style.css','favicon.svg','.nojekyll','CNAME','robots.txt','sitemap.xml',
  'js/app.js','js/ekiden-race-dialog.js','js/vendor/supabase.js',
  'data/ekiden-course-hak.json','data/ekiden-course-izu.json','data/ekiden-course-zen.json',
  'assets/fonts/allura-liene.woff2',

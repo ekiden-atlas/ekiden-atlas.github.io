@@ -2,7 +2,7 @@ import {historyPageAt} from './history-pages.js';
 import {t,language,languageTag} from './i18n.js';
 import {canonicalAthleteName} from './athlete-names.js';
 
-export const SITE_ORIGIN = 'https://ekiden-atlas.github.io';
+export const SITE_ORIGIN = 'https://ekiden-atlas.org';
 
 const LOCALES = {ja:'ja_JP',zh:'zh_CN','zh-Hant':'zh_TW'};
 const ARCHIVE = {
