@@ -394,6 +394,7 @@ export async function renderEkidenCourse(root,{id,t,base='.',lang,leg}={}){
     for(const b of bands){const seg=pts.filter(p=>p.leg===b.leg),s=st.sel===b.leg;const d=seg.map((p,i)=>`${i?'L':'M'}${sx(p.x).toFixed(1)},${sy(p.e).toFixed(1)}`).join('');
       h+=`<path d="${d}L${sx(seg.at(-1).x)},${sy(0)}L${sx(seg[0].x)},${sy(0)}Z" fill="${col(b.leg)}" opacity="${s?.38:st.sel?.1:.22}"/><path d="${d}" fill="none" stroke="${col(b.leg)}" stroke-width="${s?3.5:2.2}" opacity="${st.sel&&!s?.5:1}"/>`}
     if(data.id==='hak'&&top>800){const p=pts.find(q=>q.e===top),right=sx(p.x)>W*.6;h+=`<circle cx="${sx(p.x)}" cy="${sy(p.e)}" r="4.5" fill="#d4ad78" stroke="#59162c" stroke-width="2"/><text x="${sx(p.x)+(right?-10:10)}" y="${sy(p.e)+4}" text-anchor="${right?'end':'start'}" font-size="12.5" font-weight="700" fill="#59162c">${E(tr('ecTop',{e:Math.round(top)}))}</text>`}
+    h+=`<text x="${W-m.r-4}" y="${m.t+11}" text-anchor="end" font-size="10" font-weight="600" letter-spacing="1.4" fill="#776a71" opacity="0.42" pointer-events="none">EKIDEN ATLAS</text>`;
     h+=`<line class="ec-cur" x1="0" x2="0" y1="${m.t}" y2="${H-m.b}" stroke="#59162c" stroke-width="1.5" visibility="hidden"/><circle class="ec-dot" r="5" fill="#d4ad78" stroke="#59162c" stroke-width="2.5" visibility="hidden"/>`;
     svg.innerHTML=h;svg.dataset.profile='full';delete svg.dataset.lo;delete svg.dataset.hi;
     $('.ec-profile').classList.remove('is-leg');
@@ -641,6 +642,7 @@ export async function renderEkidenCourse(root,{id,t,base='.',lang,leg}={}){
       }
     }
 
+    h+=`<text x="${W-m.r-4}" y="${H-8}" text-anchor="end" font-size="10" font-weight="600" letter-spacing="1.4" fill="#776a71" opacity="0.42" pointer-events="none">EKIDEN ATLAS</text>`;
     // Interactive hover cursor & dot (synced with Leaflet map)
     h+=`<line class="ec-cur" x1="0" x2="0" y1="${m.t-18}" y2="${H-m.b}" stroke="#59162c" stroke-width="1.5" visibility="hidden"/><circle class="ec-dot" r="5.5" fill="#d4ad78" stroke="#59162c" stroke-width="2.5" visibility="hidden"/>`;
     svg.innerHTML=h;svg.dataset.profile='leg';svg.dataset.lo=String(lo);svg.dataset.hi=String(hi);
