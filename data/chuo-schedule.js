@@ -44,10 +44,40 @@ export function combineChuoSchedule(calendar){
  return [...fromResults,...calendarOnly];
 }
 
+// Organizer team registrations, prior to race-day leg assignments.
+const relayRegistrations={
+ 'chuo-2026:izu':{
+  entryStatus:'entriesAnnounced',
+  title:'scheduleTeamEntry',
+  published:'2026-09-24',
+  source:'https://www.izumo-ekiden.jp/assets/pdf/orderlist-sokuhou.pdf',
+  athletes:[
+   '藤田 大智','佐藤 蓮','柴田 大地','岡田 開成','佐藤 大介',
+   '並川 颯太','濵口 大和','三宅 悠斗','簡 子傑','栗村 凌'
+  ]
+ },
+ 'chuo-2026:zen':{
+  entryStatus:'entriesFinal',
+  title:'scheduleTeamEntry',
+  published:'2026-10-08',
+  source:'https://daigaku-ekiden.com/news/files/e946626ecacbe9848c78c329dd03f3e6ee38b071.pdf',
+  athletes:[
+   '伊藤 春輝','佐藤 蓮','柴田 大地','藤田 大智','本間 颯',
+   '池田 慶次郎','岡田 開成','佐藤 大介','並川 颯太','原田 望睦',
+   '濵口 大和','三宅 悠斗','簡 子傑','栗村 凌','末田 唯久海','德山 博貴'
+  ]
+ }
+};
+
 export const CHUO_COMPETITIONS=combineChuoSchedule(CHUO_OFFICIAL_CALENDAR).map(meet=>{
  const report=CHUO_RACE_REPORTS[meet.id];
- if(!report)return meet;
- const {entrySource,resultSource,entries}=report;
+ const registration=relayRegistrations[meet.id];
+ if(!report&&!registration)return meet;
+ const {entrySource,resultSource,entries}=report||{};
+ if(registration){
+  const {entryStatus,...entry}=registration;
+  return {...meet,entryHeading:'scheduleRelayEntries',entryStatus,entrySource:entry.source,entries:[entry],resultSource};
+ }
  return {...meet,resultMeet:meet.resultMeet||meet.title,entrySource,resultSource,
    entries,entryStatus:entrySource?'entriesAnnounced':undefined};
 });
