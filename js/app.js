@@ -1434,15 +1434,22 @@ document.querySelectorAll('[data-nav]').forEach(link=>{
  link.addEventListener('pointerenter',warm,{passive:true});
  link.addEventListener('focus',warm,{passive:true});
 });
-const warmCourse=e=>{
+const warmLink=e=>{
+ const subLink=e.target?.closest?.('a[href*="#submissions"],a[href*="/submissions/"]');
+ if(subLink&&!submissionsModule){
+   startCatalog();
+   import('./submissions.js').then(mod=>(submissionsModule??=mod)).catch(()=>{});
+ }
+ const teamSwitch=e.target?.closest?.('a[data-team-switch]');
+ if(teamSwitch)prefetchTeam(teamSwitch.dataset.teamSwitch);
  const link=e.target?.closest?.('a[href*="#ekiden/"],a[href*="/ekiden/"]');
  const m=link&&/ekiden\/(hak|izu|zen)/.exec(link.getAttribute('href')||'');
  if(!m)return;
  (ekidenCourse?Promise.resolve(ekidenCourse):import('./ekiden-course.js').then(mod=>(ekidenCourse=mod)))
    .then(mod=>mod.prefetchCourse?.(m[1],'.')).catch(()=>{});
 };
-document.addEventListener('pointerover',warmCourse,{passive:true});
-document.addEventListener('focusin',warmCourse,{passive:true});
+document.addEventListener('pointerover',warmLink,{passive:true});
+document.addEventListener('focusin',warmLink,{passive:true});
 document.addEventListener('input',e=>{if(e.target?.id==='result-q')updateResults(true);if(e.target?.id==='filter-q'){filter.q=e.target.value;renderAthleteTable();}if(e.target?.id==='history-search'){rankingFilters.alltime.name=e.target.value;historyTable('alltime');}});
 document.addEventListener('change',event=>{
  const {id,value}=event.target;
@@ -1570,6 +1577,12 @@ document.addEventListener('click',e=>{
      destination.searchParams.set('rosterScroll',String(top));
      profileLink.href=destination.href;
    }
+ }
+ const teamSwitchLink=e.target.closest('a[data-team-switch]');
+ if(teamSwitchLink&&!e.defaultPrevented&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&!e.altKey){
+   e.preventDefault();
+   switchTeam(teamSwitchLink.dataset.teamSwitch);
+   return;
  }
  const feedbackLink=e.target.closest('a[href="#feedback-form"]');
  if(feedbackLink&&!e.defaultPrevented&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&!e.altKey){

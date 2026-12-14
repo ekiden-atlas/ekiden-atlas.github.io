@@ -28,6 +28,37 @@ function athletePicker(t,E){
  <option value="" disabled selected>${E(t('submissionChooseAthlete'))}</option>${options}</select></label>`;
 }
 
+let capsCache={userId:null,promise:null};
+function loadSubmissionCaps(db,user,needFeatures){
+ if(!user)return Promise.resolve({admin:false,canReview:false,selfEdit:false,detailsReady:false,upgraded:false,optionalSource:false});
+ if(capsCache.userId===user.id&&capsCache.promise&&(!needFeatures||capsCache.hasFeatures))return capsCache.promise;
+ const promise=Promise.all([
+   Promise.resolve(db.rpc('wsd_atlas_is_google_admin')).catch(()=>({})),
+   Promise.resolve(db.rpc('wsd_atlas_can_review')).catch(()=>({})),
+   needFeatures?Promise.resolve(db.rpc('wsd_atlas_submitter_edits_ready')).catch(()=>({})):null,
+   needFeatures?Promise.resolve(db.rpc('wsd_atlas_submission_details_ready')).catch(()=>({})):null,
+   needFeatures?Promise.resolve(db.rpc('wsd_atlas_attachment_submissions_ready')).catch(()=>({})):null,
+   needFeatures?Promise.resolve(db.rpc('wsd_atlas_optional_submission_source_ready')).catch(()=>({})):null
+ ]).then(([adminRole,reviewRole,edits,details,attachments,sourceOption])=>{
+   const admin=adminRole?.data===true;
+   const canReview=admin||reviewRole?.data===true;
+   const upgraded=attachments?.data===true;
+   return {
+     admin,
+     canReview,
+     selfEdit:edits?.data===true,
+     detailsReady:details?.data===true,
+     upgraded,
+     optionalSource:upgraded&&sourceOption?.data===true
+   };
+ }).catch(err=>{
+   if(capsCache.promise===promise)capsCache={userId:null,promise:null,hasFeatures:false};
+   throw err;
+ });
+ capsCache={userId:user.id,promise,hasFeatures:Boolean(needFeatures)};
+ return promise;
+}
+
 export async function renderSubmissions(root,{t,E,sourceLink,toast,messageKey}){
  const params=routeParams();
  const resultId=params.get('result');
@@ -42,21 +73,13 @@ export async function renderSubmissions(root,{t,E,sourceLink,toast,messageKey}){
  try{
    if(!state.submissionsReady){say('submissionUnavailable');return;}
    const db=await getSubmissionDb();
-   const {data:{user}}=await db.auth.getUser();
+   const {data:{session}}=await db.auth.getSession();
+   const user=session?.user??null;
    if(!root.isConnected)return;
    const canSubmit=user?.app_metadata?.provider==='google'||user?.app_metadata?.providers?.includes('google');
-   const [adminRole,reviewRole,edits,details,attachments,sourceOption]=await Promise.all([
-     user&&db.rpc('wsd_atlas_is_google_admin'),
-     user&&db.rpc('wsd_atlas_can_review'),
-     user&&(review||canSubmit)&&db.rpc('wsd_atlas_submitter_edits_ready'),
-     user&&(review||canSubmit)&&db.rpc('wsd_atlas_submission_details_ready'),
-     user&&(review||canSubmit)&&db.rpc('wsd_atlas_attachment_submissions_ready'),
-     user&&(review||canSubmit)&&db.rpc('wsd_atlas_optional_submission_source_ready')
-   ]);
+   const {admin,canReview,selfEdit,detailsReady,upgraded,optionalSource}=await loadSubmissionCaps(db,user,review||canSubmit);
    if(!root.isConnected)return;
-   const admin=adminRole?.data===true;
-   const canReview=admin||reviewRole?.data===true;
-   const bindLogout=()=>bindSiteLogout(root,db,t,()=>renderSubmissions(root,{t,E,sourceLink,toast}));
+   const bindLogout=()=>bindSiteLogout(root,db,t,()=>{capsCache={userId:null,promise:null,hasFeatures:false};renderSubmissions(root,{t,E,sourceLink,toast});});
    if(!user||(!review&&!canSubmit)){
      root.innerHTML=`${user?`<p>${E(t('submissionGoogleRequired'))}</p>`:''}
      <p>${E(t('submissionLoginNotice'))} <a href="#privacy">${E(t('privacyTitle'))}</a></p>
@@ -88,10 +111,6 @@ export async function renderSubmissions(root,{t,E,sourceLink,toast,messageKey}){
    const target=results?.find(row=>row.id===resultId);
    if(params.has('result')&&!target){say('submissionTargetMissing');return;}
    if(removal&&(!target||!state.resultRemovalsReady)){say('submissionUnavailable');return;}
-   const selfEdit=edits?.data===true;
-   const detailsReady=details?.data===true;
-   const upgraded=attachments?.data===true;
-   const optionalSource=upgraded&&sourceOption?.data===true;
    const schoolScoped=state.schoolSubmissionsReady;
    const schoolName=team=>t(team==='chuo'?'submissionChuo':'submissionWaseda');
    const initialRead=upgraded&&!target&&!isChuo
@@ -105,7 +124,7 @@ export async function renderSubmissions(root,{t,E,sourceLink,toast,messageKey}){
    let rows;
    if(review){
      const pending=new Map();
-     const pageSize=100;
+     const pageSize=500;
      for(let offset=0;;offset+=pageSize){
        const queue=query();
        const {data,error}=await (history?queue.in('status',['published','rejected']):queue.eq('status','pending')).order('id').range(offset,offset+pageSize-1);
@@ -190,7 +209,7 @@ export async function renderSubmissions(root,{t,E,sourceLink,toast,messageKey}){
    <div class="admin-actions">${canReview?adminLinks(t,E,review,admin):''}${siteLogoutMarkup(t,E)}</div></div>
    ${schoolScoped?`<p><strong>${E(t('submissionSchool'))}</strong> · ${E(schoolName(activeTeam))}</p>
    ${canReview&&review?`<nav class="actions" aria-label="${E(t('submissionSchool'))}">
-     ${['waseda','chuo'].map(team=>`<a class="btn btn-sm" href="/submissions/?${team==='chuo'?'team=chuo&':''}review=1${history?'&history=1':''}" ${team===activeTeam?'aria-current="page"':''}>${E(schoolName(team))}</a>`).join('')}
+     ${['waseda','chuo'].map(team=>`<a class="btn btn-sm" data-team-switch="${team}" href="/submissions/?${team==='chuo'?'team=chuo&':''}review=1${history?'&history=1':''}" ${team===activeTeam?'aria-current="page"':''}>${E(schoolName(team))}</a>`).join('')}
    </nav>`:''}`:''}
    ${review&&admin?`<p><a class="btn" href="${history?'#submissions?review':'#submissions?review&history'}">${E(t(history?'submissionReview':'submissionReviewHistory'))}</a></p>`:''}
    ${!review&&admin&&!isChuo?`<div class="card">
