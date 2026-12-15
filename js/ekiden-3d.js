@@ -120,10 +120,18 @@ export function sampleTimeline(timeline,elapsedSec){
   };
 }
 
+function preconnect(origin){
+  if(typeof document==='undefined'||document.querySelector(`link[rel="preconnect"][href="${origin}"]`))return;
+  const l=document.createElement('link');l.rel='preconnect';l.href=origin;l.crossOrigin='';document.head.append(l);
+}
+
 let maplibrePromise=null;
 function loadMapLibre(){
   if(window.maplibregl)return Promise.resolve(window.maplibregl);
   if(maplibrePromise)return maplibrePromise;
+  preconnect('https://cdn.jsdelivr.net');
+  preconnect('https://cyberjapandata.gsi.go.jp');
+  preconnect('https://s3.amazonaws.com');
   if(!document.querySelector(`link[href="${MAPLIBRE_CSS}"]`)){
     const l=document.createElement('link');
     l.rel='stylesheet';l.href=MAPLIBRE_CSS;l.crossOrigin='';
@@ -167,8 +175,7 @@ function buildStyle(basemap){
       }
     },
     layers:[
-      {id:'basemap',type:'raster',source:'basemap',paint:{'raster-saturation':isPhoto?-0.08:0,'raster-contrast':isPhoto?0.05:0}},
-      {id:'hills',type:'hillshade',source:'terrainDem',paint:{'hillshade-exaggeration':isPhoto?0.24:0.35,'hillshade-shadow-color':'#23141a'}}
+      {id:'basemap',type:'raster',source:'basemap',paint:{'raster-saturation':isPhoto?-0.08:0,'raster-contrast':isPhoto?0.05:0}}
     ],
     terrain:{source:'terrainDem',exaggeration:1.55},
     sky:{
@@ -299,16 +306,25 @@ export async function mountEkiden3D(host,{raceId,raceName,leg,color='#c95b68',tr
   const fullCoords=leg.path.map(([lat,lon])=>[lon,lat]);
   const bounds=fullCoords.reduce((b,c)=>b.extend(c),new maplibregl.LngLatBounds(fullCoords[0],fullCoords[0]));
 
-  const map=new maplibregl.Map({
-    container:$('.ec3d-canvas'),
-    style:buildStyle(st.basemap),
-    center:[timeline.nodes[0].lon,timeline.nodes[0].lat],
-    zoom:14.2,
-    pitch:64,
-    bearing:timeline.nodes[0].bearing,
-    maxPitch:80,
-    antialias:true
-  });
+  let map;
+  try{
+    map=new maplibregl.Map({
+      container:$('.ec3d-canvas'),
+      style:buildStyle(st.basemap),
+      center:[timeline.nodes[0].lon,timeline.nodes[0].lat],
+      zoom:14.2,
+      pitch:64,
+      bearing:timeline.nodes[0].bearing,
+      maxPitch:80,
+      fadeDuration:120,
+      maxTileCacheSize:64,
+      antialias:true
+    });
+  }catch{
+    if(active!==st)return;
+    loadingEl.textContent=tr('ec3dLoadFail');
+    return;
+  }
   st.map=map;
   map.addControl(new maplibregl.NavigationControl({visualizePitch:true}),'bottom-right');
 
@@ -413,22 +429,28 @@ export async function mountEkiden3D(host,{raceId,raceName,leg,color='#c95b68',tr
     st.raf=requestAnimationFrame(tick);
   }
 
-  map.on('style.load',()=>{
+  let started=false;
+  function startScene(){
     if(active!==st)return;
-    addCourseLayers();
-    applySample(sampleTimeline(timeline,st.elapsed),false);
-  });
-
-  map.on('load',()=>{
-    if(active!==st)return;
+    try{addCourseLayers();}catch{}
     loadingEl.hidden=true;
-    const dot=document.createElement('div');
-    dot.className='ec3d-runner';
-    dot.style.setProperty('--c',color);
-    st.marker=new maplibregl.Marker({element:dot}).setLngLat([timeline.nodes[0].lon,timeline.nodes[0].lat]).addTo(map);
-    applySample(sampleTimeline(timeline,st.elapsed),true);
-    st.raf=requestAnimationFrame(tick);
-  });
+    if(!st.marker){
+      const dot=document.createElement('div');
+      dot.className='ec3d-runner';
+      dot.style.setProperty('--c',color);
+      st.marker=new maplibregl.Marker({element:dot}).setLngLat([timeline.nodes[0].lon,timeline.nodes[0].lat]).addTo(map);
+    }
+    applySample(sampleTimeline(timeline,st.elapsed),!started);
+    if(!started){
+      started=true;
+      st.raf=requestAnimationFrame(tick);
+    }
+  }
+
+  map.on('style.load',startScene);
+  map.on('load',startScene);
+  if(map.isStyleLoaded())startScene();
+  setTimeout(()=>{if(active===st&&!started)startScene();},1800);
 
   playBtn.addEventListener('click',()=>{
     if(st.elapsed>=timeline.totalSec)st.elapsed=0;
