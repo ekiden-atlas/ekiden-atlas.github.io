@@ -41,6 +41,61 @@ assert.ok(followBearing(0,120,0.1)<=1.201);
   assert.ok(Math.abs(EKIDEN_LANDMARKS.hak[leg].find(l=>l.art==="hakone_peak_torii.webp").km-peak[0])<0.05);
  }
 }
+{
+  const {advanceShot,buildCommentary,buildCourse,directorTarget,profileAt,slopeBand}=await import('../js/ekiden-director.js');
+  const {EKIDEN_LANDMARKS}=await import('../data/ekiden-landmarks.js');
+  assert.deepEqual([-1,-0.9,0.9,1,3,6].map(g=>slopeBand(g).key),
+    ['ec3dDown','ec3dFlat','ec3dFlat','ec3dGentle','ec3dClimb','ec3dSteep']);
+  const initial={bearing:359,pitch:48,offset:0};
+  const limited=advanceShot(initial,{bearing:377,pitch:35,offset:0.8},1);
+  assert.deepEqual([limited.bearing,limited.pitch],[360,46.75]);
+  assert.ok(limited.offset<=0.071);
+  for(const id of ['hak','zen','izu']){
+    const {legs}=JSON.parse(readFileSync(new URL(`../data/ekiden-course-${id}.json`,import.meta.url)));
+    for(const leg of legs){
+      const landmarks=EKIDEN_LANDMARKS[id][leg.leg];
+      const tl=buildGapTimeline(leg.profile,leg.km);
+      const course=buildCourse(leg.path,tl,landmarks);
+      const runs=course.colors.features;
+      assert.equal(runs[0].properties.start,0);
+      assert.equal(runs.at(-1).properties.end,leg.km);
+      runs.forEach(({properties,geometry},index)=>{
+        const {start,end,color}=properties;
+        assert.ok(end>start);
+        assert.equal(color,slopeBand(profileAt(tl.nodes,(start+end)/2).grade).color);
+        if(index)assert.deepEqual(geometry.coordinates[0],runs[index-1].geometry.coordinates.at(-1));
+      });
+      for(const node of tl.nodes){
+        const target=directorTarget(course,node,359);
+        assert.ok(Math.abs(target.bearing-359)<=18&&target.pitch>=35&&target.pitch<=57);
+        assert.ok(target.offset>=-0.851&&target.offset<=0.801);
+        assert.ok(Math.abs(profileAt(tl.nodes,node.d).t-node.t)<1e-6);
+      }
+      for(const lm of course.bridges){
+        assert.ok(directorTarget(course,{d:lm.km,grade:0},0).offset<0);
+      }
+      assert.ok(directorTarget(course,tl.nodes.at(-1),0).offset>0.7);
+      for(const lang of ['ja','zh','zh-Hant']){
+        setLanguage(lang);
+        const local=landmarks.map(lm=>({km:lm.km,label:lm.label[lang],note:lm.note[lang]}));
+        const finish=leg.leg===legs.length||(id==='hak'&&leg.leg===5);
+        const chapters=buildCommentary(course,local,leg,finish,t);
+        assert.equal(chapters[0].start,0);
+        assert.equal(chapters.at(-2).start,leg.km-0.5);
+        assert.equal(chapters.at(-1).body,t(finish?'ec3dFinished':'ec3dExchanged'));
+        chapters.forEach(({start,end,title,body},i)=>{
+          if(i<chapters.length-1)assert.ok(end-start>=0.399);
+          if(i)assert.equal(chapters[i-1].end,start);
+          assert.ok(title&&body&&!/ec3d|undefined|\{/.test(title+body));
+        });
+        for(const landmark of local){
+          assert.equal(chapters.findLast(c=>c.start<=landmark.km).body,landmark.note);
+        }
+      }
+    }
+  }
+  setLanguage('ja');
+}
 assert.ok(gradePaceFactor(8)>gradePaceFactor(0)&&gradePaceFactor(0)>gradePaceFactor(-5));
 {
  const tl=buildGapTimeline([[0,35,35.24,139.12],[1,115,35.23,139.10],[2,85,35.22,139.08]],2,360);

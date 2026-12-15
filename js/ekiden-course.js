@@ -237,6 +237,7 @@ export async function renderEkidenCourse(root,{id,t,base='.',lang,leg}={}){
     if(data.id==='zen')return 8;
     return 1;
   }
+  const playbackOptions={};
   async function sync3d(){
     if(!st.open3d||!st.sel){
       st.close3d?.();
@@ -252,7 +253,12 @@ export async function renderEkidenCourse(root,{id,t,base='.',lang,leg}={}){
     await mod.mountEkiden3D(host3d,{
       raceId:data.id,
       raceName:tx(data.name),
-      leg:targetLeg,
+      leg:textLang==='zh'?{
+        ...targetLeg,
+        from:STATION_ZH[targetLeg.from]??targetLeg.from,
+        to:STATION_ZH[targetLeg.to]??targetLeg.to
+      }:targetLeg,
+      options:playbackOptions,
       color:col(targetLeg.leg),
       tr,
       lang:textLang,
