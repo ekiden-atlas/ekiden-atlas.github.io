@@ -506,7 +506,7 @@ function renderAthleteTable(){
  const privateRows=(studentBody.privateAthletes||[]).filter(a=>filter.grade==='all'&&filter.gender!=='女'&&
    (!query||nameSearch(a.name+' '+a.high_school).includes(nameSearch(query))));
  const students=[...rows.filter(isCurrentLongDistance),...privateRows];
- const alumni=rows.filter(a=>rosterDivision(a)==='alumni'&&(isChuo||String(a.graduation_year)===DATA_SNAPSHOT.slice(0,4)));
+ const alumni=rows.filter(a=>rosterDivision(a)==='alumni'&&String(a.graduation_year)===DATA_SNAPSHOT.slice(0,4));
  for(const [prefix,body,entries] of [['athlete',studentBody,students],['ob',document.querySelector('#ob-rows'),alumni]]){
    document.querySelector(`#${prefix}-section`).hidden=!entries.length;
    document.querySelector(`#${prefix}-count`).textContent=String(entries.length);

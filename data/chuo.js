@@ -148,12 +148,36 @@ const students = profiles.map(([id,name,grade,high_school,...marks])=>{
   return profile;
 });
 
-// Active graduates verified against the Hakone archive and the 2026 JAAF results.
-export const CHUO_ATHLETES = [...students,
-  {"id":"chuo:ob:Yui_Yamato","name":"吉居 大和","gender":"男","block":"長距離","graduation_year":2024,"graduation_source":"https://www.hakone-ekiden.jp/record/tournament-university.php?university_id=28&tn=103","affiliation":"トヨタ自動車","clubSource":"https://www.hakone-ekiden.jp/record/person.php?rid=7282","source_url":"https://www.hakone-ekiden.jp/record/person.php?rid=7282","_profileSources":{"affiliation":"https://www.jaaf.or.jp/files/competition/document/2031-7.pdf"},"specialtyPbs":[]},
-  {"id":"chuo:ob:Yuasa_Jin","name":"湯浅 仁","gender":"男","block":"長距離","graduation_year":2024,"graduation_source":"https://www.hakone-ekiden.jp/record/tournament-university.php?university_id=28&tn=103","affiliation":"トヨタ自動車","clubSource":"https://www.hakone-ekiden.jp/record/person.php?rid=7404","source_url":"https://www.hakone-ekiden.jp/record/person.php?rid=7404","_profileSources":{"affiliation":"https://www.jaaf.or.jp/files/competition/document/2031-7.pdf"},"specialtyPbs":[]},
-  {"id":"chuo:ob:Tameike_Itta","name":"溜池 一太","gender":"男","block":"長距離","graduation_year":2026,"graduation_source":"https://www.hakone-ekiden.jp/record/tournament-university.php?university_id=28&tn=106","affiliation":"SGH","clubSource":"https://www.hakone-ekiden.jp/record/person.php?rid=7490","source_url":"https://www.hakone-ekiden.jp/record/person.php?rid=7490","_profileSources":{"affiliation":"https://www.jaaf.or.jp/files/competition/document/2031-7.pdf"},"specialtyPbs":[]},
-];
+const chuoHakone102Entry='https://www.kgrr.org/files/upload/202512/102teamentry.pdf';
+const chuoGraduation2026='https://www.chuo-u.ac.jp/activities/sportspromotion/news/2025/12/83748/';
+const jaaf202610000='https://www.jaaf.or.jp/files/competition/document/2031-7.pdf';
+// 2026 graduating class (Hakone 102 4th-year entries) matching Waseda's 2026 alumni schema.
+const alumni2026=[
+  ['22_Tameike_Ita','溜池 一太','洛南','SGH','2003-09-23','ためいけ いった','13:25.11','27:52.18','1:03:18','',jaaf202610000,'https://www.hakone-ekiden.jp/record/person.php?rid=7490'],
+  ['22_Yoshii_Shunsuke','吉居 駿恭','仙台育英学園','法学部','2003-04-08','よしい しゅんすけ','13:22.01','27:44.48','1:03:45',''],
+  ['22_Yoshinaka_Yuta','吉中 祐太','豊浦','文学部','2003-10-30','よしなか ゆうた','13:31.73','28:23.21','1:00:45',''],
+  ['22_Shirakawa_Hinata','白川 陽大','大塚','文学部','2004-01-26','しらかわ ひなた','13:52.70','28:45.07','1:01:34',''],
+  ['22_Orii_Kosei','折居 幸成','横須賀（神奈川）','法学部','2003-10-13','おりい こうせい','14:19.20','29:40.12','1:02:45',''],
+].map(([id,name,high_school,affiliation,birthday,reading,pb5000,pb10000,pbHalf,pb1500,affSource,clubSource])=>{
+  const profile={
+    id:'chuo:'+id,name,grade:null,high_school,gender:'男',block:'長距離',
+    affiliation,birthday,reading,
+    graduation_year:2026,graduation_source:chuoGraduation2026,
+    source_url:clubSource||chuoGraduation2026,
+    ...(clubSource?{clubSource}:{}),
+    _profileSources:{high_school:chuoHakone102Entry,affiliation:affSource||chuoGraduation2026,birthday:chuoGraduation2026},
+    _pbSources:{},
+    specialtyPbs:[],
+  };
+  [['pb5000',pb5000],['pb10000',pb10000],['pbHalf',pbHalf],['pb1500',pb1500]].forEach(([field,val])=>{
+    if(!val)return;
+    profile[field]=val;
+    profile._pbSources[field]=chuoHakone102Entry;
+  });
+  return profile;
+});
+
+export const CHUO_ATHLETES = [...students, ...alumni2026];
 
 const athleteById=new Map(students.map(athlete=>[athlete.id.slice(5),athlete]));
 
