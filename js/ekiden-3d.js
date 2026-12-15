@@ -434,6 +434,7 @@ export async function mountEkiden3D(host,{raceId,raceName,leg,color='#c95b68',tr
     if(active!==st)return;
     try{addCourseLayers();}catch{}
     loadingEl.hidden=true;
+    loadingEl.style.display='none';
     if(!st.marker){
       const dot=document.createElement('div');
       dot.className='ec3d-runner';
