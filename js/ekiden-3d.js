@@ -251,7 +251,6 @@ export async function mountEkiden3D(host,{raceId,raceName,leg,color='#c95b68',tr
       <div class="ec3d-top-actions">
         <div class="ec3d-seg" role="group" aria-label="${E(tr('ec3dCamera'))}">
           <button type="button" data-cam="chase" aria-pressed="true">${E(tr('ec3dCamChase'))}</button>
-          <button type="button" data-cam="pov" aria-pressed="false">${E(tr('ec3dCamPov'))}</button>
           <button type="button" data-cam="overview" aria-pressed="false">${E(tr('ec3dCamOverview'))}</button>
         </div>
         <button type="button" class="ec3d-layer" data-layer="photo" aria-pressed="true">${E(tr('ec3dLayerPhoto'))}</button>
@@ -423,16 +422,13 @@ export async function mountEkiden3D(host,{raceId,raceName,leg,color='#c95b68',tr
       progSrc.setData({type:'Feature',geometry:{type:'LineString',coordinates:buildProgressCoords(sample)}});
     }
     if(moveCamera&&!st.freeCam&&st.camera!=='overview'){
-      const isClose=st.camera==='pov';
-      // Keep chase camera rock-steady along overall leg heading so switchbacks never spin dizzily;
-      // close camera gently follows local road heading at a safe non-clipping pitch (55°).
-      const targetBearing=isClose?lerpAngle(overallBearing,sample.bearing,0.55):overallBearing;
-      st.smoothBearing=lerpAngle(st.smoothBearing,targetBearing,isClose?0.04:0.02);
+      // Keep chase camera steady along overall leg heading so switchbacks never spin dizzily.
+      st.smoothBearing=lerpAngle(st.smoothBearing,overallBearing,0.02);
       map.jumpTo({
         center:[sample.lon,sample.lat],
         bearing:st.smoothBearing,
-        pitch:isClose?55:48,
-        zoom:isClose?14.8:13.6
+        pitch:48,
+        zoom:13.6
       });
     }
   }
@@ -445,13 +441,12 @@ export async function mountEkiden3D(host,{raceId,raceName,leg,color='#c95b68',tr
     if(mode==='overview'){
       map.fitBounds(bounds,{padding:{top:95,bottom:48,left:40,right:40},pitch:46,bearing:(overallBearing-24+360)%360,duration:700});
     }else{
-      const isClose=mode==='pov';
-      st.smoothBearing=isClose?lerpAngle(overallBearing,sample.bearing,0.55):overallBearing;
+      st.smoothBearing=overallBearing;
       map.easeTo({
         center:[sample.lon,sample.lat],
         bearing:st.smoothBearing,
-        pitch:isClose?55:48,
-        zoom:isClose?14.8:13.6,
+        pitch:48,
+        zoom:13.6,
         duration:550
       });
     }
