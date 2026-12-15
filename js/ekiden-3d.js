@@ -47,6 +47,12 @@ export function followBearing(from,target,dt){
   return lerpAngle(from,target,Math.min(1-Math.exp(-dt/1.2),12*Math.min(dt,0.2)/Math.max(delta,0.001)));
 }
 
+// On a stalled GPU or a slow tile load, slow the simulation for that frame
+// instead of skipping a whole bend when the next frame finally arrives.
+export function playbackDelta(previous,now){
+  return previous?Math.min(0.1,Math.max(0,(now-previous)/1000)):0;
+}
+
 export function advanceTime(elapsed,dt,speed,total){
   return Math.min(total,elapsed+Math.max(0,dt)*speed);
 }
@@ -239,7 +245,7 @@ export async function mountEkiden3D(host,{raceId,raceName,leg,color='#c95b68',tr
     playing:!reduced,speed:15,camera:options.director?'director':'stable',basemap:'photo',
     colors:options.colors??true,comment:options.comment??true,
     elapsed:0,lastTs:0,smoothBearing:overallBearing,
-    freeCam:false,marker:null,pins:[]
+    freeCam:false,pins:[]
   };
   active=st;
 
@@ -406,6 +412,14 @@ export async function mountEkiden3D(host,{raceId,raceName,leg,color='#c95b68',tr
       pitch:48,
       bearing:overallBearing,
       maxPitch:62,
+      // MapLibre 4.x reports ground height relative to the current target.
+      // Update it with the center so zooming or leaving overview can't lock
+      // the camera to the elevation of an earlier part of the course.
+      transformCameraUpdate:({center})=>{
+        if(!map||st.freeCam||st.camera==='overview')return {};
+        const delta=map.queryTerrainElevation(center);
+        return Number.isFinite(delta)?{elevation:map.getCameraTargetElevation()+delta}:{};
+      },
       fadeDuration:120,
       maxTileCacheSize:64,
       antialias:true
@@ -445,9 +459,23 @@ export async function mountEkiden3D(host,{raceId,raceName,leg,color='#c95b68',tr
       const el=document.createElement('div');
       el.className=it.end?'ec3d-pin is-end':'ec3d-pin';
       el.textContent=it.text;
-      st.pins.push(new maplibregl.Marker({element:el,anchor:'bottom'}).setLngLat([it.lon,it.lat]).addTo(map));
+      st.pins.push(new maplibregl.Marker({element:el,anchor:'bottom',offset:[0,-14],subpixelPositioning:true}).setLngLat([it.lon,it.lat]).addTo(map));
     }
   }
+
+  // Project on the frame that actually reached the canvas. A DOM marker
+  // moved on every jumpTo otherwise gets ahead of the rendered terrain.
+  const dot=document.createElement('div');
+  dot.className='ec3d-runner';
+  dot.hidden=true;
+  dot.style.setProperty('--c',color);
+  map.getCanvasContainer().append(dot);
+  let runnerCoord=fullCoords[0],lastTrailKm;
+  map.on('render',()=>{
+    const {x,y}=map.project(runnerCoord);
+    if(dot.hidden)dot.hidden=false;
+    dot.style.transform=`translate3d(${x}px,${y}px,0) translate(-50%,-50%)`;
+  });
 
   function addCourseLayers(){
     if(!map.getSource('ec-route')){
@@ -473,6 +501,7 @@ export async function mountEkiden3D(host,{raceId,raceName,leg,color='#c95b68',tr
       });
     }
     if(!map.getSource('ec-progress')){
+      lastTrailKm=undefined;
       map.addSource('ec-progress',{
         type:'geojson',
         data:{type:'Feature',geometry:{type:'LineString',coordinates:[fullCoords[0],fullCoords[0]]}},tolerance:0
@@ -498,24 +527,29 @@ export async function mountEkiden3D(host,{raceId,raceName,leg,color='#c95b68',tr
   function applySample(sample,moveCamera=true,dt=0){
     updateHud(sample);
     const {coord,index}=course.position(sample.d);
-    st.marker?.setLngLat(coord);
+    runnerCoord=coord;
     const progSrc=map.getSource('ec-progress');
-    if(progSrc){
+    // Avoid rebuilding every GeoJSON tile for sub-pixel changes. Always
+    // flush on a seek, pause, finish or style reset.
+    const trailStep=0.008*2**(13.6-map.getZoom());
+    if(progSrc&&(!dt||!st.playing||lastTrailKm==null||Math.abs(sample.d-lastTrailKm)>=trailStep)){
+      lastTrailKm=sample.d;
       const coordinates=fullCoords.slice(0,index+1);
       coordinates.push(coord);
       progSrc.setData({type:'Feature',geometry:{type:'LineString',coordinates}});
     }
-    if(!moveCamera||map.isMoving()||map.isZooming()||st.freeCam||st.camera==='overview')return;
+    if(!moveCamera||map.isMoving()||map.isZooming()||st.freeCam||st.camera==='overview'){
+      map.triggerRepaint();
+      return;
+    }
     const directed=st.camera==='director';
     if(directed){
       shot=advanceShot(shot,directorTarget(course,sample,overallBearing),dt);
     }
     if(dt>0&&st.camera==='chase')st.smoothBearing=followBearing(st.smoothBearing,sample.bearing,dt);
     const zoom=followZoom+(directed&&!manualZoom?shot.offset:0);
-    // Keep the runner visible even when the viewer zooms closely into a bend.
-    const ahead=directed?Math.min(0.12,0.09*2**(13.6-zoom)):0;
     map.jumpTo({
-      center:ahead?course.position(sample.d+ahead).coord:coord,
+      center:course.center(sample.d,zoom,directed),
       bearing:directed?shot.bearing:st.smoothBearing,
       pitch:directed?shot.pitch:48,
       zoom
@@ -534,12 +568,11 @@ export async function mountEkiden3D(host,{raceId,raceName,leg,color='#c95b68',tr
       map.fitBounds(bounds,{padding:{top:95,bottom:48,left:40,right:40},pitch:46,bearing:overallBearing,duration:0});
     }else{
       st.smoothBearing=mode==='chase'?sample.bearing:overallBearing;
-      map.easeTo({
-        center:course.position(sample.d).coord,
+      map.jumpTo({
+        center:course.center(sample.d,followZoom,mode==='director'),
         bearing:st.smoothBearing,
         pitch:48,
-        zoom:followZoom,
-        duration:0
+        zoom:followZoom
       },{tracking:true});
     }
   }
@@ -564,7 +597,7 @@ export async function mountEkiden3D(host,{raceId,raceName,leg,color='#c95b68',tr
   function tick(ts){
     if(active!==st)return;
     if(st.playing&&!document.hidden){
-      const dt=st.lastTs?(ts-st.lastTs)/1000:0;
+      const dt=playbackDelta(st.lastTs,ts);
       if(dt>0){
         st.elapsed=advanceTime(st.elapsed,dt,st.speed,timeline.totalSec);
         if(st.elapsed>=timeline.totalSec){
@@ -595,12 +628,6 @@ export async function mountEkiden3D(host,{raceId,raceName,leg,color='#c95b68',tr
     loadingEl.hidden=true;
     loadingEl.style.display='none';
     addMapPins();
-    if(!st.marker){
-      const dot=document.createElement('div');
-      dot.className='ec3d-runner';
-      dot.style.setProperty('--c',color);
-      st.marker=new maplibregl.Marker({element:dot}).setLngLat([timeline.nodes[0].lon,timeline.nodes[0].lat]).addTo(map);
-    }
     applySample(sampleTimeline(timeline,st.elapsed),!started);
     if(!started){
       started=true;
@@ -616,6 +643,7 @@ export async function mountEkiden3D(host,{raceId,raceName,leg,color='#c95b68',tr
   playBtn.addEventListener('click',()=>{
     if(st.elapsed>=timeline.totalSec)st.elapsed=0;
     st.playing=!st.playing;
+    if(!st.playing)applySample(sampleTimeline(timeline,st.elapsed),false);
     st.lastTs=0;
     playBtn.textContent=st.playing?'⏸':'▶';
     playBtn.setAttribute('aria-label',tr(st.playing?'ec3dPause':'ec3dPlay'));
