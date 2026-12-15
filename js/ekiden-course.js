@@ -57,6 +57,74 @@ export function streetViewEmbedUrl(point,key=GMAPS_EMBED_KEY){
   const lat=Number(point.lat).toFixed(6),lng=Number(point.lng).toFixed(6),heading=Math.round(Number(point.heading))%360;
   return `https://www.google.com/maps/embed/v1/streetview?key=${encodeURIComponent(key)}&location=${lat},${lng}&heading=${heading}&pitch=0&fov=90`;
 }
+export function formatPace(timeStr,km){
+  const sec=parseTime(timeStr);
+  if(!Number.isFinite(sec)||sec<=0||!Number.isFinite(km)||km<=0)return '';
+  const perKm=Math.round(sec/km);
+  const m=Math.floor(perKm/60),s=perKm%60;
+  return `${m}:${String(s).padStart(2,'0')}/km`;
+}
+function profileElevAt(profile,km){
+  if(!Array.isArray(profile)||!profile.length)return 0;
+  if(km<=profile[0][0])return profile[0][1];
+  const last=profile[profile.length-1];
+  if(km>=last[0])return last[1];
+  let lo=0,hi=profile.length-1;
+  while(hi-lo>1){const mid=(lo+hi)>>1;profile[mid][0]<km?lo=mid:hi=mid;}
+  const a=profile[lo],b=profile[hi],f=b[0]>a[0]?(km-a[0])/(b[0]-a[0]):0;
+  return a[1]+(b[1]-a[1])*f;
+}
+export function computeKmGradients(profile,totalKm){
+  if(!Array.isArray(profile)||profile.length<2||!Number.isFinite(totalKm)||totalKm<=0)return {segments:[],steepestUp:null,steepestDown:null};
+  const segments=[];
+  let start=0;
+  while(start<totalKm-1e-6){
+    const end=Math.min(totalKm,Math.floor(start)+1);
+    const len=end-start;
+    if(len<0.15&&segments.length){
+      const prev=segments[segments.length-1];
+      const e0=profileElevAt(profile,prev.from),e1=profileElevAt(profile,totalKm);
+      const totalLen=totalKm-prev.from;
+      prev.to=Math.round(totalKm*10)/10;
+      prev.deltaM=Math.round((e1-e0)*10)/10;
+      prev.grade=Math.round(((e1-e0)/(totalLen*1000))*1000)/10;
+      prev.mid=Math.round(((prev.from+totalKm)/2)*100)/100;
+      break;
+    }
+    const e0=profileElevAt(profile,start),e1=profileElevAt(profile,end);
+    const grade=Math.round(((e1-e0)/(len*1000))*1000)/10;
+    segments.push({
+      from:Math.round(start*10)/10,
+      to:Math.round(end*10)/10,
+      mid:Math.round(((start+end)/2)*100)/100,
+      deltaM:Math.round((e1-e0)*10)/10,
+      grade
+    });
+    start=end;
+  }
+  let steepestUp=null,steepestDown=null;
+  for(const seg of segments){
+    if(seg.grade>0&&(!steepestUp||seg.grade>steepestUp.grade))steepestUp=seg;
+    if(seg.grade<0&&(!steepestDown||seg.grade<steepestDown.grade))steepestDown=seg;
+  }
+  return {segments,steepestUp,steepestDown};
+}
+export function localGradientAt(pts,km){
+  if(!Array.isArray(pts)||pts.length<2)return null;
+  const maxX=pts[pts.length-1].x;
+  const w=0.15;
+  const x0=Math.max(pts[0].x,km-w),x1=Math.min(maxX,km+w);
+  if(x1-x0<0.02)return null;
+  const atX=x=>{
+    if(x<=pts[0].x)return pts[0].e;
+    if(x>=maxX)return pts[pts.length-1].e;
+    let lo=0,hi=pts.length-1;
+    while(hi-lo>1){const mid=(lo+hi)>>1;pts[mid].x<x?lo=mid:hi=mid;}
+    const a=pts[lo],b=pts[hi],f=b.x>a.x?(x-a.x)/(b.x-a.x):0;
+    return a.e+(b.e-a.e)*f;
+  };
+  return Math.round(((atX(x1)-atX(x0))/((x1-x0)*1000))*1000)/10;
+}
 function courseDataUrl(id, base='.'){
   const root=new URL('../', import.meta.url);
   const url=new URL(`${base}/data/ekiden-course-${id}.json`, root);
@@ -144,7 +212,7 @@ export async function renderEkidenCourse(root,{id,t,base='.',lang,leg}={}){
    <div class="ec-controls">${hasDays?`<div class="ec-days" role="group"><button type="button" data-day="1" aria-pressed="${st.day===1?'true':'false'}">${E(tr('ecDay1'))}<small>${E(tr('ecDay1Date'))}</small></button><button type="button" data-day="2" aria-pressed="${st.day===2?'true':'false'}">${E(tr('ecDay2'))}<small>${E(tr('ecDay2Date'))}</small></button></div>`:''}
    <div class="ec-chips" role="group"></div></div>
    <div class="ec-grid"><section class="ec-mapbox"><div class="ec-map" role="application" aria-label="${E(tx(data.name))}"></div><div class="ec-msg" hidden></div></section><aside class="ec-panel" aria-live="polite"></aside></div>
-   <section class="ec-profile"><div class="ec-profile-head"><div class="ec-profile-titles"><h2 class="ec-prof-title"></h2><p class="ec-prof-sub"></p></div><div class="ec-prof-right"><div class="ec-prof-stats" hidden></div><button type="button" class="ec-prof-full" aria-pressed="true">${E(tr('ecFull'))}</button></div></div><div class="ec-svgwrap"><svg class="ec-svg" role="img" preserveAspectRatio="none"></svg><div class="ec-tip" hidden></div></div></section>
+   <section class="ec-profile"><div class="ec-profile-head"><div class="ec-profile-titles"><h2 class="ec-prof-title"></h2><p class="ec-prof-sub"></p></div><div class="ec-prof-right"><div class="ec-prof-stats" hidden></div><button type="button" class="ec-prof-full" aria-pressed="true">${E(tr('ecFull'))}</button></div></div><div class="ec-svgwrap"><svg class="ec-svg" role="img" preserveAspectRatio="none"></svg><div class="ec-tip" hidden></div></div><div class="ec-grad" hidden></div></section>
    <section class="ec-sources"><h2>${E(tr('ecSources'))}</h2><ul>
     <li><a href="${E(data.official)}" target="_blank" rel="noopener">${E(tr('ecOfficial'))}</a>（${E(data.nameJa)}）</li>
     ${data.caveats.map(c=>`<li>${E(tx(c))}</li>`).join('')}
@@ -172,13 +240,14 @@ export async function renderEkidenCourse(root,{id,t,base='.',lang,leg}={}){
       p.innerHTML=`<h2>${E(hasDays?(st.day===1?tr('ecDay1'):tr('ecDay2')):tr('ecOverview'))}</h2>${routeLabel(ls[0].from,ls.at(-1).to)}
       <div class="ec-stats"><div><small>${E(tr('ecTotal'))}</small><strong>${tot.toFixed(1)} km</strong></div><div><small>${E(tr('ecLegs'))}</small><strong>${ls.length}</strong></div><div><small>${E(tr('ecMaxE'))}</small><strong>${Math.max(...ls.map(l=>l.maxE))} m</strong></div></div><p class="hint">${E(tr('ecHint'))}</p>`;return}
     const l=byLeg(st.sel),r=l.record;
+    const recPace=r?formatPace(r[3],l.km):'';
     p.innerHTML=`<div class="ec-panel-top"><span class="tag-leg" style="--c:${col(l.leg)}">${E(tr('ecLeg',{leg:l.leg}))}</span><button type="button" class="ec-close">${E(tr('ecClose'))}</button></div><h2>${E(tr('ecLeg',{leg:l.leg}))}</h2>
      ${routeLabel(l.from,l.to)}
      <div class="ec-stats"><div><small>${E(tr('ecDist'))}</small><strong>${l.km.toFixed(1)} km</strong></div><div><small>${E(tr('ecGain'))}</small><strong>${l.gain} m</strong></div><div><small>${E(tr('ecLoss'))}</small><strong>${l.loss} m</strong></div></div>
      ${l.approximate?`<p class="ec-approx">${E(tr('ecApprox'))}</p>`:''}
      <p class="ec-desc">${E(tx(l.desc))}</p>
      ${streetViewSection(l)}
-     ${r?`<div class="rec"><strong>${E(tr('ecRecord'))}</strong>　${E(r[3])}　${E(r[2])}（${E(r[1])}，${E(r[0])}）<br><small>${E(tr('ecRecordSince',{since:r[4]}))}</small></div>`:''}
+     ${r?`<div class="rec"><strong>${E(tr('ecRecord'))}</strong>　<span class="mono">${E(r[3])}</span>${recPace?` <span class="ec-pace">${E(recPace)}</span>`:''}　${E(r[2])}（${E(r[1])}，${E(r[0])}）<br><small>${E(tr('ecRecordSince',{since:r[4]}))}</small></div>`:''}
      ${teamHistory(l)}`;
     if(GMAPS_EMBED_KEY&&l.streetview?.length)showStreetView(0);
   }
@@ -196,23 +265,25 @@ export async function renderEkidenCourse(root,{id,t,base='.',lang,leg}={}){
     const ownYears=recent.filter(year=>history.has(year));
     const heading=tr(isChuo?'ecChuoHistory':'ecWaseda');
     const historyTable=ownYears.length?`<h3>${E(heading)}</h3><table class="ec-team-history">
-      <thead><tr>${['ecYear','ecRunner','ecTime','ecRank'].map(key=>`<th scope="col">${E(tr(key))}</th>`).join('')}</tr></thead>
+      <thead><tr>${['ecYear','ecRunner','ecTime','ecPace','ecRank'].map(key=>`<th scope="col">${E(tr(key))}</th>`).join('')}</tr></thead>
       <tbody>${ownYears.map(year=>{
         const mark=history.get(year);
+        const pace=formatPace(mark.time,leg.km)||'—';
         const rank=mark.rank==null?'—':tr('ecRankN',{n:mark.rank});
-        return `<tr><th scope="row">${year}</th><td>${runnerLink(mark)}</td><td class="mono">${E(mark.time)}</td><td>${E(rank)}</td></tr>`;
+        return `<tr><th scope="row">${year}</th><td>${runnerLink(mark)}</td><td class="mono">${E(mark.time)}</td><td class="mono ec-pace-cell">${E(pace)}</td><td>${E(rank)}</td></tr>`;
       }).join('')}</tbody></table>`:'';
     const comparison=waseda.size&&chuo.size?`<details class="ec-team-disclosure">
       <summary class="btn btn-sm">${E(tr('ecCompareTeams'))}</summary>
-      ${comparisonTable(waseda,chuo,recent)}</details>`:'';
+      ${comparisonTable(waseda,chuo,recent,leg.km)}</details>`:'';
     return historyTable+comparison;
   }
-  function comparisonTable(waseda,chuo,recent){
+  function comparisonTable(waseda,chuo,recent,km){
     const cell=(mark,missing,advantage)=>{
       if(!mark)return `<td>${E(missing)}</td>`;
+      const pace=formatPace(mark.time,km);
       const rank=mark.rank==null?'':` · ${E(tr('ecRankN',{n:mark.rank}))}`;
       const faster=advantage>0?`<small class="ec-team-gap">${E(tr('ecTeamFaster',{seconds:advantage}))}</small>`:'';
-      return `<td>${runnerLink(mark)}<br><strong class="mono">${E(mark.time)}</strong>${rank}${faster}</td>`;
+      return `<td>${runnerLink(mark)}<br><strong class="mono">${E(mark.time)}</strong>${pace?` <span class="ec-pace">${E(pace)}</span>`:''}${rank}${faster}</td>`;
     };
     return `<h3>${E(tr('ecTeamComparison'))}</h3><table class="ec-team-table">
       <thead><tr><th scope="col">${E(tr('ecYear'))}</th><th scope="col">${E(tr('ecTeamWaseda'))}</th><th scope="col">${E(tr('ecTeamChuo'))}</th></tr></thead>
@@ -399,6 +470,7 @@ export async function renderEkidenCourse(root,{id,t,base='.',lang,leg}={}){
     svg.innerHTML=h;svg.dataset.profile='full';delete svg.dataset.lo;delete svg.dataset.hi;
     $('.ec-profile').classList.remove('is-leg');
     const box=$('.ec-prof-stats');box.hidden=true;box.innerHTML='';
+    const gradBox=$('.ec-grad');if(gradBox){gradBox.hidden=true;gradBox.innerHTML='';}
     $('.ec-prof-title').textContent=tr('ecProfile')+(hasDays?`（${st.day===1?tr('ecDay1'):tr('ecDay2')}）`:'');
     $('.ec-prof-sub').textContent=`${ls[0].from}→${ls.at(-1).to} · ${total.toFixed(1)}km`;
     svg.setAttribute('aria-label',$('.ec-prof-title').textContent);
@@ -666,20 +738,79 @@ export async function renderEkidenCourse(root,{id,t,base='.',lang,leg}={}){
       <div class="ec-prof-card-mid">${E(upLabel)} ${Math.round(stats.gain)}m / ${E(downLabel)} ${Math.round(stats.loss)}m</div>
       <div class="ec-prof-card-bot"><span>${E(startWord)}: ${E(sampleLabel(stats.start))} m</span><span class="ec-prof-sep" aria-hidden="true">|</span><span>${E(endWord)}: ${E(sampleLabel(stats.end))} m</span></div>
     </div>`;
+    renderGradientStrip(l);
+  }
+  function gradeBand(g){
+    if(g>=4)return 'up-steep';
+    if(g>=1.5)return 'up';
+    if(g<=-4)return 'down-steep';
+    if(g<=-1.5)return 'down';
+    return 'flat';
+  }
+  function formatGrade(g){
+    if(g==null||!Number.isFinite(g))return '';
+    const v=Math.abs(g)<0.05?0:g;
+    return `${v>0?'+':''}${v.toFixed(1)}%`;
+  }
+  function renderGradientStrip(l){
+    const gradBox=$('.ec-grad');
+    if(!gradBox)return;
+    const {segments,steepestUp,steepestDown}=computeKmGradients(l.profile,l.km);
+    if(!segments.length){gradBox.hidden=true;gradBox.innerHTML='';return;}
+    const badges=[];
+    if(steepestUp&&steepestUp.grade>=0.5){
+      badges.push(`<span class="ec-grad-badge is-up">${E(tr('ecSteepestUp',{grade:formatGrade(steepestUp.grade),range:`${sampleLabel(steepestUp.from)}–${sampleLabel(steepestUp.to)}km`}))}</span>`);
+    }
+    if(steepestDown&&steepestDown.grade<=-0.5){
+      badges.push(`<span class="ec-grad-badge is-down">${E(tr('ecSteepestDown',{grade:formatGrade(steepestDown.grade),range:`${sampleLabel(steepestDown.from)}–${sampleLabel(steepestDown.to)}km`}))}</span>`);
+    }
+    const cells=segments.map(seg=>{
+      const band=gradeBand(seg.grade);
+      const kmLabel=`${sampleLabel(seg.from)}–${sampleLabel(seg.to)}`;
+      const gradeStr=formatGrade(seg.grade);
+      const aria=`${kmLabel}km ${gradeStr} (${seg.deltaM>0?'+':''}${seg.deltaM}m)`;
+      return `<button type="button" class="ec-grad-cell is-${band}" data-km-mid="${seg.mid}" aria-label="${E(aria)}" title="${E(aria)}"><span class="ec-grad-km">${E(sampleLabel(seg.to))}</span><span class="ec-grad-val">${E(gradeStr)}</span></button>`;
+    }).join('');
+    gradBox.hidden=false;
+    gradBox.innerHTML=`<div class="ec-grad-head"><span class="ec-grad-title">${E(tr('ecKmGradient'))}</span><div class="ec-grad-badges">${badges.join('')}</div></div><div class="ec-grad-strip" role="group" aria-label="${E(tr('ecKmGradient'))}">${cells}</div><p class="ec-grad-hint">${E(tr('ecGradientHint'))}</p>`;
   }
   function fitLegLabels(){
     // Leg profiles now use preserveAspectRatio="xMidYMid meet", so labels & illustrations never distort.
   }
-  function at(cx){const r=svg.getBoundingClientRect(),vx=(cx-r.left)/r.width*geo.W;const x=Math.min(geo.total,Math.max(0,(vx-geo.m.l)/(geo.W-geo.m.l-geo.m.r)*geo.total));
-    let lo=0,hi=geo.pts.length-1;while(hi-lo>1){const mid=(lo+hi)>>1;geo.pts[mid].x<x?lo=mid:hi=mid}const a=geo.pts[lo],b=geo.pts[hi],f=b.x>a.x?Math.min(1,Math.max(0,(x-a.x)/(b.x-a.x))):0;
-    return {x,e:a.e+(b.e-a.e)*f,lat:a.lat+(b.lat-a.lat)*f,lon:a.lon+(b.lon-a.lon)*f,leg:f>.5?b.leg:a.leg,r}}
-  function hover(cx){const p=at(cx),X=geo.sx(p.x),Y=geo.sy(p.e);const c=svg.querySelector('.ec-cur'),d=svg.querySelector('.ec-dot');c.setAttribute('x1',X);c.setAttribute('x2',X);c.setAttribute('visibility','visible');d.setAttribute('cx',X);d.setAttribute('cy',Y);d.setAttribute('visibility','visible');
-    const tip=$('.ec-tip'),scX=p.r.width/geo.W,scY=p.r.height/geo.H;tip.hidden=false;tip.style.left=X*scX+'px';tip.style.top=Y*scY+'px';tip.textContent=`${tr('ecLeg',{leg:p.leg})} · ${p.x.toFixed(1)}km · ${geo.leg?sampleLabel(p.e):Math.round(p.e)}m`;if(current===st&&st.pin){try{st.pin.setLatLng([p.lat,p.lon]);st.pin.setOpacity(1)}catch{}}}
+  function pointAtKm(x){
+    const clamped=Math.min(geo.total,Math.max(0,x));
+    let lo=0,hi=geo.pts.length-1;while(hi-lo>1){const mid=(lo+hi)>>1;geo.pts[mid].x<clamped?lo=mid:hi=mid}
+    const a=geo.pts[lo],b=geo.pts[hi],f=b.x>a.x?Math.min(1,Math.max(0,(clamped-a.x)/(b.x-a.x))):0;
+    return {x:clamped,e:a.e+(b.e-a.e)*f,lat:a.lat+(b.lat-a.lat)*f,lon:a.lon+(b.lon-a.lon)*f,leg:f>.5?b.leg:a.leg};
+  }
+  function at(cx){const r=svg.getBoundingClientRect(),vx=(cx-r.left)/r.width*geo.W;const x=(vx-geo.m.l)/(geo.W-geo.m.l-geo.m.r)*geo.total;return {...pointAtKm(x),r}}
+  function showPoint(p,r){
+    const X=geo.sx(p.x),Y=geo.sy(p.e);
+    const c=svg.querySelector('.ec-cur'),d=svg.querySelector('.ec-dot');
+    c.setAttribute('x1',X);c.setAttribute('x2',X);c.setAttribute('visibility','visible');
+    d.setAttribute('cx',X);d.setAttribute('cy',Y);d.setAttribute('visibility','visible');
+    const tip=$('.ec-tip'),scX=r.width/geo.W,scY=r.height/geo.H;
+    const g=localGradientAt(geo.pts,p.x);
+    const gStr=g!=null?` · ${formatGrade(g)}`:'';
+    tip.hidden=false;tip.style.left=X*scX+'px';tip.style.top=Y*scY+'px';
+    tip.textContent=`${tr('ecLeg',{leg:p.leg})} · ${p.x.toFixed(1)}km · ${geo.leg?sampleLabel(p.e):Math.round(p.e)}m${gStr}`;
+    if(current===st&&st.pin){try{st.pin.setLatLng([p.lat,p.lon]);st.pin.setOpacity(1)}catch{}}
+  }
+  function hover(cx){const p=at(cx);showPoint(p,p.r)}
+  function focusKm(km){if(!geo)return;const r=svg.getBoundingClientRect();showPoint(pointAtKm(km),r)}
   function leave(){svg.querySelector('.ec-cur')?.setAttribute('visibility','hidden');svg.querySelector('.ec-dot')?.setAttribute('visibility','hidden');$('.ec-tip').hidden=true;st.pin?.setOpacity(0)}
   svg.addEventListener('pointermove',e=>hover(e.clientX),sig);
   svg.addEventListener('pointerdown',e=>{hover(e.clientX)},sig);
   svg.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse')leave()},sig);
   svg.addEventListener('click',e=>{const p=at(e.clientX);select(st.sel===p.leg?null:p.leg)},sig);
+  const gradEl=$('.ec-grad');
+  if(gradEl){
+    const pickCell=e=>{const btn=e.target.closest('.ec-grad-cell');if(btn)focusKm(+btn.dataset.kmMid)};
+    gradEl.addEventListener('pointerover',pickCell,sig);
+    gradEl.addEventListener('focusin',pickCell,sig);
+    gradEl.addEventListener('click',pickCell,sig);
+    gradEl.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse')leave()},sig);
+  }
   $('.ec-panel').addEventListener('click',e=>{
     if(e.target.closest('.ec-close'))select(null);
     const chip=e.target.closest('.ec-sv-chip');
@@ -692,7 +823,7 @@ export async function renderEkidenCourse(root,{id,t,base='.',lang,leg}={}){
   st.api={select,setDay,hover,leave};return st.api;
 }
 const FALLBACK={
-zh:{ecCrumbIntro:'三大Ekiden赛事介绍',ecTitle:'{race}：全程路线与海拔',ecLead:'共{legs}个区间、全长{km}km。点击地图上的路线或区间按钮，查看距离和当前学校的区间成绩；在海拔图上滑动，地图上的圆点会同步移动。',ecDay1:'往路 第1—5区',ecDay2:'复路 第6—10区',ecDay1Date:'1月2日',ecDay2Date:'1月3日',ecLeg:'第{leg}区',ecTotal:'合计距离',ecLegs:'区间数',ecMaxE:'最高海拔(采样)',ecDist:'距离（官方）',ecGain:'采样累计上升',ecLoss:'采样累计下降',ecRecord:'区间纪录',ecRecordSince:'官方统计范围 {since}',ecWaseda:'早稻田近年成绩',ecYear:'年',ecRunner:'选手',ecTime:'时间',ecRank:'区间名次',ecRankN:'{n}位',ecProfile:'海拔剖面',ecHint:'点击地图上的线段或上方的区间按钮，查看该区间的详细信息。',ecSources:'数据来源与精度',ecMapFail:'地图库（Leaflet）未能加载。请检查网络后刷新；海拔图和区间资料仍可使用。',ecTileFail:'地图底图暂时无法加载。路线仍会显示在空白底图上，海拔图可正常使用。',ecTop:'国道1号最高点 约874m（采样 {e}m）',ecApprox:'路线为近似：线形按道路拟合，长度与官方距离相差超过3%',ecOverview:'全程概览',ecOfficial:'官方网站',ecBack:'返回首页',ecFull:'全程',ecStartE:'起点海拔',ecEndE:'终点海拔',ecClose:'关闭',ecStreetView:'街景',ecStreetViewOpen:'在 Google 地图中打开'},
-ja:{ecCrumbIntro:'三大駅伝ガイド',ecTitle:'{race}：コースと高低差',ecLead:'全{legs}区間・{km}km。地図のコースや区間ボタンを押すと距離と選択中の大学の区間成績を表示。高低差グラフをなぞると地図上の点が連動します。',ecDay1:'往路 1〜5区',ecDay2:'復路 6〜10区',ecDay1Date:'1月2日',ecDay2Date:'1月3日',ecLeg:'{leg}区',ecTotal:'合計距離',ecLegs:'区間数',ecMaxE:'最高標高(推定)',ecDist:'距離（公式）',ecGain:'累積上り(推定)',ecLoss:'累積下り(推定)',ecRecord:'区間記録',ecRecordSince:'公式集計 {since}',ecWaseda:'早稲田の近年の成績',ecYear:'年',ecRunner:'選手',ecTime:'記録',ecRank:'区間順位',ecRankN:'{n}位',ecProfile:'高低差',ecHint:'地図のコースか区間ボタンを押すと詳細を表示します。',ecSources:'データの出典と精度',ecMapFail:'地図ライブラリ（Leaflet）を読み込めませんでした。高低差と区間情報は引き続き利用できます。',ecTileFail:'地図タイルを読み込めません。コースは白地図上に表示され、高低差グラフは利用できます。',ecTop:'国道1号最高地点 約874m（推定 {e}m）',ecApprox:'ルートは近似：道路に沿った線形で、公式距離との差が3%を超えます',ecOverview:'全体',ecOfficial:'公式サイト',ecBack:'トップへ',ecFull:'全区間',ecStartE:'始点標高',ecEndE:'終点標高',ecClose:'閉じる',ecStreetView:'ストリートビュー',ecStreetViewOpen:'Google マップで開く'},
-'zh-Hant':{ecCrumbIntro:'三大Ekiden賽事介紹',ecTitle:'{race}：全程路線與海拔',ecLead:'共{legs}個區間、全長{km}km。點擊地圖上的路線或區間按鈕，查看距離和目前所選學校的區間成績；在海拔圖上滑動，地圖上的圓點會同步移動。',ecDay1:'往路 第1—5區',ecDay2:'復路 第6—10區',ecDay1Date:'1月2日',ecDay2Date:'1月3日',ecLeg:'第{leg}區',ecTotal:'合計距離',ecLegs:'區間數',ecMaxE:'最高海拔(採樣)',ecDist:'距離（官方）',ecGain:'採樣累計上升',ecLoss:'採樣累計下降',ecRecord:'區間紀錄',ecRecordSince:'官方統計範圍 {since}',ecWaseda:'早稻田近年成績',ecYear:'年',ecRunner:'選手',ecTime:'時間',ecRank:'區間名次',ecRankN:'{n}位',ecProfile:'海拔剖面',ecHint:'點擊地圖上的線段或上方的區間按鈕，查看該區間的詳細資訊。',ecSources:'資料來源與精度',ecMapFail:'地圖庫（Leaflet）未能載入。請檢查網路後重新整理；海拔圖和區間資料仍可使用。',ecTileFail:'地圖底圖暫時無法載入。路線仍會顯示在空白底圖上，海拔圖可正常使用。',ecTop:'國道1號最高點 約874m（採樣 {e}m）',ecApprox:'路線為近似：線形按道路擬合，長度與官方距離相差超過3%',ecOverview:'全程概覽',ecOfficial:'官方網站',ecBack:'返回首頁',ecFull:'全程',ecStartE:'起點海拔',ecEndE:'終點海拔',ecClose:'關閉',ecStreetView:'街景',ecStreetViewOpen:'在 Google 地圖中開啟'}
+zh:{ecCrumbIntro:'三大Ekiden赛事介绍',ecTitle:'{race}：全程路线与海拔',ecLead:'共{legs}个区间、全长{km}km。点击地图上的路线或区间按钮，查看距离和当前学校的区间成绩；在海拔图上滑动，地图上的圆点会同步移动。',ecDay1:'往路 第1—5区',ecDay2:'复路 第6—10区',ecDay1Date:'1月2日',ecDay2Date:'1月3日',ecLeg:'第{leg}区',ecTotal:'合计距离',ecLegs:'区间数',ecMaxE:'最高海拔(采样)',ecDist:'距离（官方）',ecGain:'采样累计上升',ecLoss:'采样累计下降',ecRecord:'区间纪录',ecRecordSince:'官方统计范围 {since}',ecWaseda:'早稻田近年成绩',ecYear:'年',ecRunner:'选手',ecTime:'时间',ecPace:'配速',ecRank:'区间名次',ecRankN:'{n}位',ecProfile:'海拔剖面',ecKmGradient:'逐公里坡度',ecSteepestUp:'最陡上坡 {grade}（{range}）',ecSteepestDown:'最陡下坡 {grade}（{range}）',ecGradientHint:'点击或悬停任一公里块，可在上方海拔图与地图同步定位。',ecHint:'点击地图上的线段或上方的区间按钮，查看该区间的详细信息。',ecSources:'数据来源与精度',ecMapFail:'地图库（Leaflet）未能加载。请检查网络后刷新；海拔图和区间资料仍可使用。',ecTileFail:'地图底图暂时无法加载。路线仍会显示在空白底图上，海拔图可正常使用。',ecTop:'国道1号最高点 约874m（采样 {e}m）',ecApprox:'路线为近似：线形按道路拟合，长度与官方距离相差超过3%',ecOverview:'全程概览',ecOfficial:'官方网站',ecBack:'返回首页',ecFull:'全程',ecStartE:'起点海拔',ecEndE:'终点海拔',ecClose:'关闭',ecStreetView:'街景',ecStreetViewOpen:'在 Google 地图中打开'},
+ja:{ecCrumbIntro:'三大駅伝ガイド',ecTitle:'{race}：コースと高低差',ecLead:'全{legs}区間・{km}km。地図のコースや区間ボタンを押すと距離と選択中の大学の区間成績を表示。高低差グラフをなぞると地図上の点が連動します。',ecDay1:'往路 1〜5区',ecDay2:'復路 6〜10区',ecDay1Date:'1月2日',ecDay2Date:'1月3日',ecLeg:'{leg}区',ecTotal:'合計距離',ecLegs:'区間数',ecMaxE:'最高標高(推定)',ecDist:'距離（公式）',ecGain:'累積上り(推定)',ecLoss:'累積下り(推定)',ecRecord:'区間記録',ecRecordSince:'公式集計 {since}',ecWaseda:'早稲田の近年の成績',ecYear:'年',ecRunner:'選手',ecTime:'記録',ecPace:'ペース',ecRank:'区間順位',ecRankN:'{n}位',ecProfile:'高低差',ecKmGradient:'1kmごとの勾配',ecSteepestUp:'最急上り {grade}（{range}）',ecSteepestDown:'最急下り {grade}（{range}）',ecGradientHint:'各キロ区間をタップ・ホバーすると高低差グラフと地図に連動します。',ecHint:'地図のコースか区間ボタンを押すと詳細を表示します。',ecSources:'データの出典と精度',ecMapFail:'地図ライブラリ（Leaflet）を読み込めませんでした。高低差と区間情報は引き続き利用できます。',ecTileFail:'地図タイルを読み込めません。コースは白地図上に表示され、高低差グラフは利用できます。',ecTop:'国道1号最高地点 約874m（推定 {e}m）',ecApprox:'ルートは近似：道路に沿った線形で、公式距離との差が3%を超えます',ecOverview:'全体',ecOfficial:'公式サイト',ecBack:'トップへ',ecFull:'全区間',ecStartE:'始点標高',ecEndE:'終点標高',ecClose:'閉じる',ecStreetView:'ストリートビュー',ecStreetViewOpen:'Google マップで開く'},
+'zh-Hant':{ecCrumbIntro:'三大Ekiden賽事介紹',ecTitle:'{race}：全程路線與海拔',ecLead:'共{legs}個區間、全長{km}km。點擊地圖上的路線或區間按鈕，查看距離和目前所選學校的區間成績；在海拔圖上滑動，地圖上的圓點會同步移動。',ecDay1:'往路 第1—5區',ecDay2:'復路 第6—10區',ecDay1Date:'1月2日',ecDay2Date:'1月3日',ecLeg:'第{leg}區',ecTotal:'合計距離',ecLegs:'區間數',ecMaxE:'最高海拔(採樣)',ecDist:'距離（官方）',ecGain:'採樣累計上升',ecLoss:'採樣累計下降',ecRecord:'區間紀錄',ecRecordSince:'官方統計範圍 {since}',ecWaseda:'早稻田近年成績',ecYear:'年',ecRunner:'選手',ecTime:'時間',ecPace:'配速',ecRank:'區間名次',ecRankN:'{n}位',ecProfile:'海拔剖面',ecKmGradient:'逐公里坡度',ecSteepestUp:'最陡上坡 {grade}（{range}）',ecSteepestDown:'最陡下坡 {grade}（{range}）',ecGradientHint:'點擊或懸停任一公里區塊，可在上方海拔圖與地圖同步定位。',ecHint:'點擊地圖上的線段或上方的區間按鈕，查看該區間的詳細資訊。',ecSources:'資料來源與精度',ecMapFail:'地圖庫（Leaflet）未能載入。請檢查網路後重新整理；海拔圖和區間資料仍可使用。',ecTileFail:'地圖底圖暫時無法載入。路線仍會顯示在空白底圖上，海拔圖可正常使用。',ecTop:'國道1號最高點 約874m（採樣 {e}m）',ecApprox:'路線為近似：線形按道路擬合，長度與官方距離相差超過3%',ecOverview:'全程概覽',ecOfficial:'官方網站',ecBack:'返回首頁',ecFull:'全程',ecStartE:'起點海拔',ecEndE:'終點海拔',ecClose:'關閉',ecStreetView:'街景',ecStreetViewOpen:'在 Google 地圖中開啟'}
 };
