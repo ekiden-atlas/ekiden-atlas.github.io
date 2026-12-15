@@ -15,7 +15,18 @@ assert.equal(language(),'ja');
 await loadLanguage('zh-Hant');
 const {footerMailAddresses}=await import('../js/footer-contact.js');
 assert.deepEqual(footerMailAddresses(),['yileshi25@gmail.com','Eileen00705@163.com']);
-const {courseText,streetViewPanoUrl,streetViewEmbedUrl}=await import('../js/ekiden-course.js');
+const {courseText,streetViewPanoUrl,streetViewEmbedUrl,formatPace:formatCoursePace,computeKmGradients,localGradientAt}=await import('../js/ekiden-course.js');
+assert.equal(formatCoursePace('1:00:28',21.3),'2:50/km');
+assert.equal(formatCoursePace('',21.3),'');
+{
+ const grad=computeKmGradients([[0,10],[1,60],[2,30],[2.5,35]],2.5);
+ assert.equal(grad.segments.length,3);
+ assert.equal(grad.segments[0].grade,5);
+ assert.equal(grad.segments[1].grade,-3);
+ assert.equal(grad.steepestUp.grade,5);
+ assert.equal(grad.steepestDown.grade,-3);
+ assert.equal(localGradientAt([{x:0,e:10},{x:1,e:60}],0.5),5);
+}
 const {GMAPS_EMBED_KEY}=await import('../js/config.js');
 assert.equal(language(),'ja');
 const {parseTime,formatPace}=await import('../js/data.js');
