@@ -38,6 +38,16 @@ function lerpAngle(a,b,t){
   return (a+diff*t+360)%360;
 }
 
+// Limit yaw in real seconds even when playback is accelerated.
+export function followBearing(from,target,dt){
+  const delta=Math.abs((target-from+540)%360-180);
+  return lerpAngle(from,target,Math.min(1-Math.exp(-dt/0.48),48*dt/Math.max(delta,0.001)));
+}
+
+export function advanceTime(elapsed,dt,speed,total){
+  return Math.min(total,elapsed+Math.max(0,dt)*speed);
+}
+
 export function formatClock(sec){
   const s=Math.max(0,Math.round(sec||0));
   const h=Math.floor(s/3600),m=Math.floor((s%3600)/60),r=s%60;
@@ -221,7 +231,7 @@ export async function mountEkiden3D(host,{raceId,raceName,leg,color='#c95b68',tr
   const st={
     host,abort,map:null,raf:0,
     playing:true,speed:40,camera:'chase',basemap:'photo',
-    elapsed:0,lastTs:0,smoothBearing:overallBearing,
+    elapsed:0,lastTs:0,smoothBearing:timeline.nodes[0].bearing,
     freeCam:false,marker:null,pins:[]
   };
   active=st;
@@ -415,7 +425,7 @@ export async function mountEkiden3D(host,{raceId,raceName,leg,color='#c95b68',tr
     return coords.length>=2?coords:[coords[0],coords[0]];
   }
 
-  function applySample(sample,moveCamera=true){
+  function applySample(sample,moveCamera=true,dt=0){
     updateHud(sample);
     if(st.marker)st.marker.setLngLat([sample.lon,sample.lat]);
     const progSrc=map.getSource('ec-progress');
@@ -423,8 +433,7 @@ export async function mountEkiden3D(host,{raceId,raceName,leg,color='#c95b68',tr
       progSrc.setData({type:'Feature',geometry:{type:'LineString',coordinates:buildProgressCoords(sample)}});
     }
     if(moveCamera&&!st.freeCam&&st.camera!=='overview'){
-      // Keep chase camera steady along overall leg heading so switchbacks never spin dizzily.
-      st.smoothBearing=lerpAngle(st.smoothBearing,overallBearing,0.02);
+      if(dt>0)st.smoothBearing=followBearing(st.smoothBearing,sample.bearing,dt);
       map.jumpTo({
         center:[sample.lon,sample.lat],
         bearing:st.smoothBearing,
@@ -442,7 +451,7 @@ export async function mountEkiden3D(host,{raceId,raceName,leg,color='#c95b68',tr
     if(mode==='overview'){
       map.fitBounds(bounds,{padding:{top:95,bottom:48,left:40,right:40},pitch:46,bearing:(overallBearing-24+360)%360,duration:700});
     }else{
-      st.smoothBearing=overallBearing;
+      st.smoothBearing=sample.bearing;
       map.easeTo({
         center:[sample.lon,sample.lat],
         bearing:st.smoothBearing,
@@ -453,12 +462,14 @@ export async function mountEkiden3D(host,{raceId,raceName,leg,color='#c95b68',tr
     }
   }
 
+  document.addEventListener('visibilitychange',()=>{st.lastTs=0;},sig);
+
   function tick(ts){
     if(active!==st)return;
-    if(st.playing){
-      if(st.lastTs){
-        const dt=(ts-st.lastTs)/1000;
-        st.elapsed+=Math.min(dt,0.1)*st.speed;
+    if(st.playing&&!document.hidden){
+      const dt=st.lastTs?(ts-st.lastTs)/1000:0;
+      if(dt>0){
+        st.elapsed=advanceTime(st.elapsed,dt,st.speed,timeline.totalSec);
         if(st.elapsed>=timeline.totalSec){
           st.elapsed=timeline.totalSec;
           st.playing=false;
@@ -467,7 +478,7 @@ export async function mountEkiden3D(host,{raceId,raceName,leg,color='#c95b68',tr
         }
       }
       st.lastTs=ts;
-      applySample(sampleTimeline(timeline,st.elapsed),true);
+      applySample(sampleTimeline(timeline,st.elapsed),true,dt);
     }else{
       st.lastTs=0;
     }
@@ -510,7 +521,9 @@ export async function mountEkiden3D(host,{raceId,raceName,leg,color='#c95b68',tr
   scrub.addEventListener('input',()=>{
     st.elapsed=(Number(scrub.value)/1000)*timeline.totalSec;
     st.lastTs=0;
-    applySample(sampleTimeline(timeline,st.elapsed),true);
+    const sample=sampleTimeline(timeline,st.elapsed);
+    st.smoothBearing=sample.bearing;
+    applySample(sample,true);
   },sig);
 
   host.querySelectorAll('[data-speed]').forEach(btn=>btn.addEventListener('click',()=>{

@@ -28,6 +28,19 @@ assert.equal(formatCoursePace('',21.3),'');
  assert.equal(localGradientAt([{x:0,e:10},{x:1,e:60}],0.5),5);
 }
 const {gradePaceFactor,buildGapTimeline,sampleTimeline,formatClock,formatPaceSec}=await import('../js/ekiden-3d.js');
+const {followBearing,advanceTime}=await import("../js/ekiden-3d.js");
+assert.equal(advanceTime(0,0.5,40,100),20);
+assert.equal(advanceTime(99,1,40,100),100);
+assert.ok(followBearing(359,1,0.1)>359);
+assert.ok(followBearing(0,120,0.1)<=4.801);
+{
+ const {EKIDEN_LANDMARKS}=await import("../data/ekiden-landmarks.js");
+ const course=JSON.parse(readFileSync(new URL("../data/ekiden-course-hak.json",import.meta.url)));
+ for(const leg of [5,6]){
+  const peak=course.legs[leg-1].profile.reduce((a,b)=>a[1]>b[1]?a:b);
+  assert.ok(Math.abs(EKIDEN_LANDMARKS.hak[leg].find(l=>l.art==="hakone_peak_torii.webp").km-peak[0])<0.05);
+ }
+}
 assert.ok(gradePaceFactor(8)>gradePaceFactor(0)&&gradePaceFactor(0)>gradePaceFactor(-5));
 {
  const tl=buildGapTimeline([[0,35,35.24,139.12],[1,115,35.23,139.10],[2,85,35.22,139.08]],2,360);
