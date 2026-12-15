@@ -1606,3 +1606,31 @@ body {
   .ec3d-spark{height:21px}
   .ec3d button[data-cam]{white-space:nowrap;font-size:clamp(10px,3vw,12px)}
 }
+
+/* Chuo's 3D controls use the team reds. Course and gradient colors stay shared. */
+[data-team="chuo"] .ec-3d-btn{box-shadow:0 4px 12px rgba(161,27,38,.18)}
+[data-team="chuo"] .ec-3d-btn[aria-pressed=true]{background:var(--wine2);border-color:var(--wine2)}
+[data-team="chuo"] .ec-3d-btn:focus-visible{outline-color:var(--wine)}
+[data-team="chuo"] .ec-3d-dot{background:#fff;color:var(--wine)}
+[data-team="chuo"] .ec3d :is(.ec3d-top,.ec3d-tools,.ec3d-controls,.ec3d-stops){background:#1e1e21}
+[data-team="chuo"] .ec3d :is(.ec3d-layer,.ec3d-close,.ec3d-speeds button,.ec3d-stops button,.ec3d-tools button){
+  background:#2b2b2f;border-color:#67676d;color:#fff;
+}
+[data-team="chuo"] .ec3d :is(.ec3d-badge,.ec3d-play,.ec3d-seg button[aria-pressed=true],.ec3d-speeds button[aria-pressed=true],.ec3d-stops button[aria-current]){
+  background:var(--wine2);border-color:#f78289;color:#fff;
+}
+[data-team="chuo"] .ec3d-play{box-shadow:inset 0 0 0 1px #f78289}
+[data-team="chuo"] .ec3d-scrub{accent-color:#ef555d}
+[data-team="chuo"] .ec3d-stops b{color:#ffa8ac}
+[data-team="chuo"] .ec3d-stops button[aria-current] b{color:inherit}
+[data-team="chuo"] .ec3d-tools button::before{background-color:#73737a}
+[data-team="chuo"] .ec3d-tools button[aria-pressed=true]::before{
+  background:radial-gradient(circle at 16px center,#fff 4px,transparent 5px) var(--wine2);
+  box-shadow:inset 0 0 0 1px #f78289;
+}
+[data-team="chuo"] .ec3d :is(button,input):focus-visible{outline-color:#fff}
+@media(hover:hover){
+  [data-team="chuo"] .ec3d :is(.ec3d-top-actions,.ec3d-tools,.ec3d-controls,.ec3d-stops) button:hover{
+    border-color:#ffa8ac;box-shadow:inset 0 0 0 1px #ffa8ac;
+  }
+}
