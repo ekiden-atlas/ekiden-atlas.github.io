@@ -114,7 +114,7 @@ const basicProfiles={
   '26_Tzu_Chieh_Chien':['文学部・人文社会学科-英語文学文化専攻','2007-04-05','かん しけつ'],
 };
 
-export const CHUO_ATHLETES = profiles.map(([id,name,grade,high_school,...marks])=>{
+const students = profiles.map(([id,name,grade,high_school,...marks])=>{
   const source=CHUO_SOURCE+'player/?p_name='+id;
   const profile={id:'chuo:'+id,name,grade,high_school,gender:'男',block:'長距離',
     clubSource:source,source_url:source,_profileSources:{high_school:CHUO_ROSTER_SOURCE},_pbSources:{}};
@@ -148,7 +148,14 @@ export const CHUO_ATHLETES = profiles.map(([id,name,grade,high_school,...marks])
   return profile;
 });
 
-const athleteById=new Map(CHUO_ATHLETES.map(athlete=>[athlete.id.slice(5),athlete]));
+// Active graduates verified against the Hakone archive and the 2026 JAAF results.
+export const CHUO_ATHLETES = [...students,
+  {"id":"chuo:ob:Yui_Yamato","name":"吉居 大和","gender":"男","block":"長距離","graduation_year":2024,"graduation_source":"https://www.hakone-ekiden.jp/record/tournament-university.php?university_id=28&tn=103","affiliation":"トヨタ自動車","clubSource":"https://www.hakone-ekiden.jp/record/person.php?rid=7282","source_url":"https://www.hakone-ekiden.jp/record/person.php?rid=7282","_profileSources":{"affiliation":"https://www.jaaf.or.jp/files/competition/document/2031-7.pdf"},"specialtyPbs":[]},
+  {"id":"chuo:ob:Yuasa_Jin","name":"湯浅 仁","gender":"男","block":"長距離","graduation_year":2024,"graduation_source":"https://www.hakone-ekiden.jp/record/tournament-university.php?university_id=28&tn=103","affiliation":"トヨタ自動車","clubSource":"https://www.hakone-ekiden.jp/record/person.php?rid=7404","source_url":"https://www.hakone-ekiden.jp/record/person.php?rid=7404","_profileSources":{"affiliation":"https://www.jaaf.or.jp/files/competition/document/2031-7.pdf"},"specialtyPbs":[]},
+  {"id":"chuo:ob:Tameike_Itta","name":"溜池 一太","gender":"男","block":"長距離","graduation_year":2026,"graduation_source":"https://www.hakone-ekiden.jp/record/tournament-university.php?university_id=28&tn=106","affiliation":"SGH","clubSource":"https://www.hakone-ekiden.jp/record/person.php?rid=7490","source_url":"https://www.hakone-ekiden.jp/record/person.php?rid=7490","_profileSources":{"affiliation":"https://www.jaaf.or.jp/files/competition/document/2031-7.pdf"},"specialtyPbs":[]},
+];
+
+const athleteById=new Map(students.map(athlete=>[athlete.id.slice(5),athlete]));
 
 export const CHUO_LEADERSHIP_SOURCE = 'https://chuo-tf.com/member-long/4th-grade/';
 export const CHUO_LEADERSHIP = [
