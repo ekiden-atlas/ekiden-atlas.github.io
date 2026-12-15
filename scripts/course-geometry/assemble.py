@@ -142,9 +142,10 @@ def make_sv(l,path,cd,sts,sname,ename):
         a=point_at(path,cd,min(L,al+30));b=point_at(path,cd,max(0,al-30)) if al+30>L else pt
         hd=bearing(pt,a) if al+30<=L else bearing(point_at(path,cd,max(0,al-30)),pt)
         mark={'lat':round(pt[0],6),'lng':round(pt[1],6),'heading':int(round(hd))%360,'label':p['label']}
-        # Keep a verified panorama viewpoint separate from the point snapped to the course.
+        # Keep the verified viewpoint and camera heading when snapping the marker to the course.
         if 'viewpoint' in p:
             mark['viewpoint']=p['viewpoint']
+            mark['heading']=p['heading']
         res.append(mark)
     return res,notes
 def build(cid):
