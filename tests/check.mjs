@@ -27,6 +27,16 @@ assert.equal(formatCoursePace('',21.3),'');
  assert.equal(grad.steepestDown.grade,-3);
  assert.equal(localGradientAt([{x:0,e:10},{x:1,e:60}],0.5),5);
 }
+const {gradePaceFactor,buildGapTimeline,sampleTimeline,formatClock,formatPaceSec}=await import('../js/ekiden-3d.js');
+assert.ok(gradePaceFactor(8)>gradePaceFactor(0)&&gradePaceFactor(0)>gradePaceFactor(-5));
+{
+ const tl=buildGapTimeline([[0,35,35.24,139.12],[1,115,35.23,139.10],[2,85,35.22,139.08]],2,360);
+ assert.equal(Math.round(tl.nodes.at(-1).t),360);
+ const mid=sampleTimeline(tl,180);
+ assert.ok(mid.d>0&&mid.d<2&&mid.pace>0);
+ assert.equal(formatClock(3628),'1:00:28');
+ assert.equal(formatPaceSec(170),'2:50/km');
+}
 assert.equal(language(),'ja');
 const {parseTime,formatPace}=await import('../js/data.js');
 assert.equal(ROSTER.length,51);

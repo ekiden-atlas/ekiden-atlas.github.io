@@ -170,6 +170,7 @@ export function destroyEkidenCourse(){
   current=null;
   st.abort.abort();
   clearTimeout(st.timer);
+  st.close3d?.();
   st.mapResize?.disconnect();
   const map=st.map;
   st.map=null;
@@ -190,7 +191,7 @@ export async function renderEkidenCourse(root,{id,t,base='.',lang,leg}={}){
   const textLang=lang||language();
   const tx=value=>courseText(value,textLang);
   const abort=new AbortController();const sig={signal:abort.signal};
-  const st={root,abort,map:null,timer:0,day:1,sel:null,layers:{},pin:null,stations:null,sv:null};current=st;
+  const st={root,abort,map:null,timer:0,day:1,sel:null,layers:{},pin:null,stations:null,sv:null,open3d:false,close3d:null};current=st;
   const tr=(k,v={})=>{let s=(t&&t(k,v))||k;if(s===k){const pack=FALLBACK[textLang]||FALLBACK.zh;s=pack[k]||FALLBACK.zh[k]||k}return s.replace(/\{(\w+)\}/g,(_,x)=>v[x]??'')};
   const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
   let data;
@@ -211,7 +212,9 @@ export async function renderEkidenCourse(root,{id,t,base='.',lang,leg}={}){
    <h1 tabindex="-1">${E(tr('ecTitle',{race:tx(data.name)}))}</h1>
    <p>${E(tr('ecLead',{legs:LEGS.length,km:data.totalKm.toFixed(1)}))}</p></header>
    <div class="ec-controls">${hasDays?`<div class="ec-days" role="group"><button type="button" data-day="1" aria-pressed="${st.day===1?'true':'false'}">${E(tr('ecDay1'))}<small>${E(tr('ecDay1Date'))}</small></button><button type="button" data-day="2" aria-pressed="${st.day===2?'true':'false'}">${E(tr('ecDay2'))}<small>${E(tr('ecDay2Date'))}</small></button></div>`:''}
-   <div class="ec-chips" role="group"></div></div>
+   <div class="ec-chips" role="group"></div>
+   <button type="button" class="ec-3d-btn" aria-pressed="false"><span class="ec-3d-dot" aria-hidden="true">3D</span>${E(tr('ec3dOpen'))}</button></div>
+   <section class="ec-3d-host" hidden aria-label="${E(tr('ec3dOpen'))}"></section>
    <div class="ec-grid">
     <section class="ec-mapbox"><div class="ec-map" role="application" aria-label="${E(tx(data.name))}"></div><div class="ec-msg" hidden></div></section>
     <section class="ec-profile"><div class="ec-profile-head"><div class="ec-profile-titles"><h2 class="ec-prof-title"></h2><p class="ec-prof-sub"></p></div><div class="ec-prof-right"><div class="ec-prof-stats" hidden></div><button type="button" class="ec-prof-full" aria-pressed="true">${E(tr('ecFull'))}</button></div></div><div class="ec-svgwrap"><svg class="ec-svg" role="img" preserveAspectRatio="none"></svg><div class="ec-tip" hidden></div></div><div class="ec-grad" hidden></div></section>
@@ -224,12 +227,52 @@ export async function renderEkidenCourse(root,{id,t,base='.',lang,leg}={}){
    ${data.id==='hak'?'':`<p class="ec-credit">${E(tr('ecCredit'))}</p>`}</div>`;
   const $=s=>root.querySelector(s);
   const svg=$('.ec-svg');
+  const host3d=$('.ec-3d-host'),btn3d=$('.ec-3d-btn');
+  function default3dLeg(){
+    if(st.sel)return st.sel;
+    if(data.id==='hak')return st.day===2?6:5;
+    if(data.id==='zen')return 8;
+    return 1;
+  }
+  async function sync3d(){
+    if(!st.open3d||!st.sel){
+      st.close3d?.();
+      btn3d?.setAttribute('aria-pressed','false');
+      return;
+    }
+    const targetLeg=byLeg(st.sel);
+    if(!targetLeg)return;
+    btn3d?.setAttribute('aria-pressed','true');
+    const mod=await import('./ekiden-3d.js');
+    if(current!==st||!st.open3d||st.sel!==targetLeg.leg)return;
+    st.close3d=()=>mod.destroyEkiden3D();
+    await mod.mountEkiden3D(host3d,{
+      raceId:data.id,
+      raceName:tx(data.name),
+      leg:targetLeg,
+      color:col(targetLeg.leg),
+      tr,
+      lang:textLang,
+      onClose:()=>{st.open3d=false;btn3d?.setAttribute('aria-pressed','false');}
+    });
+  }
   function msg(s){const m=$('.ec-msg');m.textContent=s;m.hidden=!s}
   function chips(){$('.ec-chips').innerHTML=dayLegs().map(l=>`<button type="button" data-leg="${l.leg}" style="--c:${col(l.leg)}" aria-pressed="${st.sel===l.leg}"><span class="dot"></span>${E(tr('ecLeg',{leg:l.leg}))}</button>`).join('')}
   function setDay(d){st.day=d;if(st.sel&&byLeg(st.sel).day!==d)st.sel=null;root.querySelectorAll('[data-day]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.day===d)));refresh()}
   function select(n){st.sel=n;if(n&&hasDays&&byLeg(n).day!==st.day){st.day=byLeg(n).day;root.querySelectorAll('[data-day]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.day===st.day)))}refresh()}
-  function refresh(){chips();drawMap();drawProfile();panel();fit()}
+  function refresh(){chips();drawMap();drawProfile();panel();fit();if(st.open3d)sync3d();}
   $('.ec-chips').addEventListener('click',e=>{const b=e.target.closest('button');if(b)select(+b.dataset.leg===st.sel?null:+b.dataset.leg)},sig);
+  btn3d.addEventListener('click',()=>{
+    if(st.open3d){
+      st.open3d=false;
+      st.close3d?.();
+      btn3d.setAttribute('aria-pressed','false');
+      return;
+    }
+    st.open3d=true;
+    if(!st.sel)select(default3dLeg());
+    else sync3d();
+  },sig);
   root.querySelectorAll('[data-day]').forEach(b=>b.addEventListener('click',()=>setDay(+b.dataset.day),sig));
   function routeLabel(from,to){
     const original=`<div class="route"><strong>${E(from)}</strong><span class="arr">→</span><strong>${E(to)}</strong></div>`;
@@ -831,7 +874,7 @@ export async function renderEkidenCourse(root,{id,t,base='.',lang,leg}={}){
   st.api={select,setDay,hover,leave};return st.api;
 }
 const FALLBACK={
-zh:{ecCrumbIntro:'三大Ekiden赛事介绍',ecTitle:'{race}：全程路线与海拔',ecLead:'共{legs}个区间、全长{km}km。点击地图上的路线或区间按钮，查看距离和当前学校的区间成绩；在海拔图上滑动，地图上的圆点会同步移动。',ecDay1:'往路 第1—5区',ecDay2:'复路 第6—10区',ecDay1Date:'1月2日',ecDay2Date:'1月3日',ecLeg:'第{leg}区',ecTotal:'合计距离',ecLegs:'区间数',ecMaxE:'最高海拔(采样)',ecDist:'距离（官方）',ecGain:'采样累计上升',ecLoss:'采样累计下降',ecRecord:'区间纪录',ecRecordSince:'官方统计范围 {since}',ecWaseda:'早稻田近年成绩',ecYear:'年',ecRunner:'选手',ecTime:'时间',ecPace:'配速',ecRank:'区间名次',ecRankN:'{n}位',ecProfile:'海拔剖面',ecKmGradient:'逐公里坡度',ecSteepestUp:'最陡上坡 {grade}（{range}）',ecSteepestDown:'最陡下坡 {grade}（{range}）',ecGradientHint:'点击或悬停任一公里块，可在上方海拔图与地图同步定位。',ecHint:'点击地图上的线段或上方的区间按钮，查看该区间的详细信息。',ecSources:'数据来源与精度',ecMapFail:'地图库（Leaflet）未能加载。请检查网络后刷新；海拔图和区间资料仍可使用。',ecTileFail:'地图底图暂时无法加载。路线仍会显示在空白底图上，海拔图可正常使用。',ecTop:'国道1号最高点 约874m（采样 {e}m）',ecApprox:'路线为近似：线形按道路拟合，长度与官方距离相差超过3%',ecOverview:'全程概览',ecOfficial:'官方网站',ecBack:'返回首页',ecFull:'全程',ecStartE:'起点海拔',ecEndE:'终点海拔',ecClose:'关闭',ecStreetView:'街景',ecStreetViewOpen:'在 Google 地图中打开'},
-ja:{ecCrumbIntro:'三大駅伝ガイド',ecTitle:'{race}：コースと高低差',ecLead:'全{legs}区間・{km}km。地図のコースや区間ボタンを押すと距離と選択中の大学の区間成績を表示。高低差グラフをなぞると地図上の点が連動します。',ecDay1:'往路 1〜5区',ecDay2:'復路 6〜10区',ecDay1Date:'1月2日',ecDay2Date:'1月3日',ecLeg:'{leg}区',ecTotal:'合計距離',ecLegs:'区間数',ecMaxE:'最高標高(推定)',ecDist:'距離（公式）',ecGain:'累積上り(推定)',ecLoss:'累積下り(推定)',ecRecord:'区間記録',ecRecordSince:'公式集計 {since}',ecWaseda:'早稲田の近年の成績',ecYear:'年',ecRunner:'選手',ecTime:'記録',ecPace:'ペース',ecRank:'区間順位',ecRankN:'{n}位',ecProfile:'高低差',ecKmGradient:'1kmごとの勾配',ecSteepestUp:'最急上り {grade}（{range}）',ecSteepestDown:'最急下り {grade}（{range}）',ecGradientHint:'各キロ区間をタップ・ホバーすると高低差グラフと地図に連動します。',ecHint:'地図のコースか区間ボタンを押すと詳細を表示します。',ecSources:'データの出典と精度',ecMapFail:'地図ライブラリ（Leaflet）を読み込めませんでした。高低差と区間情報は引き続き利用できます。',ecTileFail:'地図タイルを読み込めません。コースは白地図上に表示され、高低差グラフは利用できます。',ecTop:'国道1号最高地点 約874m（推定 {e}m）',ecApprox:'ルートは近似：道路に沿った線形で、公式距離との差が3%を超えます',ecOverview:'全体',ecOfficial:'公式サイト',ecBack:'トップへ',ecFull:'全区間',ecStartE:'始点標高',ecEndE:'終点標高',ecClose:'閉じる',ecStreetView:'ストリートビュー',ecStreetViewOpen:'Google マップで開く'},
-'zh-Hant':{ecCrumbIntro:'三大Ekiden賽事介紹',ecTitle:'{race}：全程路線與海拔',ecLead:'共{legs}個區間、全長{km}km。點擊地圖上的路線或區間按鈕，查看距離和目前所選學校的區間成績；在海拔圖上滑動，地圖上的圓點會同步移動。',ecDay1:'往路 第1—5區',ecDay2:'復路 第6—10區',ecDay1Date:'1月2日',ecDay2Date:'1月3日',ecLeg:'第{leg}區',ecTotal:'合計距離',ecLegs:'區間數',ecMaxE:'最高海拔(採樣)',ecDist:'距離（官方）',ecGain:'採樣累計上升',ecLoss:'採樣累計下降',ecRecord:'區間紀錄',ecRecordSince:'官方統計範圍 {since}',ecWaseda:'早稻田近年成績',ecYear:'年',ecRunner:'選手',ecTime:'時間',ecPace:'配速',ecRank:'區間名次',ecRankN:'{n}位',ecProfile:'海拔剖面',ecKmGradient:'逐公里坡度',ecSteepestUp:'最陡上坡 {grade}（{range}）',ecSteepestDown:'最陡下坡 {grade}（{range}）',ecGradientHint:'點擊或懸停任一公里區塊，可在上方海拔圖與地圖同步定位。',ecHint:'點擊地圖上的線段或上方的區間按鈕，查看該區間的詳細資訊。',ecSources:'資料來源與精度',ecMapFail:'地圖庫（Leaflet）未能載入。請檢查網路後重新整理；海拔圖和區間資料仍可使用。',ecTileFail:'地圖底圖暫時無法載入。路線仍會顯示在空白底圖上，海拔圖可正常使用。',ecTop:'國道1號最高點 約874m（採樣 {e}m）',ecApprox:'路線為近似：線形按道路擬合，長度與官方距離相差超過3%',ecOverview:'全程概覽',ecOfficial:'官方網站',ecBack:'返回首頁',ecFull:'全程',ecStartE:'起點海拔',ecEndE:'終點海拔',ecClose:'關閉',ecStreetView:'街景',ecStreetViewOpen:'在 Google 地圖中開啟'}
+zh:{ecCrumbIntro:'三大Ekiden赛事介绍',ecTitle:'{race}：全程路线与海拔',ecLead:'共{legs}个区间、全长{km}km。点击地图上的路线或区间按钮，查看距离和当前学校的区间成绩；在海拔图上滑动，地图上的圆点会同步移动。',ecDay1:'往路 第1—5区',ecDay2:'复路 第6—10区',ecDay1Date:'1月2日',ecDay2Date:'1月3日',ecLeg:'第{leg}区',ecTotal:'合计距离',ecLegs:'区间数',ecMaxE:'最高海拔(采样)',ecDist:'距离（官方）',ecGain:'采样累计上升',ecLoss:'采样累计下降',ecRecord:'区间纪录',ecRecordSince:'官方统计范围 {since}',ecWaseda:'早稻田近年成绩',ecYear:'年',ecRunner:'选手',ecTime:'时间',ecPace:'配速',ecRank:'区间名次',ecRankN:'{n}位',ecProfile:'海拔剖面',ecKmGradient:'逐公里坡度',ecSteepestUp:'最陡上坡 {grade}（{range}）',ecSteepestDown:'最陡下坡 {grade}（{range}）',ecGradientHint:'点击或悬停任一公里块，可在上方海拔图与地图同步定位。',ec3dOpen:'实景轨迹模拟',ec3dCamera:'镜头视角',ec3dCamChase:'直升机跟随',ec3dCamPov:'选手视角',ec3dCamOverview:'全景俯瞰',ec3dLayerPhoto:'航拍实景',ec3dLayerTopo:'地形图',ec3dLoading:'正在加载 3D 实景地形…',ec3dLoadFail:'3D 引擎加载失败，请检查网络或使用下方 2D 地图与海拔图。',ec3dHudTime:'模拟用时',ec3dHudDist:'距离',ec3dHudElev:'实时海拔',ec3dHudGrade:'当前坡度',ec3dHudPace:'坡度配速',ec3dPlay:'播放',ec3dPause:'暂停',ec3dProgress:'模拟进度',ec3dSpeed:'倍速',ec3dRefRecord:'基准：区间纪录 {time}',ec3dRefEstimate:'基准：参考配速',ec3dNote:'配速按 Minetti 坡度耗能模型随真实地形自动变速，总时长与基准用时一致；拖动画面可自由旋转缩放。',ecHint:'点击地图上的线段或上方的区间按钮，查看该区间的详细信息。',ecSources:'数据来源与精度',ecMapFail:'地图库（Leaflet）未能加载。请检查网络后刷新；海拔图和区间资料仍可使用。',ecTileFail:'地图底图暂时无法加载。路线仍会显示在空白底图上，海拔图可正常使用。',ecTop:'国道1号最高点 约874m（采样 {e}m）',ecApprox:'路线为近似：线形按道路拟合，长度与官方距离相差超过3%',ecOverview:'全程概览',ecOfficial:'官方网站',ecBack:'返回首页',ecFull:'全程',ecStartE:'起点海拔',ecEndE:'终点海拔',ecClose:'关闭',ecStreetView:'街景',ecStreetViewOpen:'在 Google 地图中打开'},
+ja:{ecCrumbIntro:'三大駅伝ガイド',ecTitle:'{race}：コースと高低差',ecLead:'全{legs}区間・{km}km。地図のコースや区間ボタンを押すと距離と選択中の大学の区間成績を表示。高低差グラフをなぞると地図上の点が連動します。',ecDay1:'往路 1〜5区',ecDay2:'復路 6〜10区',ecDay1Date:'1月2日',ecDay2Date:'1月3日',ecLeg:'{leg}区',ecTotal:'合計距離',ecLegs:'区間数',ecMaxE:'最高標高(推定)',ecDist:'距離（公式）',ecGain:'累積上り(推定)',ecLoss:'累積下り(推定)',ecRecord:'区間記録',ecRecordSince:'公式集計 {since}',ecWaseda:'早稲田の近年の成績',ecYear:'年',ecRunner:'選手',ecTime:'記録',ecPace:'ペース',ecRank:'区間順位',ecRankN:'{n}位',ecProfile:'高低差',ecKmGradient:'1kmごとの勾配',ecSteepestUp:'最急上り {grade}（{range}）',ecSteepestDown:'最急下り {grade}（{range}）',ecGradientHint:'各キロ区間をタップ・ホバーすると高低差グラフと地図に連動します。',ec3dOpen:'3Dコース再生',ec3dCamera:'カメラ視点',ec3dCamChase:'ヘリ追尾',ec3dCamPov:'選手目線',ec3dCamOverview:'全体俯瞰',ec3dLayerPhoto:'航空写真',ec3dLayerTopo:'地理院地図',ec3dLoading:'3D地形データを読み込み中…',ec3dLoadFail:'3Dエンジンを読み込めませんでした。2D地図と高低差グラフをご利用ください。',ec3dHudTime:'経過時間',ec3dHudDist:'距離',ec3dHudElev:'標高',ec3dHudGrade:'勾配',ec3dHudPace:'推定ペース',ec3dPlay:'再生',ec3dPause:'一時停止',ec3dProgress:'再生位置',ec3dSpeed:'再生速度',ec3dRefRecord:'基準：区間記録 {time}',ec3dRefEstimate:'基準：参考ペース',ec3dNote:'ペースは勾配に応じたエネルギー消費モデル（Minetti式）で自動加減速し、合計タイムは基準記録に一致します。ドラッグで自由に回転できます。',ecHint:'地図のコースか区間ボタンを押すと詳細を表示します。',ecSources:'データの出典と精度',ecMapFail:'地図ライブラリ（Leaflet）を読み込めませんでした。高低差と区間情報は引き続き利用できます。',ecTileFail:'地図タイルを読み込めません。コースは白地図上に表示され、高低差グラフは利用できます。',ecTop:'国道1号最高地点 約874m（推定 {e}m）',ecApprox:'ルートは近似：道路に沿った線形で、公式距離との差が3%を超えます',ecOverview:'全体',ecOfficial:'公式サイト',ecBack:'トップへ',ecFull:'全区間',ecStartE:'始点標高',ecEndE:'終点標高',ecClose:'閉じる',ecStreetView:'ストリートビュー',ecStreetViewOpen:'Google マップで開く'},
+'zh-Hant':{ecCrumbIntro:'三大Ekiden賽事介紹',ecTitle:'{race}：全程路線與海拔',ecLead:'共{legs}個區間、全長{km}km。點擊地圖上的路線或區間按鈕，查看距離和目前所選學校的區間成績；在海拔圖上滑動，地圖上的圓點會同步移動。',ecDay1:'往路 第1—5區',ecDay2:'復路 第6—10區',ecDay1Date:'1月2日',ecDay2Date:'1月3日',ecLeg:'第{leg}區',ecTotal:'合計距離',ecLegs:'區間數',ecMaxE:'最高海拔(採樣)',ecDist:'距離（官方）',ecGain:'採樣累計上升',ecLoss:'採樣累計下降',ecRecord:'區間紀錄',ecRecordSince:'官方統計範圍 {since}',ecWaseda:'早稻田近年成績',ecYear:'年',ecRunner:'選手',ecTime:'時間',ecPace:'配速',ecRank:'區間名次',ecRankN:'{n}位',ecProfile:'海拔剖面',ecKmGradient:'逐公里坡度',ecSteepestUp:'最陡上坡 {grade}（{range}）',ecSteepestDown:'最陡下坡 {grade}（{range}）',ecGradientHint:'點擊或懸停任一公里區塊，可在上方海拔圖與地圖同步定位。',ec3dOpen:'實景軌跡模擬',ec3dCamera:'鏡頭視角',ec3dCamChase:'直升機跟隨',ec3dCamPov:'選手視角',ec3dCamOverview:'全景俯瞰',ec3dLayerPhoto:'航拍實景',ec3dLayerTopo:'地形圖',ec3dLoading:'正在載入 3D 實景地形…',ec3dLoadFail:'3D 引擎載入失敗，請檢查網路或使用下方 2D 地圖與海拔圖。',ec3dHudTime:'模擬用時',ec3dHudDist:'距離',ec3dHudElev:'即時海拔',ec3dHudGrade:'目前坡度',ec3dHudPace:'坡度配速',ec3dPlay:'播放',ec3dPause:'暫停',ec3dProgress:'模擬進度',ec3dSpeed:'倍速',ec3dRefRecord:'基準：區間紀錄 {time}',ec3dRefEstimate:'基準：參考配速',ec3dNote:'配速依 Minetti 坡度耗能模型隨真實地形自動變速，總時長與基準用時一致；拖曳畫面可自由旋轉縮放。',ecHint:'點擊地圖上的線段或上方的區間按鈕，查看該區間的詳細資訊。',ecSources:'資料來源與精度',ecMapFail:'地圖庫（Leaflet）未能載入。請檢查網路後重新整理；海拔圖和區間資料仍可使用。',ecTileFail:'地圖底圖暫時無法載入。路線仍會顯示在空白底圖上，海拔圖可正常使用。',ecTop:'國道1號最高點 約874m（採樣 {e}m）',ecApprox:'路線為近似：線形按道路擬合，長度與官方距離相差超過3%',ecOverview:'全程概覽',ecOfficial:'官方網站',ecBack:'返回首頁',ecFull:'全程',ecStartE:'起點海拔',ecEndE:'終點海拔',ecClose:'關閉',ecStreetView:'街景',ecStreetViewOpen:'在 Google 地圖中開啟'}
 };

@@ -1,0 +1,466 @@
+// Lazy-loaded WebGL 3D terrain trajectory simulator for EKIDEN ATLAS.
+// Uses MapLibre GL JS + real 3D Terrarium DEM + GSI Japan aerial/topo imagery
+// with Minetti grade-adjusted pace (GAP) physics. Loaded only on user demand.
+import {EKIDEN_LANDMARKS} from '../data/ekiden-landmarks.js';
+import {parseTime} from './data.js';
+import {language} from './i18n.js';
+
+const MAPLIBRE_JS='https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js';
+const MAPLIBRE_CSS='https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css';
+const ALLOWED_HOSTS=new Set(['ekiden-atlas.org','www.ekiden-atlas.org','ekiden-atlas.github.io','localhost','127.0.0.1','']);
+const E=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+function isAuthorizedHost(){
+  if(typeof location==='undefined')return true;
+  const h=(location.hostname||'').toLowerCase();
+  return ALLOWED_HOSTS.has(h)||h.endsWith('.ekiden-atlas.org')||h.endsWith('.pages.dev');
+}
+
+// Minetti et al. (2002) energy cost of running on slope g (rise/run), normalized to flat C(0)=3.6.
+export function gradePaceFactor(gradePct){
+  const g=Math.max(-0.18,Math.min(0.18,(Number(gradePct)||0)/100));
+  const c=155.4*g**5-30.4*g**4-43.3*g**3+46.3*g**2+19.5*g+3.6;
+  const raw=Math.max(0.72,Math.min(2.4,c/3.6));
+  // Blend slightly toward 1.0 to keep steep downhill speeds realistic for road ekiden.
+  return 0.7*raw+0.3;
+}
+
+function bearingDeg(lat1,lon1,lat2,lon2){
+  const toRad=Math.PI/180;
+  const p1=lat1*toRad,p2=lat2*toRad,dl=(lon2-lon1)*toRad;
+  const y=Math.sin(dl)*Math.cos(p2);
+  const x=Math.cos(p1)*Math.sin(p2)-Math.sin(p1)*Math.cos(p2)*Math.cos(dl);
+  return ((Math.atan2(y,x)*180/Math.PI)+360)%360;
+}
+
+function lerpAngle(a,b,t){
+  let diff=((b-a+540)%360)-180;
+  return (a+diff*t+360)%360;
+}
+
+export function formatClock(sec){
+  const s=Math.max(0,Math.round(sec||0));
+  const h=Math.floor(s/3600),m=Math.floor((s%3600)/60),r=s%60;
+  return h>0?`${h}:${String(m).padStart(2,'0')}:${String(r).padStart(2,'0')}`:`${m}:${String(r).padStart(2,'0')}`;
+}
+
+export function formatPaceSec(secPerKm){
+  if(!Number.isFinite(secPerKm)||secPerKm<=0)return '—';
+  const s=Math.round(secPerKm);
+  return `${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}/km`;
+}
+
+// Build a grade-adjusted time-distance trajectory whose finish time matches totalSec exactly.
+export function buildGapTimeline(profile,totalKm,totalSec){
+  if(!Array.isArray(profile)||profile.length<2)return null;
+  const targetSec=Number.isFinite(totalSec)&&totalSec>0?totalSec:Math.round((totalKm||10)*180);
+  const pts=profile.map(([d,e,lat,lon])=>({d,e,lat,lon}));
+  const rawTimes=[0];
+  const grades=[0];
+  let rawTotal=0;
+  for(let i=1;i<pts.length;i++){
+    const a=pts[i-1],b=pts[i];
+    const dd=Math.max(1e-4,b.d-a.d);
+    const gradePct=((b.e-a.e)/(dd*1000))*100;
+    grades.push(gradePct);
+    const dt=dd*gradePaceFactor(gradePct);
+    rawTotal+=dt;
+    rawTimes.push(rawTotal);
+  }
+  const scale=rawTotal>0?targetSec/rawTotal:1;
+  // Smooth bearings with ~200m lookahead so camera turns smoothly through hairpins.
+  const bearings=pts.map((p,i)=>{
+    let j=i;
+    while(j<pts.length-1&&pts[j].d-p.d<0.22)j++;
+    if(j===i&&i>0)return bearingDeg(pts[i-1].lat,pts[i-1].lon,p.lat,p.lon);
+    return bearingDeg(p.lat,p.lon,pts[j].lat,pts[j].lon);
+  });
+  const nodes=pts.map((p,i)=>{
+    const t=rawTimes[i]*scale;
+    const prev=i>0?pts[i-1]:p;
+    const next=i<pts.length-1?pts[i+1]:p;
+    const dd=Math.max(1e-4,next.d-prev.d);
+    const localGrade=((next.e-prev.e)/(dd*1000))*100;
+    const segDt=i>0?(rawTimes[i]-rawTimes[i-1])*scale:(rawTimes[1]-rawTimes[0])*scale;
+    const segDd=i>0?Math.max(1e-4,p.d-pts[i-1].d):Math.max(1e-4,pts[1].d-p.d);
+    return {
+      t,
+      d:p.d,
+      e:p.e,
+      lat:p.lat,
+      lon:p.lon,
+      grade:Math.round(localGrade*10)/10,
+      pace:segDt/segDd,
+      bearing:bearings[i]
+    };
+  });
+  return {nodes,totalSec:targetSec,totalKm:pts[pts.length-1].d||totalKm};
+}
+
+export function sampleTimeline(timeline,elapsedSec){
+  const {nodes,totalSec}=timeline;
+  const t=Math.max(0,Math.min(totalSec,elapsedSec));
+  if(t<=0)return {...nodes[0],t:0,progress:0};
+  const last=nodes[nodes.length-1];
+  if(t>=totalSec)return {...last,t:totalSec,progress:1};
+  let lo=0,hi=nodes.length-1;
+  while(hi-lo>1){const mid=(lo+hi)>>1;nodes[mid].t<t?lo=mid:hi=mid;}
+  const a=nodes[lo],b=nodes[hi];
+  const f=b.t>a.t?(t-a.t)/(b.t-a.t):0;
+  return {
+    t,
+    d:a.d+(b.d-a.d)*f,
+    e:a.e+(b.e-a.e)*f,
+    lat:a.lat+(b.lat-a.lat)*f,
+    lon:a.lon+(b.lon-a.lon)*f,
+    grade:Math.round((a.grade+(b.grade-a.grade)*f)*10)/10,
+    pace:a.pace+(b.pace-a.pace)*f,
+    bearing:lerpAngle(a.bearing,b.bearing,f),
+    progress:totalSec>0?t/totalSec:0
+  };
+}
+
+let maplibrePromise=null;
+function loadMapLibre(){
+  if(window.maplibregl)return Promise.resolve(window.maplibregl);
+  if(maplibrePromise)return maplibrePromise;
+  if(!document.querySelector(`link[href="${MAPLIBRE_CSS}"]`)){
+    const l=document.createElement('link');
+    l.rel='stylesheet';l.href=MAPLIBRE_CSS;l.crossOrigin='';
+    document.head.append(l);
+  }
+  maplibrePromise=new Promise((res,rej)=>{
+    const s=document.createElement('script');
+    s.src=MAPLIBRE_JS;s.crossOrigin='';
+    s.onload=()=>res(window.maplibregl);
+    s.onerror=()=>{maplibrePromise=null;rej(new Error('maplibre'));};
+    document.head.append(s);
+  });
+  return maplibrePromise;
+}
+
+function tx(val,lang){
+  if(typeof val==='string'||val==null)return val??'';
+  return val[lang]||val.zh||'';
+}
+
+function buildStyle(basemap){
+  const isPhoto=basemap==='photo';
+  return {
+    version:8,
+    sources:{
+      basemap:{
+        type:'raster',
+        tiles:[isPhoto
+          ?'https://cyberjapandata.gsi.go.jp/xyz/seamlessphoto/{z}/{x}/{y}.jpg'
+          :'https://cyberjapandata.gsi.go.jp/xyz/std/{z}/{x}/{y}.png'],
+        tileSize:256,
+        maxzoom:18,
+        attribution:'国土地理院 (GSI Japan)'
+      },
+      terrainDem:{
+        type:'raster-dem',
+        tiles:['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'],
+        encoding:'terrarium',
+        tileSize:256,
+        maxzoom:15
+      }
+    },
+    layers:[
+      {id:'basemap',type:'raster',source:'basemap',paint:{'raster-saturation':isPhoto?-0.08:0,'raster-contrast':isPhoto?0.05:0}},
+      {id:'hills',type:'hillshade',source:'terrainDem',paint:{'hillshade-exaggeration':isPhoto?0.24:0.35,'hillshade-shadow-color':'#23141a'}}
+    ],
+    terrain:{source:'terrainDem',exaggeration:1.55},
+    sky:{
+      'sky-color':'#88b5d8',
+      'sky-horizon-blend':0.45,
+      'horizon-color':'#ece2d4',
+      'horizon-fog-blend':0.5,
+      'fog-color':'#e8dfd2',
+      'fog-ground-blend':0.35
+    }
+  };
+}
+
+let active=null;
+export function destroyEkiden3D(){
+  if(!active)return;
+  const st=active;
+  active=null;
+  cancelAnimationFrame(st.raf);
+  st.abort.abort();
+  try{st.map?.remove();}catch{}
+  st.host.hidden=true;
+  st.host.replaceChildren();
+}
+
+export async function mountEkiden3D(host,{raceId,raceName,leg,color='#c95b68',tr,lang,onClose}={}){
+  destroyEkiden3D();
+  const textLang=lang||language();
+  if(!isAuthorizedHost()){
+    host.hidden=false;
+    host.innerHTML=`<div class="ec3d-error">© EKIDEN ATLAS — ekiden-atlas.org</div>`;
+    return;
+  }
+  const abort=new AbortController();
+  const sig={signal:abort.signal};
+  const recSec=leg.record?parseTime(leg.record[3]):NaN;
+  const timeline=buildGapTimeline(leg.profile,leg.km,recSec);
+  if(!timeline)return;
+  const landmarks=(EKIDEN_LANDMARKS[raceId]?.[leg.leg]||[]).map(lm=>({km:lm.km,label:tx(lm.label,textLang)}));
+  const speeds=[15,40,90,180];
+  const st={
+    host,abort,map:null,raf:0,
+    playing:true,speed:40,camera:'chase',basemap:'photo',
+    elapsed:0,lastTs:0,smoothBearing:timeline.nodes[0].bearing,
+    freeCam:false,marker:null
+  };
+  active=st;
+
+  const legLabel=tr('ecLeg',{leg:leg.leg});
+  const refLabel=leg.record
+    ?tr('ec3dRefRecord',{time:leg.record[3]})
+    :tr('ec3dRefEstimate');
+
+  host.hidden=false;
+  host.innerHTML=`<div class="ec3d">
+    <div class="ec3d-top">
+      <div class="ec3d-title-wrap">
+        <span class="ec3d-badge">3D</span>
+        <strong>${E(raceName)} ${E(legLabel)}</strong>
+        <span class="ec3d-route">${E(leg.from)} → ${E(leg.to)} · ${leg.km.toFixed(1)}km</span>
+        <span class="ec3d-ref">${E(refLabel)}</span>
+      </div>
+      <div class="ec3d-top-actions">
+        <div class="ec3d-seg" role="group" aria-label="${E(tr('ec3dCamera'))}">
+          <button type="button" data-cam="chase" aria-pressed="true">${E(tr('ec3dCamChase'))}</button>
+          <button type="button" data-cam="pov" aria-pressed="false">${E(tr('ec3dCamPov'))}</button>
+          <button type="button" data-cam="overview" aria-pressed="false">${E(tr('ec3dCamOverview'))}</button>
+        </div>
+        <button type="button" class="ec3d-layer" data-layer="photo" aria-pressed="true">${E(tr('ec3dLayerPhoto'))}</button>
+        <button type="button" class="ec3d-close" aria-label="${E(tr('ecClose'))}">${E(tr('ecClose'))}</button>
+      </div>
+    </div>
+    <div class="ec3d-viewport">
+      <div class="ec3d-canvas"></div>
+      <div class="ec3d-loading">${E(tr('ec3dLoading'))}</div>
+      <div class="ec3d-hud" aria-live="off">
+        <div><small>${E(tr('ec3dHudTime'))}</small><strong data-hud="time">0:00</strong></div>
+        <div><small>${E(tr('ec3dHudDist'))}</small><strong data-hud="dist">0.0 / ${leg.km.toFixed(1)} km</strong></div>
+        <div><small>${E(tr('ec3dHudElev'))}</small><strong data-hud="elev">${Math.round(timeline.nodes[0].e)} m</strong></div>
+        <div><small>${E(tr('ec3dHudGrade'))}</small><strong data-hud="grade">0.0%</strong></div>
+        <div><small>${E(tr('ec3dHudPace'))}</small><strong data-hud="pace">—</strong></div>
+      </div>
+      <div class="ec3d-landmark" hidden></div>
+      <div class="ec3d-wm" aria-hidden="true">EKIDEN ATLAS · 3D</div>
+    </div>
+    <div class="ec3d-controls">
+      <button type="button" class="ec3d-play" aria-label="${E(tr('ec3dPause'))}">⏸</button>
+      <input type="range" class="ec3d-scrub" min="0" max="1000" value="0" aria-label="${E(tr('ec3dProgress'))}">
+      <div class="ec3d-speeds" role="group" aria-label="${E(tr('ec3dSpeed'))}">
+        ${speeds.map(sp=>`<button type="button" data-speed="${sp}" aria-pressed="${sp===st.speed}">${sp}×</button>`).join('')}
+      </div>
+    </div>
+    <p class="ec3d-note">${E(tr('ec3dNote'))}</p>
+  </div>`;
+
+  const $=sel=>host.querySelector(sel);
+  const hudTime=$('[data-hud="time"]'),hudDist=$('[data-hud="dist"]'),hudElev=$('[data-hud="elev"]'),hudGrade=$('[data-hud="grade"]'),hudPace=$('[data-hud="pace"]');
+  const scrub=$('.ec3d-scrub'),playBtn=$('.ec3d-play'),lmBox=$('.ec3d-landmark'),loadingEl=$('.ec3d-loading');
+
+  function updateHud(sample){
+    hudTime.textContent=formatClock(sample.t);
+    hudDist.textContent=`${sample.d.toFixed(1)} / ${leg.km.toFixed(1)} km`;
+    hudElev.textContent=`${Math.round(sample.e)} m`;
+    const g=Math.abs(sample.grade)<0.05?0:sample.grade;
+    hudGrade.textContent=`${g>0?'+':''}${g.toFixed(1)}%`;
+    hudGrade.dataset.slope=g>=2?'up':g<=-2?'down':'flat';
+    hudPace.textContent=formatPaceSec(sample.pace);
+    scrub.value=String(Math.round(sample.progress*1000));
+    const near=landmarks.find(lm=>Math.abs(lm.km-sample.d)<=0.32);
+    if(near){
+      lmBox.textContent=`${near.label} · ${near.km.toFixed(1)}km`;
+      lmBox.hidden=false;
+    }else{
+      lmBox.hidden=true;
+    }
+  }
+
+  let maplibregl;
+  try{
+    maplibregl=await loadMapLibre();
+  }catch{
+    if(active!==st)return;
+    loadingEl.textContent=tr('ec3dLoadFail');
+    return;
+  }
+  if(active!==st)return;
+
+  const fullCoords=leg.path.map(([lat,lon])=>[lon,lat]);
+  const bounds=fullCoords.reduce((b,c)=>b.extend(c),new maplibregl.LngLatBounds(fullCoords[0],fullCoords[0]));
+
+  const map=new maplibregl.Map({
+    container:$('.ec3d-canvas'),
+    style:buildStyle(st.basemap),
+    center:[timeline.nodes[0].lon,timeline.nodes[0].lat],
+    zoom:14.2,
+    pitch:64,
+    bearing:timeline.nodes[0].bearing,
+    maxPitch:80,
+    antialias:true
+  });
+  st.map=map;
+  map.addControl(new maplibregl.NavigationControl({visualizePitch:true}),'bottom-right');
+
+  // Stop auto-camera if user manually drags/zooms the 3D scene.
+  map.on('dragstart',()=>{st.freeCam=true;});
+  map.on('wheel',()=>{st.freeCam=true;});
+
+  function addCourseLayers(){
+    if(!map.getSource('ec-route')){
+      map.addSource('ec-route',{
+        type:'geojson',
+        data:{type:'Feature',geometry:{type:'LineString',coordinates:fullCoords}}
+      });
+      map.addLayer({
+        id:'ec-route-casing',type:'line',source:'ec-route',
+        paint:{'line-color':'#ffffff','line-width':8,'line-opacity':0.85}
+      });
+      map.addLayer({
+        id:'ec-route-line',type:'line',source:'ec-route',
+        paint:{'line-color':color,'line-width':4.5,'line-opacity':0.95}
+      });
+    }
+    if(!map.getSource('ec-progress')){
+      map.addSource('ec-progress',{
+        type:'geojson',
+        data:{type:'Feature',geometry:{type:'LineString',coordinates:[fullCoords[0],fullCoords[0]]}}
+      });
+      map.addLayer({
+        id:'ec-progress-line',type:'line',source:'ec-progress',
+        paint:{'line-color':'#ffd166','line-width':5.5,'line-opacity':1}
+      });
+    }
+  }
+
+  function buildProgressCoords(sample){
+    const coords=[];
+    for(const n of timeline.nodes){
+      if(n.d<=sample.d)coords.push([n.lon,n.lat]);
+      else break;
+    }
+    coords.push([sample.lon,sample.lat]);
+    return coords.length>=2?coords:[coords[0],coords[0]];
+  }
+
+  function applySample(sample,moveCamera=true){
+    updateHud(sample);
+    if(st.marker)st.marker.setLngLat([sample.lon,sample.lat]);
+    const progSrc=map.getSource('ec-progress');
+    if(progSrc){
+      progSrc.setData({type:'Feature',geometry:{type:'LineString',coordinates:buildProgressCoords(sample)}});
+    }
+    if(moveCamera&&!st.freeCam&&st.camera!=='overview'){
+      st.smoothBearing=lerpAngle(st.smoothBearing,sample.bearing,0.08);
+      const isPov=st.camera==='pov';
+      map.jumpTo({
+        center:[sample.lon,sample.lat],
+        bearing:st.smoothBearing,
+        pitch:isPov?76:65,
+        zoom:isPov?16.3:14.7
+      });
+    }
+  }
+
+  function setCamera(mode){
+    st.camera=mode;
+    st.freeCam=false;
+    host.querySelectorAll('[data-cam]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.cam===mode)));
+    const sample=sampleTimeline(timeline,st.elapsed);
+    if(mode==='overview'){
+      map.fitBounds(bounds,{padding:{top:70,bottom:50,left:40,right:40},pitch:54,bearing:(timeline.nodes[0].bearing-22+360)%360,duration:700});
+    }else{
+      st.smoothBearing=sample.bearing;
+      const isPov=mode==='pov';
+      map.easeTo({
+        center:[sample.lon,sample.lat],
+        bearing:st.smoothBearing,
+        pitch:isPov?76:65,
+        zoom:isPov?16.3:14.7,
+        duration:550
+      });
+    }
+  }
+
+  function tick(ts){
+    if(active!==st)return;
+    if(st.playing){
+      if(st.lastTs){
+        const dt=(ts-st.lastTs)/1000;
+        st.elapsed+=Math.min(dt,0.1)*st.speed;
+        if(st.elapsed>=timeline.totalSec){
+          st.elapsed=timeline.totalSec;
+          st.playing=false;
+          playBtn.textContent='▶';
+          playBtn.setAttribute('aria-label',tr('ec3dPlay'));
+        }
+      }
+      st.lastTs=ts;
+      applySample(sampleTimeline(timeline,st.elapsed),true);
+    }else{
+      st.lastTs=0;
+    }
+    st.raf=requestAnimationFrame(tick);
+  }
+
+  map.on('style.load',()=>{
+    if(active!==st)return;
+    addCourseLayers();
+    applySample(sampleTimeline(timeline,st.elapsed),false);
+  });
+
+  map.on('load',()=>{
+    if(active!==st)return;
+    loadingEl.hidden=true;
+    const dot=document.createElement('div');
+    dot.className='ec3d-runner';
+    dot.style.setProperty('--c',color);
+    st.marker=new maplibregl.Marker({element:dot}).setLngLat([timeline.nodes[0].lon,timeline.nodes[0].lat]).addTo(map);
+    applySample(sampleTimeline(timeline,st.elapsed),true);
+    st.raf=requestAnimationFrame(tick);
+  });
+
+  playBtn.addEventListener('click',()=>{
+    if(st.elapsed>=timeline.totalSec)st.elapsed=0;
+    st.playing=!st.playing;
+    st.lastTs=0;
+    playBtn.textContent=st.playing?'⏸':'▶';
+    playBtn.setAttribute('aria-label',tr(st.playing?'ec3dPause':'ec3dPlay'));
+  },sig);
+
+  scrub.addEventListener('input',()=>{
+    st.elapsed=(Number(scrub.value)/1000)*timeline.totalSec;
+    st.lastTs=0;
+    applySample(sampleTimeline(timeline,st.elapsed),true);
+  },sig);
+
+  host.querySelectorAll('[data-speed]').forEach(btn=>btn.addEventListener('click',()=>{
+    st.speed=+btn.dataset.speed;
+    host.querySelectorAll('[data-speed]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.speed===st.speed)));
+  },sig));
+
+  host.querySelectorAll('[data-cam]').forEach(btn=>btn.addEventListener('click',()=>setCamera(btn.dataset.cam),sig));
+
+  const layerBtn=$('.ec3d-layer');
+  layerBtn.addEventListener('click',()=>{
+    st.basemap=st.basemap==='photo'?'topo':'photo';
+    layerBtn.dataset.layer=st.basemap;
+    layerBtn.textContent=tr(st.basemap==='photo'?'ec3dLayerPhoto':'ec3dLayerTopo');
+    map.setStyle(buildStyle(st.basemap));
+  },sig);
+
+  $('.ec3d-close').addEventListener('click',()=>{
+    destroyEkiden3D();
+    onClose?.();
+  },sig);
+}
