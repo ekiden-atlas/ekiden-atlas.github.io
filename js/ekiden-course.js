@@ -376,7 +376,7 @@ export async function renderEkidenCourse(root,{id,t,base='.',lang,leg}={}){
     if(!Array.isArray(points)||!points.length)return '';
     const chips=points.map((p,i)=>{
       const label=E(tx(p.label));
-      if(!GMAPS_EMBED_KEY)return `<a class="ec-sv-chip" href="${E(streetViewPanoUrl(p))}" target="_blank" rel="noopener">${label}</a>`;
+      if(!GMAPS_EMBED_KEY)return `<a class="ec-sv-chip" href="${E(streetViewPanoUrl(p))}" target="_blank" rel="noopener" title="${E(tr('ecStreetViewOpen'))}">${label}<span aria-hidden="true">↗</span></a>`;
       return `<button type="button" class="ec-sv-chip" data-sv="${i}" aria-pressed="false">${label}</button>`;
     }).join('');
     const view=GMAPS_EMBED_KEY?`<div class="ec-sv-view" hidden><div class="ec-sv-frame"></div><a class="ec-sv-open" target="_blank" rel="noopener">${E(tr('ecStreetViewOpen'))}</a></div>`:'';
@@ -394,6 +394,7 @@ export async function renderEkidenCourse(root,{id,t,base='.',lang,leg}={}){
     if(!frame){
       frame=document.createElement('iframe');
       frame.loading='lazy';
+      frame.referrerPolicy='strict-origin-when-cross-origin';
       frame.allowFullscreen=true;
       frame.setAttribute('allowfullscreen','');
       $('.ec-sv-frame').append(frame);

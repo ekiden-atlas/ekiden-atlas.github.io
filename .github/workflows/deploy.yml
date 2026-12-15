@@ -37,6 +37,8 @@ jobs:
       - name: Build clean static output
         env:
           CLOUDFLARE_WEB_ANALYTICS_TOKEN: ${{ vars.CLOUDFLARE_WEB_ANALYTICS_TOKEN || '77937e705be14f56ae66f236802cc5a2' }}
+          # Browser-public key restricted to Maps Embed API and https://ekiden-atlas.org/*.
+          GOOGLE_MAPS_EMBED_KEY: ${{ vars.GOOGLE_MAPS_EMBED_KEY }}
         run: node scripts/build-site.mjs
       - name: Show Pages artifact listing
         run: cat pages-artifact-listing.txt

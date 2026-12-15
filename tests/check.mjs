@@ -27,7 +27,6 @@ assert.equal(formatCoursePace('',21.3),'');
  assert.equal(grad.steepestDown.grade,-3);
  assert.equal(localGradientAt([{x:0,e:10},{x:1,e:60}],0.5),5);
 }
-const {GMAPS_EMBED_KEY}=await import('../js/config.js');
 assert.equal(language(),'ja');
 const {parseTime,formatPace}=await import('../js/data.js');
 assert.equal(ROSTER.length,51);
@@ -175,8 +174,8 @@ assert.equal(t('ecStreetViewOpen'),'在 Google 地圖中開啟');
 const panoSample={lat:35.21727,lng:139.0384,heading:204};
 assert.equal(streetViewPanoUrl(panoSample),'https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=35.217270,139.038400&heading=204');
 assert.equal(streetViewEmbedUrl(panoSample,''),'');
-assert.match(GMAPS_EMBED_KEY,/^AIza[0-9A-Za-z_-]{20,}$/);
-assert.equal(streetViewEmbedUrl(panoSample),`https://www.google.com/maps/embed/v1/streetview?key=${encodeURIComponent(GMAPS_EMBED_KEY)}&location=35.217270,139.038400&heading=204&pitch=0&fov=90`);
+assert.equal(streetViewEmbedUrl(panoSample),'');
+assert.equal(streetViewEmbedUrl(panoSample,'test-key'),'https://www.google.com/maps/embed/v1/streetview?key=test-key&location=35.217270,139.038400&heading=204&pitch=0&fov=90');
 const appSource=readFileSync(join(dir,'js/app.js'),'utf8');
 assert.match(appSource,/function renderHomeCourseEntry/);
 assert.match(appSource,/schedule-athlete-grade/);

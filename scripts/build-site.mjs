@@ -18,6 +18,8 @@ for(const file of ['js/ekiden-course.js','data/ekiden-course-hak.json','data/eki
  await readFile(new URL(file,root));
 }
 const analyticsToken=process.env.CLOUDFLARE_WEB_ANALYTICS_TOKEN?.trim();
+const mapsEmbedKey=process.env.GOOGLE_MAPS_EMBED_KEY?.trim()||'';
+if(mapsEmbedKey&&!/^AIza[\w-]{20,}$/.test(mapsEmbedKey))throw new Error('Expected a browser key for the Google Maps Embed API.');
 if(analyticsToken){
  if(!/^[a-f0-9]{32}$/i.test(analyticsToken))throw new Error('Expected a Cloudflare Web Analytics site token.');
  const index=new URL('index.html',out);
@@ -185,7 +187,11 @@ async function bundleScripts(versions,historyProfiles){
   bundle:true,splitting:true,format:'esm',minify:true,charset:'utf8',target:'es2022',
   legalComments:'none',logLevel:'warning',
   // Only files fetched by URL at runtime need the map; module imports carry their key in the specifier.
-  define:{__ATLAS_HISTORY_PROFILES__:JSON.stringify(historyProfiles),__ASSET_VERSIONS__:JSON.stringify(Object.fromEntries(Object.entries(versions).filter(([file])=>/^data\/.+\.json$|^js\/vendor\/.+\.js$|^assets\/landmarks\/.+\.webp$/.test(file))))},
+  define:{
+   __ATLAS_HISTORY_PROFILES__:JSON.stringify(historyProfiles),
+   __ATLAS_MAPS_EMBED_KEY__:JSON.stringify(mapsEmbedKey),
+   __ASSET_VERSIONS__:JSON.stringify(Object.fromEntries(Object.entries(versions).filter(([file])=>/^data\/.+\.json$|^js\/vendor\/.+\.js$|^assets\/landmarks\/.+\.webp$/.test(file))))
+  },
   plugins:[dataModules]
  });
 }
