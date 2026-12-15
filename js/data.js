@@ -1,3 +1,5 @@
+import {isChuo} from './team.js';
+import {CHUO_ATHLETES} from '../data/chuo.js';
 import {meetLabel,recordLabel} from './record-names.js';
 import {isLongDistanceEvent} from '../scripts/lib/official-import/long-distance.mjs';
 import {OFFICIAL_CLUB_ROSTER} from '../data/official-club-roster.js';
@@ -9,6 +11,8 @@ import {RECENT_EKIDEN} from '../data/recent-ekiden.js';
 import {VERIFIED_5000M,VERIFIED_SCHOOL_SOURCE,VERIFIED_STUDENT_SOURCE} from '../data/verified.js';
 let catalog=null;
 let catalogPromise=null;
+let chuoData=null;
+let chuoPromise=null;
 let supabasePromise;
 const derivedCache=new Map();
 let derivedGeneration=0;
@@ -21,8 +25,9 @@ function memo(name,compute){
   return value;
 }
 const rowsOf=(key)=>catalog?.[key]??[];
-export function isCatalogReady(){return catalog!==null;}
-export function ensureCatalog(){
+export function chuoCatalog(){return chuoData||{};}
+export function isCatalogReady(){return isChuo?chuoData!==null:catalog!==null;}
+function loadWasedaCatalog(){
   if(!catalogPromise){
     catalogPromise=import('./data-catalog.js').then(mod=>{
       catalog=mod;
@@ -35,14 +40,55 @@ export function ensureCatalog(){
   }
   return catalogPromise;
 }
+function loadChuoCatalog(){
+  if(!chuoPromise){
+    chuoPromise=import('./chuo-catalog.js').then(mod=>{
+      chuoData=mod;
+      invalidateDerived();
+      return mod;
+    }).catch(error=>{chuoPromise=null;throw error;});
+  }
+  return chuoPromise;
+}
+export function ensureCatalog(scope=isChuo?'chuo':'waseda'){
+  if(scope==='all')return Promise.all([loadWasedaCatalog(),loadChuoCatalog()]);
+  return scope==='chuo'?loadChuoCatalog():loadWasedaCatalog();
+}
 export function getDb(){
+  if(isChuo)return Promise.reject(new Error('School-specific services are unavailable.'));
+  return getSubmissionDb();
+}
+export function getSubmissionDb(){
   if(!supabasePromise)supabasePromise=createSupabase().then(client=>{state.supabaseSdk='ready';return client;}).catch(error=>{supabasePromise=null;state.supabaseSdk='failed';throw error;});
   return supabasePromise;
 }
 export function serviceIssueKey(fallback){
   return state.supabaseSdk==='failed'?'supabaseUnavailable':fallback;
 }
-const stateData={profiles:[],rankings:[],legacyEdits:[],managed:[],managedReady:false,submissionsReady:false,resultRemovalsReady:false,dbOnline:false,official:null,officialOnline:false,supabaseSdk:'unknown'};
+const stateData={profiles:[],rankings:[],legacyEdits:[],managed:[],managedReady:false,submissionsReady:false,schoolSubmissionsReady:false,resultRemovalsReady:false,dbOnline:false,official:null,officialOnline:false,supabaseSdk:'unknown'};
+const teamStateKeys=['profiles','rankings','legacyEdits','managed','managedReady','submissionsReady','schoolSubmissionsReady','resultRemovalsReady','dbOnline'];
+const emptyTeamState=()=>({profiles:[],rankings:[],legacyEdits:[],managed:[],managedReady:false,submissionsReady:false,schoolSubmissionsReady:false,resultRemovalsReady:false,dbOnline:false});
+const teamSnapshots={waseda:null,chuo:null};
+const teamLoaded={waseda:false,chuo:false};
+const loadPromises={waseda:null,chuo:null};
+function applyTeamState(targetTeam,patch){
+  const merged={...(teamSnapshots[targetTeam]||emptyTeamState()),...patch};
+  teamSnapshots[targetTeam]=merged;
+  teamLoaded[targetTeam]=true;
+  if((isChuo?'chuo':'waseda')===targetTeam){
+    Object.assign(stateData,merged);
+    invalidateDerived();
+  }
+}
+export function switchTeamData(prevTeam,nextTeam){
+  if(teamLoaded[prevTeam]){
+    teamSnapshots[prevTeam]=Object.fromEntries(teamStateKeys.map(k=>[k,stateData[k]]));
+  }
+  const restored=teamSnapshots[nextTeam]||emptyTeamState();
+  Object.assign(stateData,restored);
+  invalidateDerived();
+  return teamLoaded[nextTeam];
+}
 const derivedKeys=new Set(['profiles','rankings','legacyEdits','managed','official']);
 export const state=new Proxy(stateData,{
   get:(obj,prop)=>obj[prop],
@@ -59,11 +105,11 @@ export function rememberManagedContent(row){
  else if(state.managed[index].updated_at<=row.updated_at)state.managed[index]=row;
  invalidateDerived();
 }
-async function safeSelect(db,table,columns,order){
+async function safeSelect(db,table,columns,order,scope=query=>query){
  const rows=[];
  try {
    for(let start=0;;start+=500){
-     const {data,error}=await db.from(table).select(columns).order(order).range(start,start+499);
+     const {data,error}=await scope(db.from(table).select(columns)).order(order).range(start,start+499);
      if(error)throw error;
      rows.push(...data);
      if(data.length<500)return {ok:true,rows};
@@ -73,30 +119,61 @@ async function safeSelect(db,table,columns,order){
 async function officialArchive(){try{
   // Local build artifact: public browser traffic never requests the original personal GitHub repository.
   const url=versionedUrl(new URL('../data/official-records.json',import.meta.url),'data/official-records.json',import.meta.url);
-  const r=await fetch(url,{cache:'no-cache',signal:AbortSignal.timeout(6000)});
+  const r=await fetch(url,{signal:AbortSignal.timeout(6000)});
   if(!r.ok)throw new Error('Archive HTTP '+r.status);
   const data=await r.json();
   if(!Array.isArray(data.hakone)||!Array.isArray(data.rankings)||!Array.isArray(data.school))throw new Error('Invalid archive');
   if(!data.hakone.length && !data.otherEkiden?.length){state.officialOnline=false;return null;}
   state.officialOnline=true;return data;
 }catch{state.officialOnline=false;return null;}}
-export async function loadData(){
-  const officialTask=officialArchive();
-  try{
-    const db=await getDb();
-    const [a,b,c,d]=await Promise.all([
-      safeSelect(db,'wsd_athlete_basic_profiles','athlete_name,birthday,birthplace,hometown,high_school,height_cm,source_url,updated_at','athlete_name'),
-      safeSelect(db,'wsd_athlete_world_rankings','id,athlete_name,event_name,world_rank,asia_rank,ranking_points,ranking_date,source_url,rank_basis','id'),
-      safeSelect(db,'wsd_open_archive_edits','id,entity_type,record_key,payload,is_deleted,updated_at','id'),
-      safeSelect(db,'wsd_public_content',managedContentFields,'id')
-    ]);
-    const [submissions,removals]=d.ok?await Promise.all([
-      db.rpc('wsd_atlas_submissions_ready'),db.rpc('wsd_atlas_result_removals_ready')
-    ]):[];
-    Object.assign(state,{profiles:a.rows,rankings:b.rows,legacyEdits:c.rows,managed:d.rows,managedReady:d.ok,submissionsReady:submissions?.data===true,resultRemovalsReady:removals?.data===true,dbOnline:a.ok||b.ok||c.ok});
-  }catch{Object.assign(state,{dbOnline:false,profiles:[],rankings:[],legacyEdits:[],managed:[],managedReady:false,submissionsReady:false,resultRemovalsReady:false});}
-  state.official=await officialTask;
-  return state;
+let officialPromise=null;
+export function loadOfficialArchive(force=false){
+  if(isChuo&&!force)return Promise.resolve(null);
+  if(!officialPromise)officialPromise=officialArchive().then(data=>{state.official=data;return data;});
+  return officialPromise;
+}
+function withTimeout(promise,ms=10000){
+  let timer;
+  return Promise.race([
+    promise,
+    new Promise((_,rej)=>{timer=setTimeout(()=>rej(new Error('timeout')),ms);})
+  ]).finally(()=>clearTimeout(timer));
+}
+export function loadData(targetTeam=isChuo?'chuo':'waseda'){
+  if(loadPromises[targetTeam])return loadPromises[targetTeam];
+  const task=(async()=>{
+    if(targetTeam==='chuo'){
+      try{
+        const db=await withTimeout(getSubmissionDb());
+        const {data:ready}=await withTimeout(Promise.resolve(db.rpc('wsd_atlas_school_submissions_ready')));
+        if(ready!==true){applyTeamState('chuo',{});return state;}
+        const [managed,removals]=await withTimeout(Promise.all([
+          safeSelect(db,'wsd_public_content',managedContentFields,'id',query=>query.eq('kind','result').like('record_key','chuo:%')),
+          Promise.resolve(db.rpc('wsd_atlas_result_removals_ready')).catch(()=>({}))
+        ]));
+        applyTeamState('chuo',managed.ok?{managed:managed.rows,schoolSubmissionsReady:true,submissionsReady:true,resultRemovalsReady:removals.data===true,dbOnline:true}:{});
+      }catch{applyTeamState('chuo',{});}
+      return state;
+    }
+    const officialTask=loadOfficialArchive(true);
+    try{
+      const db=await withTimeout(getSubmissionDb());
+      const [a,b,c,d,submissions,removals,schools]=await withTimeout(Promise.all([
+        safeSelect(db,'wsd_athlete_basic_profiles','athlete_name,birthday,birthplace,hometown,high_school,height_cm,source_url,updated_at','athlete_name'),
+        safeSelect(db,'wsd_athlete_world_rankings','id,athlete_name,event_name,world_rank,asia_rank,ranking_points,ranking_date,source_url,rank_basis','id'),
+        safeSelect(db,'wsd_open_archive_edits','id,entity_type,record_key,payload,is_deleted,updated_at','id'),
+        safeSelect(db,'wsd_public_content',managedContentFields,'id'),
+        Promise.resolve(db.rpc('wsd_atlas_submissions_ready')).catch(()=>({})),
+        Promise.resolve(db.rpc('wsd_atlas_result_removals_ready')).catch(()=>({})),
+        Promise.resolve(db.rpc('wsd_atlas_school_submissions_ready')).catch(()=>({}))
+      ]));
+      applyTeamState('waseda',{profiles:a.rows,rankings:b.rows,legacyEdits:c.rows,managed:d.rows.filter(row=>row.kind!=='result'||!row.record_key.startsWith('chuo:')),managedReady:d.ok,submissionsReady:d.ok&&submissions?.data===true,schoolSubmissionsReady:d.ok&&schools?.data===true,resultRemovalsReady:d.ok&&removals?.data===true,dbOnline:a.ok||b.ok||c.ok});
+    }catch{applyTeamState('waseda',emptyTeamState());}
+    await officialTask;
+    return state;
+  })();
+  loadPromises[targetTeam]=task;
+  return task;
 }
 export {nameSearch,athleteKey,sameAthlete,aliasCanonicalName} from './athlete-names.js';
 let printProfilesByName=new Map();
@@ -118,6 +195,7 @@ function applyManaged(kind,records,keyFn,edits=state.managed){
 }
 export function athletes(){return memo('athletes',computeAthletes);}
 function computeAthletes(){
+ if(isChuo)return CHUO_ATHLETES;
  const extras=state.official?.athleteProfiles||[];
  const extraByName=new Map(extras.map(x=>[x.name,x]));
  const baseline=[...ROSTER.map(x=>({...x,...extraByName.get(x.name)})),
@@ -189,6 +267,12 @@ export function athlete(name){return athletes().find(x=>x.name===name)||null;}
 export const worldRankKey=x=>x._recordKey||[x.athlete_name,x.event_name,x.ranking_date].join(':');
 export function worldRankings(name){return memo('world:'+(name||''),()=>computeWorldRankings(name));}
 function computeWorldRankings(name){
+ if(isChuo){
+   return (chuoData?.CHUO_WORLD_RANKINGS||[])
+     .filter(x=>x.ranking_date&&x.source_url&&(!name||athleteKey(x.athlete_name)===athleteKey(name)))
+     .sort((a,b)=>String(b.ranking_date).localeCompare(String(a.ranking_date))||
+       (a.world_rank??Infinity)-(b.world_rank??Infinity));
+ }
  // Earlier drafts used undated keys. Resolve those against the matching dated snapshot.
  const byKey=new Map(state.rankings.map(row=>[worldRankKey(row),row]));
  for(const snapshot of rowsOf('VERIFIED_WORLD_RANKINGS')){
@@ -238,7 +322,8 @@ export const alltimeKey=row=>row._recordKey||row._legacyKey||'rank:'+row.gender+
 const legacySchoolKey=row=>'school:'+row.gender+':'+row.event;
 export const schoolKey=row=>row._recordKey||row._legacyKey||legacySchoolKey(row);
 export function ekiden(){return memo('ekiden',computeEkiden);}
-function computeEkiden(){
+function computeEkiden(chuo=isChuo){
+ if(chuo)return chuoData?.CHUO_EKIDEN||[];
  const old=state.official?
  [...(state.official.hakone||[]).map(x=>({...x,race:'hak'})),...(state.official.otherEkiden||[]).map(x=>({...x,race:x.type}))]:RECENT_EKIDEN;
  const existing=new Set(old.map(row=>`race:${row.race}:${row.year}`));
@@ -250,6 +335,7 @@ function computeEkiden(){
 function parseLegs(s){return s.split('\n').map(line=>line.split(/[｜|]/).map(x=>x.trim())).filter(x=>x.length>=4).map(([leg,name,km,time,rank])=>({leg:Number(leg),name,km:km||null,time,rank:rank?Number(rank):null}));}
 export function schoolRecords(){return memo('school',computeSchoolRecords);}
 function computeSchoolRecords(){
+ if(isChuo)return chuoData?.CHUO_SCHOOL_RECORDS||[];
  const snapshot=state.official?.school||[];
  const counts=new Map();
  for(const row of snapshot){
@@ -264,6 +350,7 @@ function computeSchoolRecords(){
 }
 export function alltimeRankings(){return memo('alltime',computeAlltimeRankings);}
 function computeAlltimeRankings(){
+ if(isChuo)return chuoData?.CHUO_ALLTIME_RANKS||[];
  const snapshot=state.official?.rankings||[];
  const known=new Set(snapshot.map(row=>[row.gender,row.event,nameSearch(row.athlete)].join(':')));
  const rows=[...snapshot];
@@ -287,6 +374,7 @@ export function isAlltimeLongDistanceRow(row){
 export function alltimeLongDistanceRankings(){return alltimeRankings().filter(isAlltimeLongDistanceRow);}
 export function comparisonRankings(){return memo('comparison',computeComparisonRankings);}
 function computeComparisonRankings(){
+ if(isChuo)return [];
  const rows=Object.entries(VERIFIED_5000M).flatMap(([name,row])=>[
    {id:name+':school',name,scope:'schoolRankLabel',rank:row.schoolAllTime,asOf:row.asOf,source:VERIFIED_SCHOOL_SOURCE},
    {id:name+':student',name,scope:'studentSeasonLabel',rank:row.studentSeason,asOf:row.asOf,source:VERIFIED_STUDENT_SOURCE}
@@ -305,6 +393,10 @@ export function resultGrade(row){
  const value=/^([1-6])(?:年(?:生|級)?)?$/.exec(grade)?.[1]||'';
  const maxGrade={primarySchool:6,student:4,highSchool:3,middleSchool:3}[row.status];
  return Number(value)<=maxGrade?value:'';
+}
+// Used by the build after loading the public snapshot and its corrections.
+export function historicalRowsForBuild(team){
+ return {results:computePersonalResults(team==='chuo'),archive:computeEkiden(team==='chuo')};
 }
 export function personalResults(){return memo('results',computePersonalResults);}
 function datesAgree(a,b){
@@ -336,7 +428,16 @@ function variantNameDuplicateIds(rows){
  }
  return drop;
 }
-function computePersonalResults(){
+const cmpDesc=(a,b)=>{const x=String(a||''),y=String(b||'');return x===y?0:x>y?-1:1;};
+function computePersonalResults(chuo=isChuo){
+ if(chuo){
+  const curated=[...(chuoData?.CHUO_RESULTS||[]),...(chuoData?.CHUO_ATHLETE_HISTORY||[])];
+  const fact=row=>[row.date,athleteKey(row.name),recordLabel(row.event),row.time].join('|');
+  const known=new Set(curated.map(fact));
+  const automatic=Object.values(chuoData?.CHUO_RACE_REPORTS||{}).flatMap(report=>report.marks||[])
+   .filter(row=>!known.has(fact(row)));
+  return applyManaged('result',[...curated,...automatic],row=>row.id).sort((a,b)=>cmpDesc(a.date,b.date));
+ }
  if(!catalog)return [];
  const rows=new Map([...catalog.SCHOOL_RESULTS,...catalog.HONDA_SCHOOL_RESULTS,...catalog.SASAKI_SCHOOL_RESULTS,...catalog.KUDO_UNIVERSITY_RESULTS,...catalog.ROSTER_AUDITED_RESULTS,...catalog.EARLIER_ATHLETE_RESULTS,...catalog.ADDITIONAL_RESULTS_2026,...catalog.AOHARU_SCHOOL_RESULTS,...(catalog.AUTO_IMPORTED_RESULTS||[])].map(row=>[row.id,row]));
  const legacy=new Map();
@@ -414,7 +515,7 @@ function computePersonalResults(){
      /^https:\/\/waseda-ac\.jp\/competition\/detail\/(327|557)$/.test(row.source)&&/^\d+:\d{2}\.[0-5]\d$/.test(row.time)
      ?{...row,time:row.time.replace('.',':')}:row)
    .filter(x=>x.id&&x.name&&(x.event||x.verification==='userProvided'))
-   .sort((a,b)=>Number(b.year)-Number(a.year)||String(b.date||'').localeCompare(String(a.date||'')));
+   .sort((a,b)=>Number(b.year)-Number(a.year)||cmpDesc(a.date,b.date));
  const variantDuplicates=variantNameDuplicateIds(sorted);
  return variantDuplicates.size?sorted.filter(row=>!variantDuplicates.has(row.id)):sorted;
 }
@@ -424,11 +525,14 @@ function computePersonalResults(){
 // fuller date, then the better-verified one. Rows already spelled the same are left as they are.
 export function specialtyPbs(name){return memo('specialty:'+(name||''),()=>computeSpecialtyPbs(name));}
 function computeSpecialtyPbs(name){
+ if(isChuo)return CHUO_ATHLETES.filter(a=>!name||athleteKey(a.name)===athleteKey(name))
+   .flatMap(a=>a.specialtyPbs.map(mark=>({...mark,name:a.name})));
  return applyManaged('specialty_pb',[...(state.official?.specialtyPb||[]),...rowsOf('EARLIER_SPECIALTY_PBS')],x=>x.id)
    .filter(x=>!name||athleteKey(x.name)===athleteKey(name));
 }
 export function sectionRecords(){return memo('sections',computeSectionRecords);}
 function computeSectionRecords(){
+ if(isChuo)return [];
  const records=new Map(rowsOf('HAKONE_SECTION_RECORDS').map(row=>[row.id,row]));
  for(const row of state.official?.sectionRecords||[])records.set(row.id,row);
  return applyManaged('section_record',[...records.values()],x=>x.id);

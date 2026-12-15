@@ -1,3 +1,5 @@
+import {historyPageAt} from './history-pages.js';
+import {isChuo} from './team.js';
 // Hash links stay the in-app default. Path URLs such as /athletes/ are the
 // crawlable copies generated at build time. A hash on the site root is left
 // untouched so existing #athletes links keep working.
@@ -32,6 +34,13 @@ function hashToken(){
 export function routeToken(){
   const hash = hashToken();
   if(hash) return hash;
+  const snapshot=historyPageAt(location.pathname);
+  if(snapshot){
+    const params=new URLSearchParams(location.search);
+    if(snapshot.name)params.set('name',snapshot.name);
+    if(snapshot.year)params.set('year',snapshot.year);
+    return snapshot.head+(params.size?'?'+params:'');
+  }
   const path = cleanPath(location.pathname);
   if(path && isPublicRoute(path)){
     const query = location.search.startsWith('?') ? location.search.slice(1) : '';
@@ -52,7 +61,8 @@ function publicHead(head){
 }
 export function pathForToken(token){
   const head = publicHead(token.split('?')[0] || 'home');
-  const query = token.includes('?') ? token.slice(token.indexOf('?')) : '';
+  let query = token.includes('?') ? token.slice(token.indexOf('?')) : '';
+  if(isChuo){const params=new URLSearchParams(query);params.set('team','chuo');query='?'+params;}
   if(!head || head==='home') return '/'+query;
   return `/${head}/${query}`;
 }

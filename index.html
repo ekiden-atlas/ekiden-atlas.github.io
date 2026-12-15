@@ -6,7 +6,7 @@
 <title>EKIDEN ATLAS | 早稲田長距離アーカイブ</title>
 <meta name="description" content="早稲田の長距離競技と大学駅伝の独立系データベース。選手の自己ベスト、大会結果、歴代記録を出典とともに掲載。">
 <meta name="robots" content="index,follow">
-<link rel="canonical" href="https://ekiden-atlas.github.io/">
+<link rel="canonical" href="https://ekiden-atlas.org/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="EKIDEN ATLAS">
 <meta property="og:locale" content="ja_JP">
@@ -14,11 +14,16 @@
 <meta property="og:locale:alternate" content="zh_TW">
 <meta property="og:title" content="EKIDEN ATLAS | 早稲田長距離アーカイブ">
 <meta property="og:description" content="早稲田の長距離競技と大学駅伝の独立系データベース。選手の自己ベスト、大会結果、歴代記録を出典とともに掲載。">
-<meta property="og:url" content="https://ekiden-atlas.github.io/">
+<meta property="og:url" content="https://ekiden-atlas.org/">
 <meta name="twitter:card" content="summary">
 <meta name="twitter:title" content="EKIDEN ATLAS | 早稲田長距離アーカイブ">
 <meta name="twitter:description" content="早稲田の長距離競技と大学駅伝の独立系データベース。選手の自己ベスト、大会結果、歴代記録を出典とともに掲載。">
+<meta name="apple-mobile-web-app-title" content="EKIDEN ATLAS">
+<link rel="icon" href="assets/icons/favicon-64.png" type="image/png" sizes="64x64">
+<link rel="icon" href="assets/icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/icons/apple-touch-icon.png">
+<link rel="manifest" href="assets/site.webmanifest">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -31,6 +36,15 @@
     </nav>
     <div class="top-actions"><div class="lang-switch" role="group" aria-label="表示言語" data-i18n-aria-label="langLabel"><button id="lang-ja" type="button" lang="ja" aria-pressed="true">日本語</button><span aria-hidden="true">|</span><button id="lang-zh" type="button" lang="zh-CN" aria-pressed="false">简中</button><span aria-hidden="true">|</span><button id="lang-zh-Hant" type="button" lang="zh-Hant" aria-label="繁體中文" aria-pressed="false">繁中</button></div><button id="menu-btn" class="menu-btn" type="button" aria-expanded="false" aria-controls="mobile-nav" aria-label="メニューを開く" data-i18n-aria-label="menu">☰</button></div>
   </div>
+  <nav class="team-strip" id="atlas-team" aria-label="大学切替">
+    <div class="team-strip-inner">
+      <span class="team-strip-label" aria-hidden="true">TEAMS</span>
+      <div class="team-strip-list" role="group" aria-label="大学切替">
+        <button type="button" class="team-pill" data-team-btn="waseda" aria-pressed="true"><span class="team-dot team-dot--waseda" aria-hidden="true"></span><span>早稲田大学</span></button>
+        <button type="button" class="team-pill" data-team-btn="chuo" aria-pressed="false"><span class="team-dot team-dot--chuo" aria-hidden="true"></span><span>中央大学</span></button>
+      </div>
+    </div>
+  </nav>
   <nav id="mobile-nav" class="mobile-nav" hidden aria-label="モバイルナビゲーション" data-i18n-aria-label="mobileNavigation"><a data-nav="home" href="#home" data-i18n="navHome">ホーム</a><a data-nav="athletes" href="#athletes" data-i18n="navAthletes">選手一覧</a><a data-nav="schedule" href="#schedule" data-i18n="navSchedule">大会予定</a><a data-nav="results" href="#results" data-i18n="navResults">競技結果</a><a data-nav="archive" href="#archive" data-i18n="navArchive">記録アーカイブ</a><a data-nav="guide" href="#guide" data-i18n="navGuide">データの見方</a><a data-nav="forum" href="#forum" data-i18n="forumTitle">交流スペース</a><a data-nav="submissions" href="#submissions" data-submission-link data-i18n="submissionTitle" hidden>投稿</a></nav>
 </header>
 <main id="main" tabindex="-1"><div id="app"><div class="loading"><span data-i18n="loading">読み込み中…</span></div></div><div id="route-status" class="visually-hidden" role="status" aria-live="polite" aria-atomic="true"></div></main>
@@ -46,7 +60,7 @@
 <a id="submission-link" class="btn btn-sm" href="#submissions" data-i18n="submissionTitle" aria-describedby="footer-submission-hint">投稿</a>
 <p id="footer-submission-hint" data-i18n="footerSubmissionHint">大会結果の追加・訂正や、その他の資料を投稿できます。</p>
 </div><a href="#guide" data-i18n="navGuide">データの見方</a><a href="https://waseda-ac.jp/record/" target="_blank" rel="noopener noreferrer" data-i18n="sourceLabel">データ出典</a><a href="#privacy" data-i18n="privacyTitle">プライバシーポリシー</a><a href="#terms" data-i18n="termsTitle">利用規約</a><a href="#security" data-i18n="securityTitle">セキュリティに関するご案内</a><small data-i18n="copyright">事実データを整理し、構成と解説は独自に制作しています。</small></div></div></footer>
-<button id="ai-fab" class="ai-fab" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="ai-drawer" aria-label="AI資料アシスタントを開く" data-i18n-aria-label="aiOpen"><span class="ai-fab-mark" aria-hidden="true">AI</span><span class="ai-fab-label" data-i18n="aiFabLabel">資料アシスタント</span></button>
+<button id="ai-fab" class="ai-fab" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="ai-drawer" aria-label="AIデータ検索を開く" data-i18n-aria-label="aiOpen"><span class="ai-fab-mark" aria-hidden="true">AI</span><span class="ai-fab-label" data-i18n="aiFabLabel">AIデータ検索</span></button>
 <div id="toast" role="status" aria-live="polite" class="toast" hidden></div>
 <script type="module" src="js/app.js"></script>
 <script type="module" src="js/ekiden-race-dialog.js"></script>

@@ -15,11 +15,72 @@ assert.equal(language(),'ja');
 await loadLanguage('zh-Hant');
 const {footerMailAddresses}=await import('../js/footer-contact.js');
 assert.deepEqual(footerMailAddresses(),['yileshi25@gmail.com','Eileen00705@163.com']);
-const {courseText,streetViewPanoUrl,streetViewEmbedUrl}=await import('../js/ekiden-course.js');
+const {courseText,streetViewPanoUrl,streetViewEmbedUrl,formatPace:formatCoursePace,computeKmGradients,localGradientAt}=await import('../js/ekiden-course.js');
+assert.equal(formatCoursePace('1:00:28',21.3),'2:50/km');
+assert.equal(formatCoursePace('',21.3),'');
+{
+ const grad=computeKmGradients([[0,10],[1,60],[2,30],[2.5,35]],2.5);
+ assert.equal(grad.segments.length,3);
+ assert.equal(grad.segments[0].grade,5);
+ assert.equal(grad.segments[1].grade,-3);
+ assert.equal(grad.steepestUp.grade,5);
+ assert.equal(grad.steepestDown.grade,-3);
+ assert.equal(localGradientAt([{x:0,e:10},{x:1,e:60}],0.5),5);
+}
 const {GMAPS_EMBED_KEY}=await import('../js/config.js');
 assert.equal(language(),'ja');
 const {parseTime,formatPace}=await import('../js/data.js');
 assert.equal(ROSTER.length,51);
+const {COMPETITIONS}=await import('../data/competition-schedule.js');
+const {athleteKey}=await import('../js/athlete-names.js');
+const {OFFICIAL_CLUB_ROSTER}=await import('../data/official-club-roster.js');
+const rosterKeys=new Set(OFFICIAL_CLUB_ROSTER.filter(row=>row.block==='長距離').map(row=>athleteKey(row.name)));
+const hakoneEntry=COMPETITIONS.find(meet=>meet.id==='hakone-2027');
+const hakoneAthletes=[
+ '工藤 慎作','小平 敦之','山﨑 一吹',
+ '大和田 春','瀬間 元輔','山口 竣平','吉倉 ナヤブ直希',
+ '鈴木 琉胤','多田 真','堀野 正太','山田 晃央',
+ '上杉 敦史','新妻 遼己','本田 桜二郎','増子 陽太','若狭 奏汰'
+];
+assert.equal(hakoneEntry.entryStatus,'entriesAnnounced');
+assert.equal(hakoneEntry.entryHeading,'scheduleRelayEntries');
+assert.equal(hakoneEntry.entrySource,'https://www.hakone-ekiden.jp/topics/bfa6ff6ccc5fbed411e4d5f8f04a8d45e32d7653.html');
+assert.equal(hakoneEntry.entries.length,1);
+assert.equal(hakoneEntry.entries[0].title,'scheduleTeamEntry');
+assert.equal(hakoneEntry.entries[0].published,'2026-12-10');
+assert.equal(hakoneEntry.entries[0].source,'https://www.hakone-ekiden.jp/_assets/2026/68fa4648555752ea477a8b3387d2a1dd30f01441.pdf');
+assert.deepEqual(hakoneEntry.entries[0].athletes,hakoneAthletes);
+assert.ok(hakoneAthletes.every(name=>rosterKeys.has(athleteKey(name))));
+assert.equal(hakoneAthletes[2].codePointAt(1),0xFA11);
+const hakoneGrades=new Map([
+ ['工藤 慎作',4],['小平 敦之',4],['山﨑 一吹',4],
+ ['大和田 春',3],['瀬間 元輔',3],['山口 竣平',3],['吉倉 ナヤブ直希',3],
+ ['鈴木 琉胤',2],['多田 真',2],['堀野 正太',2],['山田 晃央',2],
+ ['上杉 敦史',1],['新妻 遼己',1],['本田 桜二郎',1],['増子 陽太',1],['若狭 奏汰',1]
+]);
+const rosterByKey=new Map(OFFICIAL_CLUB_ROSTER.map(row=>[athleteKey(row.name),row]));
+for(const [name,grade] of hakoneGrades)assert.equal(rosterByKey.get(athleteKey(name))?.grade,grade,name);
+for(const meet of COMPETITIONS){
+ for(const entry of meet.entries||[]){
+  for(const name of [...entry.athletes,...(entry.reserves||[])]){
+   const grade=rosterByKey.get(athleteKey(name))?.grade;
+   assert.ok([1,2,3,4].includes(grade),`${meet.id} ${name} grade ${grade}`);
+  }
+ }
+}
+for(const lang of ['ja','zh','zh-Hant']){
+ setLanguage(lang);
+ for(const year of [1,2,3,4])assert.equal(t('scheduleEntryYear',{year}),`${year}年`,lang);
+}
+setLanguage('ja');
+assert.equal(t('first'),'1年');
+setLanguage('zh');
+assert.equal(t('first'),'一年级');
+assert.equal(t('fourth'),'四年级');
+setLanguage('zh-Hant');
+assert.equal(t('first'),'一年級');
+assert.equal(t('fourth'),'四年級');
+setLanguage('ja');
 assert.equal(new Set(ROSTER.map(x=>x.name)).size,ROSTER.length);
 assert.equal(FEATURED.length,6);
 assert.ok(FEATURED.every(x=>ROSTER.some(a=>a.name===x)));
@@ -118,6 +179,11 @@ assert.match(GMAPS_EMBED_KEY,/^AIza[0-9A-Za-z_-]{20,}$/);
 assert.equal(streetViewEmbedUrl(panoSample),`https://www.google.com/maps/embed/v1/streetview?key=${encodeURIComponent(GMAPS_EMBED_KEY)}&location=35.217270,139.038400&heading=204&pitch=0&fov=90`);
 const appSource=readFileSync(join(dir,'js/app.js'),'utf8');
 assert.match(appSource,/function renderHomeCourseEntry/);
+assert.match(appSource,/schedule-athlete-grade/);
+assert.match(appSource,/function entryAthleteGradeLabel\(name\)\{[\s\S]*?return t\('scheduleEntryYear',\{year:grade\}\);\n\}/);
+assert.match(appSource,/entryAthleteItem\(name,entry\.orderedLegs/);
+assert.match(appSource,/2026-12-10.*第103回箱根駅伝のチームエントリー/);
+assert.match(appSource,/hakone-ekiden\.jp\/topics\/bfa6ff6ccc5fbed411e4d5f8f04a8d45e32d7653\.html/);
 assert.match(appSource,/cancelForumRender/);
 assert.match(appSource,/current==='forum'/);
 assert.doesNotMatch(appSource,/fan-board\.js/);
@@ -149,7 +215,7 @@ assert.ok(readFileSync(join(dir,'sql/optional-managed-content.sql'),'utf8').incl
 const indexHtml=readFileSync(join(dir,'index.html'),'utf8');
 setLanguage('ja');
 assert.equal([...indexHtml.matchAll(/<meta name="description" content="([^"]*)">/g)][0][1], t('metaDescription'));
-assert.match(indexHtml, /rel="canonical" href="https:\/\/ekiden-atlas\.github\.io\/"/);
+assert.match(indexHtml, /rel="canonical" href="https:\/\/ekiden-atlas\.org\/"/);
 assert.match(indexHtml, /property="og:title"/);
 assert.match(indexHtml, /property="og:description"/);
 assert.match(indexHtml, /property="og:url"/);
@@ -217,7 +283,7 @@ const distAll=distJs.map(name=>readFileSync(join(dir,'dist/js',name),'utf8')).jo
 for(const file of ['data/ekiden-course-hak.json','data/ekiden-course-izu.json','data/ekiden-course-zen.json','data/official-records.json','js/vendor/supabase.js'])assert.ok(distAll.includes(`"${file}":"${fileKey(file)}"`),file);
 const athletesPage=readFileSync(join(dir,'dist/athletes/index.html'),'utf8');
 assert.match(athletesPage, /<base href="\/">/);
-assert.match(athletesPage, /rel="canonical" href="https:\/\/ekiden-atlas\.github\.io\/athletes\/"/);
+assert.match(athletesPage, /rel="canonical" href="https:\/\/ekiden-atlas\.org\/athletes\/"/);
 assert.match(athletesPage, /選手一覧 \| EKIDEN ATLAS/);
 assert.match(readFileSync(join(dir,'dist/schedule/index.html'),'utf8'), /大会予定 \| EKIDEN ATLAS/);
 assert.match(readFileSync(join(dir,'dist/admin/index.html'),'utf8'), /noindex,nofollow/);
@@ -225,7 +291,7 @@ const sitemap=readFileSync(join(dir,'dist/sitemap.xml'),'utf8');
 assert.match(readFileSync(join(dir,'dist/forum/index.html'),'utf8'), /交流スペース \| EKIDEN ATLAS/);
 const hakPage=readFileSync(join(dir,'dist/ekiden/hak/index.html'),'utf8');
 assert.match(hakPage, /箱根駅伝：コースと高低差 \| EKIDEN ATLAS/);
-assert.match(hakPage, /rel="canonical" href="https:\/\/ekiden-atlas\.github\.io\/ekiden\/hak\/"/);
+assert.match(hakPage, /rel="canonical" href="https:\/\/ekiden-atlas\.org\/ekiden\/hak\/"/);
 assert.match(hakPage, /<base href="\/">/);
 assert.match(hakPage, /href="style\.css\?v=/);
 assert.match(hakPage, /src="js\/app\.js\?v=/);
@@ -237,14 +303,14 @@ for(const shell of ['results','archive','archive/school','archive/alltime','arch
  assert.match(html, /<base href="\/">/, shell);
  assert.match(html, /src="js\/app\.js\?v=/, shell);
 }
-assert.match(readFileSync(join(dir,'dist/ekiden/index.html'),'utf8'), /rel="canonical" href="https:\/\/ekiden-atlas\.github\.io\/archive\/"/);
-assert.match(readFileSync(join(dir,'dist/history/index.html'),'utf8'), /rel="canonical" href="https:\/\/ekiden-atlas\.github\.io\/archive\/alltime\/"/);
+assert.match(readFileSync(join(dir,'dist/ekiden/index.html'),'utf8'), /rel="canonical" href="https:\/\/ekiden-atlas\.org\/archive\/"/);
+assert.match(readFileSync(join(dir,'dist/history/index.html'),'utf8'), /rel="canonical" href="https:\/\/ekiden-atlas\.org\/archive\/alltime\/"/);
 const notFound=readFileSync(join(dir,'dist/404.html'),'utf8');
 assert.match(notFound, /<base href="\/">/);
 assert.match(notFound, /noindex,nofollow/);
 assert.match(notFound, /src="js\/app\.js\?v=/);
 assert.doesNotMatch(readFileSync(join(dir,'dist/index.html'),'utf8'), /<base /);
-for(const path of ['https://ekiden-atlas.github.io/','https://ekiden-atlas.github.io/athletes/','https://ekiden-atlas.github.io/schedule/','https://ekiden-atlas.github.io/archive/school/','https://ekiden-atlas.github.io/privacy/','https://ekiden-atlas.github.io/forum/','https://ekiden-atlas.github.io/ekiden/hak/','https://ekiden-atlas.github.io/ekiden/izu/','https://ekiden-atlas.github.io/ekiden/zen/']){
+for(const path of ['https://ekiden-atlas.org/','https://ekiden-atlas.org/athletes/','https://ekiden-atlas.org/schedule/','https://ekiden-atlas.org/archive/school/','https://ekiden-atlas.org/privacy/','https://ekiden-atlas.org/forum/','https://ekiden-atlas.org/ekiden/hak/','https://ekiden-atlas.org/ekiden/izu/','https://ekiden-atlas.org/ekiden/zen/']){
  assert.ok(sitemap.includes(`<loc>${path}</loc>`), path);
 }
 assert.doesNotMatch(sitemap, /\/admin\//);
@@ -293,7 +359,7 @@ preferPathUrl();
 assert.equal(history.url,'/');
 const robots=readFileSync(join(dir,'dist/robots.txt'),'utf8');
 assert.match(robots, /Disallow: \/admin\//);
-assert.match(robots, /Sitemap: https:\/\/ekiden-atlas\.github\.io\/sitemap\.xml/);
+assert.match(robots, /Sitemap: https:\/\/ekiden-atlas\.org\/sitemap\.xml/);
 console.log('PASS: roster, races, bilingual essentials, time parsing, no secrets or copied media, RLS migration present.');
 {const r=spawnSync(process.execPath,['tests/recent-updates.mjs'],{cwd:dir,encoding:'utf8'});assert.equal(r.status,0,r.stderr||r.stdout);}
 {const r=spawnSync(process.execPath,['tests/ai-assistant.mjs'],{cwd:dir,encoding:'utf8'});assert.equal(r.status,0,r.stderr||r.stdout);}

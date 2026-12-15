@@ -1,21 +1,29 @@
+import {isChuo} from './team.js';
 import {COMPETITIONS} from '../data/competition-schedule.js';
 import {EKIDEN_COURSES} from '../data/ekiden-courses.js';
 import {profileGrowthEvents,renderAthleteComparison} from './analysis-charts.js';
 import {athletes,ekiden,athleteKey,officialAthleteName,parseTime,personalResults,specialtyPbs} from './data.js';
 import {meetLabel,recordLabel} from './record-names.js';
 
-const storageKey='atlas-athlete-watch';
+const storageKey=()=>isChuo?'atlas-athlete-watch-chuo':'atlas-athlete-watch';
 const readSaved=()=>{
  try{
-   const value=JSON.parse(localStorage.getItem(storageKey));
+   const value=JSON.parse(localStorage.getItem(storageKey()));
    // Older saves stored nameSearch keys; map reviewed variants onto the shared athlete key.
    return new Set(Array.isArray(value)?value.filter(item=>typeof item==='string').map(athleteKey):[]);
  }catch{return new Set();}
 };
-const saved=readSaved();
+let saved=readSaved();
 const comparison=new Set();
 let event='5000m';
 const seasonFilters={name:'',year:'',event:''};
+export function resetWatchState(){
+ saved=readSaved();
+ comparison.clear();
+ seasonFilters.name='';
+ seasonFilters.year='';
+ seasonFilters.event='';
+}
 
 export function setWatchSeasonFilter(field,value){
  if(Object.hasOwn(seasonFilters,field))seasonFilters[field]=value;
@@ -26,7 +34,7 @@ export function toggleWatched(name){
  const key=athleteKey(name);
  if(saved.delete(key))comparison.delete(key);
  else saved.add(key);
- try{localStorage.setItem(storageKey,JSON.stringify([...saved]));}catch{}
+ try{localStorage.setItem(storageKey(),JSON.stringify([...saved]));}catch{}
 }
 
 export function setCompared(name,checked){
@@ -91,7 +99,7 @@ function renderWatchUpdates(watched, results, {t,E,sourceLink,today,competitionD
  const firstDay=cutoff.toISOString().slice(0,10);
  const recent=results.filter(row=>names.has(athleteKey(row.name))&&usable(row)&&
    /^\d{4}-\d{2}-\d{2}$/.test(row.date)&&row.date>=firstDay&&row.date<=today).sort(byDate).slice(0,12);
- const upcoming=COMPETITIONS.filter(meet=>(meet.end||meet.start)>=today)
+ const upcoming=(isChuo?[]:COMPETITIONS).filter(meet=>(meet.end||meet.start)>=today)
    .sort((a,b)=>a.start.localeCompare(b.start)).flatMap(meet=>{
      const entries=(meet.entries||[]).flatMap(entry=>{
        const entered=entry.athletes.map(name=>names.get(athleteKey(name))).filter(Boolean);

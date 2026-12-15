@@ -15,9 +15,10 @@ import { fileURLToPath } from 'node:url';
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const { VERIFIED_WORLD_RANKINGS } = await import(path.join(repoRoot, 'data/world-ranking-snapshot.js'));
+const { CHUO_WORLD_RANKINGS } = await import(path.join(repoRoot, 'data/chuo-world-ranking-snapshot.js'));
 
 const problems = [];
-for (const row of VERIFIED_WORLD_RANKINGS) {
+for (const row of [...VERIFIED_WORLD_RANKINGS, ...CHUO_WORLD_RANKINGS]) {
   if (!row.athlete_name || !row.event_name || !row.ranking_date) {
     problems.push({ row, reason: 'missing_core_fields' });
   }
@@ -34,6 +35,7 @@ console.log(JSON.stringify({
   policy: 'no_automated_wa_scrape_v1',
   reason: 'No clear World Athletics licence for third-party redistribution of weekly rankings; no public API. Manual dated snapshot + outbound links only.',
   snapshotRows: VERIFIED_WORLD_RANKINGS.length,
+  chuoSnapshotRows: CHUO_WORLD_RANKINGS.length,
   problems,
   manualChecklist: [
     'Open each athlete event ranking page for the new Wednesday rankDate.',

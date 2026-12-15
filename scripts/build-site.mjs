@@ -3,12 +3,15 @@ import {cp,mkdir,readFile,readdir,rm,writeFile} from 'node:fs/promises';
 import {join,relative} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {build} from 'esbuild';
+import {collectHistoryPages} from './lib/history-pages.mjs';
+import {seasonHistoryPath} from '../js/history-pages.js';
+import {meetLabel,recordLabel} from '../js/record-names.js';
 
 const root=new URL('../',import.meta.url),out=new URL('../dist/',import.meta.url);
 await rm(out,{recursive:true,force:true});
 await mkdir(out,{recursive:true});
 // Source JS is bundled below; only the vendored SDK is copied as-is.
-for(const file of ['index.html','style.css','favicon.svg','.nojekyll','js/vendor','data','assets']){
+for(const file of ['index.html','style.css','favicon.svg','.nojekyll','CNAME','js/vendor','data','assets']){
  await cp(new URL(file,root),new URL(file,out),{recursive:true});
 }
 for(const file of ['js/ekiden-course.js','data/ekiden-course-hak.json','data/ekiden-course-izu.json','data/ekiden-course-zen.json']){
@@ -29,7 +32,8 @@ if(analyticsToken){
 const {writeRecentUpdates}=await import('./lib/recent-updates.mjs');
 await writeRecentUpdates(new URL('data/recent-updates.js',out));
 const versions=await versionStaticFiles();
-await bundleScripts(versions);
+const historyPages=await collectHistoryPages(new URL('data/official-records.json',out));
+await bundleScripts(versions,historyPages.filter(page=>page.name&&page.rows.length).map(page=>page.path));
 await versionStylesheet(versions);
 for(const file of ['js/app.js','js/ekiden-race-dialog.js','favicon.svg'])versions[file]=hashOf(await readFile(new URL(file,out)));
 const buildId=await contentHash(out);
@@ -65,6 +69,7 @@ const shellRoutes=[
 ];
 const homeHtml=await readFile(new URL('index.html',out),'utf8');
 for(const route of shellRoutes) await writeShell(route.head,route.head!=='home');
+for(const page of historyPages)await writeHistoryPage(page);
 // Aliases are real files too. Metadata still points at the canonical path.
 for(const head of ['ekiden','archive/ekiden','history']) await writeShell(head,true);
 let notFound=stampRoute(homeHtml,describeRoute('home'),true);
@@ -86,15 +91,16 @@ await writeFile(new URL('robots.txt',out),`User-agent: *
 Allow: /
 Disallow: /admin/
 
-Sitemap: https://ekiden-atlas.github.io/sitemap.xml
+Sitemap: https://ekiden-atlas.org/sitemap.xml
 `);
 if(t('metaDescription')!==describeRoute('home').description)throw new Error('Home description drifted from i18n.');
 const REQUIRED_ARTIFACT_FILES=[
- 'index.html','404.html','style.css','favicon.svg','.nojekyll','robots.txt','sitemap.xml',
+ 'index.html','404.html','style.css','favicon.svg','.nojekyll','CNAME','robots.txt','sitemap.xml',
  'js/app.js','js/ekiden-race-dialog.js','js/vendor/supabase.js',
  'data/ekiden-course-hak.json','data/ekiden-course-izu.json','data/ekiden-course-zen.json',
  'assets/fonts/allura-liene.woff2',
  'athletes/index.html','schedule/index.html','results/index.html',
+ ...historyPages.map(({path})=>diskPath(path)+'index.html'),
  'archive/index.html','archive/school/index.html','archive/alltime/index.html','archive/charts/index.html','archive/ekiden/index.html',
  'guide/index.html','submissions/index.html','fans/index.html','forum/index.html',
  'privacy/index.html','terms/index.html','security/index.html','admin/index.html',
@@ -123,6 +129,7 @@ async function filesUnder(directory, acc=[]){
 function hashOf(buffer){return createHash('sha256').update(buffer).digest('hex').slice(0,12);}
 // data/*.js modules may import each other; hash each one after its own imports carry their keys.
 async function versionStaticFiles(){
+ const {transform}=await import('esbuild');
  const versions={};
  const dataDir=new URL('data/',out);
  const pending=new Map();
@@ -133,9 +140,16 @@ async function versionStaticFiles(){
     const code=await readFile(file,'utf8');
     const specs=[...code.matchAll(/(?:\bfrom\s+|\bimport\s*\(\s*|\bimport\s+)(['"])\.\/([^'"?]+\.js)\1/g)].map(match=>match[2]);
     const keys=Object.fromEntries(await Promise.all(specs.map(async spec=>[spec,await versionData(spec)])));
-    const next=code.replace(/(\bfrom\s+|\bimport\s*\(\s*|\bimport\s+)(['"])\.\/([^'"?]+\.js)\2/g,(full,prefix,quote,spec)=>`${prefix}${quote}./${spec}?v=${keys[spec]}${quote}`);
+    const rewritten=code.replace(/(\bfrom\s+|\bimport\s*\(\s*|\bimport\s+)(['"])\.\/([^'"?]+\.js)\2/g,(full,prefix,quote,spec)=>`${prefix}${quote}./${spec}?v=${keys[spec]}${quote}`);
+    const {code:next}=await transform(rewritten,{loader:'js',minify:true,charset:'utf8',legalComments:'none'});
     if(next!==code)await writeFile(file,next);
     return hashOf(next);
+   }
+   if(name.endsWith('.json')){
+    const raw=await readFile(file,'utf8');
+    const next=JSON.stringify(JSON.parse(raw));
+    if(next.length<raw.length)await writeFile(file,next);
+    return hashOf(next.length<raw.length?next:raw);
    }
    return hashOf(await readFile(file));
   })());
@@ -151,7 +165,7 @@ async function versionStaticFiles(){
 }
 // Bundle and minify the app. Dynamic imports stay separate chunks (catalog, course map,
 // forum, zh-Hant copy). data/*.js stay their own files with their own cache keys.
-async function bundleScripts(versions){
+async function bundleScripts(versions,historyProfiles){
  const dataModules={
   name:'versioned-data-modules',
   setup(api){
@@ -168,22 +182,24 @@ async function bundleScripts(versions){
   entryNames:'[name]',
   // Chunks sit next to the entries, so import.meta.url-relative paths (../data/, ./vendor/) still resolve.
   chunkNames:'[name]-[hash]',
-  bundle:true,splitting:true,format:'esm',minify:true,target:'es2022',
+  bundle:true,splitting:true,format:'esm',minify:true,charset:'utf8',target:'es2022',
   legalComments:'none',logLevel:'warning',
   // Only files fetched by URL at runtime need the map; module imports carry their key in the specifier.
-  define:{__ASSET_VERSIONS__:JSON.stringify(Object.fromEntries(Object.entries(versions).filter(([file])=>/^data\/.+\.json$|^js\/vendor\/.+\.js$/.test(file))))},
+  define:{__ATLAS_HISTORY_PROFILES__:JSON.stringify(historyProfiles),__ASSET_VERSIONS__:JSON.stringify(Object.fromEntries(Object.entries(versions).filter(([file])=>/^data\/.+\.json$|^js\/vendor\/.+\.js$|^assets\/landmarks\/.+\.webp$/.test(file))))},
   plugins:[dataModules]
  });
 }
 async function versionStylesheet(versions){
+ const {transform}=await import('esbuild');
  const file=new URL('style.css',out);
  const css=await readFile(file,'utf8');
- const next=css.replace(/url\((['"]?)([^'")]+)\1\)/g,(full,quote,url)=>{
+ const versioned=css.replace(/url\((['"]?)([^'")]+)\1\)/g,(full,quote,url)=>{
   if(url.startsWith('data:')||url.includes('?v='))return full;
   const key=versions[url];
   if(!key)throw new Error(`style.css references ${url} without a cache key`);
   return `url(${quote}${url}?v=${key}${quote})`;
  });
+ const {code:next}=await transform(versioned,{loader:'css',minify:true,charset:'utf8'});
  await writeFile(file,next);
  versions['style.css']=hashOf(next);
 }
@@ -203,6 +219,69 @@ async function writeShell(head,nested){
  await writeFile(new URL('index.html',directory),html);
  if(nested)assertDocumentBase(html,`${head}/index.html`);
 }
+function diskPath(path){
+ return decodeURIComponent(path.slice(1));
+}
+
+async function writeHistoryPage(page){
+ const {head,team,name,year,years,rows,path}=page;
+ const params=new URLSearchParams(name?{name}:{});
+ const described=describeRoute(head,params,{snapshot:page});
+ let html=stampRoute(homeHtml,described,true);
+ const directory=new URL(path.slice(1),out);
+ if(years||rows.length){
+  const snapshot=renderHistory(page);
+  const loading='<div class="loading"><span data-i18n="loading">読み込み中…</span></div>';
+  if(!html.includes(loading))throw new Error('Missing default loading shell for '+path);
+  html=html.replace(loading,()=>snapshot);
+ }
+ await mkdir(directory,{recursive:true});
+ assertDocumentBase(html,path);
+ await writeFile(new URL('index.html',directory),html);
+}
+
+function renderHistory({head,team,name,year,years,rows}){
+ const normalPage='/'+head+'/'+(team==='chuo'?'?team=chuo':'');
+ const label={athletes:'navAthletes',archive:'navArchive',results:'navResults'}[head];
+ const back=year?seasonHistoryPath(head,team):normalPage;
+ const title=name||[year,t(year?'historyPreview':'historySeasons')].filter(Boolean).join(' · ');
+ const body=years
+  ? `<ul class="history-season-list">${years.map(value=>`<li><a href="${seasonHistoryPath(head,team,value)}">${value}</a></li>`).join('')}</ul>`
+  : head==='archive'?rows.map(renderRelayHistory).join(''):renderResultHistory(rows.slice(0,40),!name);
+ return `<section class="wrap section" data-history-prerender>
+  <a class="btn btn-sm" href="${back}" data-i18n="${year?'historySeasons':label}">${escapeHtml(t(year?'historySeasons':label))}</a>
+  <h1>${escapeHtml(title)}</h1>
+  ${name?`<h2 data-i18n="historyPreview">${escapeHtml(t('historyPreview'))}</h2>`:''}
+  ${body}
+ </section>`;
+}
+
+function renderResultHistory(rows,showAthlete){
+ const columns=[...(showAthlete?['profile']:[]),'date','meet','event','resultMark','rank','source'];
+ return historyTable(columns,rows.map(row=>[
+  ...(showAthlete?[escapeHtml(row.name)]:[]),
+  escapeHtml(row.date||row.year),escapeHtml(meetLabel(row.meet)),escapeHtml(recordLabel(row.event)),
+  escapeHtml(row.time),escapeHtml(row.rank??'—'),historySource(row.source)
+ ]));
+}
+
+function renderRelayHistory(row){
+ const title=row.meet?meetLabel(row.meet):t({hak:'introHak',izu:'introIzu',zen:'introZen',other:'otherEkiden'}[row.race]);
+ const legs=row.legs.map(leg=>[leg.leg,leg.name,leg.time,leg.rank??'—'].map(value=>escapeHtml(value??'—')));
+ return `<article class="race-detail"><h2>${escapeHtml(title)}</h2>
+  <p>${escapeHtml(t('teamRank'))} ${escapeHtml(row.rank??'—')} · ${escapeHtml(row.total||'—')} · ${historySource(row.source)}</p>
+  ${legs.length?historyTable(['section','profile','resultMark','legRank'],legs):''}</article>`;
+}
+
+function historySource(source){
+ return `<a href="${escapeAttr(source)}" target="_blank" rel="noopener noreferrer" data-i18n="viewSource">${escapeHtml(t('viewSource'))}</a>`;
+}
+
+function historyTable(columns,rows){
+ return `<div class="table-wrap"><table class="data-table"><thead><tr>${columns.map(key=>`<th scope="col" data-i18n="${key}">${escapeHtml(t(key))}</th>`).join('')}</tr></thead>
+  <tbody>${rows.map(cells=>`<tr>${cells.map(cell=>`<td>${cell}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+}
+
 function assertDocumentBase(html,label){
  if(!html.includes('<base href="/">')) throw new Error(`${label} is missing <base href="/">`);
  if(!/href="style\.css(?:\?v=[0-9a-f]+)?"/.test(html)) throw new Error(`${label} stylesheet is not a root-relative style.css URL`);

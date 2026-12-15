@@ -1,7 +1,8 @@
+import {historyPageAt} from './history-pages.js';
 import {t,language,languageTag} from './i18n.js';
 import {canonicalAthleteName} from './athlete-names.js';
 
-export const SITE_ORIGIN = 'https://ekiden-atlas.github.io';
+export const SITE_ORIGIN = 'https://ekiden-atlas.org';
 
 const LOCALES = {ja:'ja_JP',zh:'zh_CN','zh-Hant':'zh_TW'};
 const ARCHIVE = {
@@ -76,6 +77,11 @@ export function describeRoute(head, params=new URLSearchParams(), extras={}){
       pathname=`/ekiden/${course[1]}/`;
     }
   }
+  const snapshot=extras.snapshot;
+  if(snapshot){
+    pathname=snapshot.path;
+    if(!snapshot.name)title=`${snapshot.year||t('historySeasons')} · ${title}`;
+  }
   return {title, description, pathname, robots, canonical:SITE_ORIGIN+pathname};
 }
 
@@ -105,7 +111,8 @@ function property(name, content){
 }
 
 export function applyRouteMeta(head, params, extras){
-  const metaInfo = describeRoute(head, params, extras);
+  const snapshot=globalThis.location?.hash?null:historyPageAt(globalThis.location?.pathname);
+  const metaInfo = describeRoute(head, params, snapshot?{...extras,snapshot}:extras);
   if(typeof document==='undefined' || !document.head) return metaInfo;
   document.documentElement.lang = languageTag();
   document.title = metaInfo.title;
