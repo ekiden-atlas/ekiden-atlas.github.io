@@ -369,9 +369,14 @@ export async function mountEkiden3D(host,{raceId,raceName,leg,color='#c95b68',tr
   st.map=map;
   map.addControl(new maplibregl.NavigationControl({visualizePitch:true}),'bottom-right');
 
-  // Stop auto-camera if user manually drags/zooms the 3D scene.
-  map.on('dragstart',()=>{st.freeCam=true;});
-  map.on('wheel',()=>{st.freeCam=true;});
+  // Let MapLibre finish button, wheel and pinch gestures before recentering.
+  let followZoom=map.getZoom();
+  map.on('zoomend',()=>{
+    if(st.camera!=='overview')followZoom=map.getZoom();
+  });
+  map.on('dragstart',e=>{
+    if(!(e.originalEvent?.touches?.length>1))st.freeCam=true;
+  });
 
   function nodeAtKm(km){
     let best=timeline.nodes[0],bestDiff=Infinity;
@@ -441,13 +446,13 @@ export async function mountEkiden3D(host,{raceId,raceName,leg,color='#c95b68',tr
     if(progSrc){
       progSrc.setData({type:'Feature',geometry:{type:'LineString',coordinates:buildProgressCoords(sample)}});
     }
-    if(moveCamera&&!st.freeCam&&st.camera!=='overview'){
+    if(moveCamera&&!map.isMoving()&&!map.isZooming()&&!st.freeCam&&st.camera!=='overview'){
       if(dt>0&&st.camera==='chase')st.smoothBearing=followBearing(st.smoothBearing,sample.bearing,dt);
       map.jumpTo({
         center:[sample.lon,sample.lat],
         bearing:st.smoothBearing,
         pitch:48,
-        zoom:13.6
+        zoom:followZoom
       });
     }
   }
@@ -465,7 +470,7 @@ export async function mountEkiden3D(host,{raceId,raceName,leg,color='#c95b68',tr
         center:[sample.lon,sample.lat],
         bearing:st.smoothBearing,
         pitch:48,
-        zoom:13.6,
+        zoom:followZoom,
         duration:0
       });
     }
