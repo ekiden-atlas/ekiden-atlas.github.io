@@ -141,7 +141,11 @@ def make_sv(l,path,cd,sts,sname,ename):
         pt=point_at(path,cd,al)
         a=point_at(path,cd,min(L,al+30));b=point_at(path,cd,max(0,al-30)) if al+30>L else pt
         hd=bearing(pt,a) if al+30<=L else bearing(point_at(path,cd,max(0,al-30)),pt)
-        res.append({'lat':round(pt[0],6),'lng':round(pt[1],6),'heading':int(round(hd))%360,'label':p['label']})
+        mark={'lat':round(pt[0],6),'lng':round(pt[1],6),'heading':int(round(hd))%360,'label':p['label']}
+        # Keep a verified panorama viewpoint separate from the point snapped to the course.
+        if 'viewpoint' in p:
+            mark['viewpoint']=p['viewpoint']
+        res.append(mark)
     return res,notes
 def build(cid):
     d=json.load(open(f'{REPO}/data/ekiden-course-{cid}.json'))

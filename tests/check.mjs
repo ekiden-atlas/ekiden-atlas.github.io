@@ -176,6 +176,9 @@ assert.equal(streetViewPanoUrl(panoSample),'https://www.google.com/maps/@?api=1&
 assert.equal(streetViewEmbedUrl(panoSample,''),'');
 assert.equal(streetViewEmbedUrl(panoSample),'');
 assert.equal(streetViewEmbedUrl(panoSample,'test-key'),'https://www.google.com/maps/embed/v1/streetview?key=test-key&location=35.217270,139.038400&heading=204&pitch=0&fov=90');
+const panoNearMarker={...panoSample,viewpoint:[35.21731,139.03845]};
+assert.equal(new URL(streetViewPanoUrl(panoNearMarker)).searchParams.get('viewpoint'),'35.217310,139.038450');
+assert.equal(new URL(streetViewEmbedUrl(panoNearMarker,'test-key')).searchParams.get('location'),'35.217310,139.038450');
 const appSource=readFileSync(join(dir,'js/app.js'),'utf8');
 assert.match(appSource,/function renderHomeCourseEntry/);
 assert.match(appSource,/schedule-athlete-grade/);

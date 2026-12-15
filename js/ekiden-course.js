@@ -48,14 +48,17 @@ export function courseText(value, lang){
   const key=lang||language();
   return value[key]||value.zh||'';
 }
+function streetViewCoordinates(point){
+  return (point.viewpoint??[point.lat,point.lng]).map(coordinate=>Number(coordinate).toFixed(6)).join(',');
+}
 export function streetViewPanoUrl(point){
-  const lat=Number(point.lat).toFixed(6),lng=Number(point.lng).toFixed(6),heading=Math.round(Number(point.heading))%360;
-  return `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${lat},${lng}&heading=${heading}`;
+  const heading=Math.round(Number(point.heading))%360;
+  return `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${streetViewCoordinates(point)}&heading=${heading}`;
 }
 export function streetViewEmbedUrl(point,key=GMAPS_EMBED_KEY){
   if(!key)return '';
-  const lat=Number(point.lat).toFixed(6),lng=Number(point.lng).toFixed(6),heading=Math.round(Number(point.heading))%360;
-  return `https://www.google.com/maps/embed/v1/streetview?key=${encodeURIComponent(key)}&location=${lat},${lng}&heading=${heading}&pitch=0&fov=90`;
+  const heading=Math.round(Number(point.heading))%360;
+  return `https://www.google.com/maps/embed/v1/streetview?key=${encodeURIComponent(key)}&location=${streetViewCoordinates(point)}&heading=${heading}&pitch=0&fov=90`;
 }
 export function formatPace(timeStr,km){
   const sec=parseTime(timeStr);
