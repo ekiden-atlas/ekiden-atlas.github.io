@@ -114,22 +114,58 @@ const basicProfiles={
   '26_Tzu_Chieh_Chien':['文学部・人文社会学科-英語文学文化専攻','2007-04-05','かん しけつ'],
 };
 
+const students = profiles.map(([id,name,grade,high_school,...marks])=>{
+  const source=CHUO_SOURCE+'player/?p_name='+id;
+  const profile={id:'chuo:'+id,name,grade,high_school,gender:'男',block:'長距離',
+    clubSource:source,source_url:source,_profileSources:{high_school:CHUO_ROSTER_SOURCE},_pbSources:{}};
+  if(basicProfiles[id]){
+    const [affiliation,birthday,reading,birthdaySource]=basicProfiles[id];
+    if(affiliation){
+      profile.affiliation=affiliation;
+      profile._profileSources.affiliation=gradeSources[grade];
+    }
+    if(birthday){
+      profile.birthday=birthday;
+      profile._profileSources.birthday=birthdaySource||hakoneGuideSource;
+    }
+    if(reading)profile.reading=reading;
+  }
+  if(mainEvents[id]){
+    const [event,eventSource]=mainEvents[id];
+    profile.mainEvent=event;
+    profile._profileSources.mainEvent=eventSource;
+  }
+  const fields=['pb5000','pb10000','pbHalf','pb1500'];
+  fields.forEach((field,index)=>{
+    if(!marks[index])return;
+    profile[field]=marks[index];
+    profile._pbSources[field]=CHUO_ROSTER_SOURCE;
+  });
+  profile.specialtyPbs=['3000m障害','3000m'].flatMap((event,index)=>{
+    const time=marks[fields.length+index];
+    return time?[{event,time,source:CHUO_ROSTER_SOURCE}]:[];
+  });
+  return profile;
+});
+
 const chuoHakone102Entry='https://www.kgrr.org/files/upload/202512/102teamentry.pdf';
 const chuoGraduation2026='https://www.chuo-u.ac.jp/activities/sportspromotion/news/2025/12/83748/';
+const jaaf202610000='https://www.jaaf.or.jp/files/competition/document/2031-7.pdf';
 // 2026 graduating class (Hakone 102 4th-year entries) matching Waseda's 2026 alumni schema.
 const alumni2026=[
-  ['22_Tameike_Ita','溜池 一太','洛南','文学部','2003-09-23','ためいけ いった','13:25.11','27:52.18','1:03:18',''],
+  ['22_Tameike_Ita','溜池 一太','洛南','SGH','2003-09-23','ためいけ いった','13:25.11','27:52.18','1:03:18','',jaaf202610000,'https://www.hakone-ekiden.jp/record/person.php?rid=7490'],
   ['22_Yoshii_Shunsuke','吉居 駿恭','仙台育英学園','法学部','2003-04-08','よしい しゅんすけ','13:22.01','27:44.48','1:03:45',''],
   ['22_Yoshinaka_Yuta','吉中 祐太','豊浦','文学部','2003-10-30','よしなか ゆうた','13:31.73','28:23.21','1:00:45',''],
   ['22_Shirakawa_Hinata','白川 陽大','大塚','文学部','2004-01-26','しらかわ ひなた','13:52.70','28:45.07','1:01:34',''],
   ['22_Orii_Kosei','折居 幸成','横須賀（神奈川）','法学部','2003-10-13','おりい こうせい','14:19.20','29:40.12','1:02:45',''],
-].map(([id,name,high_school,affiliation,birthday,reading,pb5000,pb10000,pbHalf,pb1500])=>{
+].map(([id,name,high_school,affiliation,birthday,reading,pb5000,pb10000,pbHalf,pb1500,affSource,clubSource])=>{
   const profile={
     id:'chuo:'+id,name,grade:null,high_school,gender:'男',block:'長距離',
     affiliation,birthday,reading,
     graduation_year:2026,graduation_source:chuoGraduation2026,
-    source_url:chuoGraduation2026,
-    _profileSources:{high_school:chuoHakone102Entry,affiliation:chuoGraduation2026,birthday:chuoGraduation2026},
+    source_url:clubSource||chuoGraduation2026,
+    ...(clubSource?{clubSource}:{}),
+    _profileSources:{high_school:chuoHakone102Entry,affiliation:affSource||chuoGraduation2026,birthday:chuoGraduation2026},
     _pbSources:{},
     specialtyPbs:[],
   };
@@ -141,44 +177,9 @@ const alumni2026=[
   return profile;
 });
 
-export const CHUO_ATHLETES = [
-  ...profiles.map(([id,name,grade,high_school,...marks])=>{
-    const source=CHUO_SOURCE+'player/?p_name='+id;
-    const profile={id:'chuo:'+id,name,grade,high_school,gender:'男',block:'長距離',
-      clubSource:source,source_url:source,_profileSources:{high_school:CHUO_ROSTER_SOURCE},_pbSources:{}};
-    if(basicProfiles[id]){
-      const [affiliation,birthday,reading,birthdaySource]=basicProfiles[id];
-      if(affiliation){
-        profile.affiliation=affiliation;
-        profile._profileSources.affiliation=gradeSources[grade];
-      }
-      if(birthday){
-        profile.birthday=birthday;
-        profile._profileSources.birthday=birthdaySource||hakoneGuideSource;
-      }
-      if(reading)profile.reading=reading;
-    }
-    if(mainEvents[id]){
-      const [event,eventSource]=mainEvents[id];
-      profile.mainEvent=event;
-      profile._profileSources.mainEvent=eventSource;
-    }
-    const fields=['pb5000','pb10000','pbHalf','pb1500'];
-    fields.forEach((field,index)=>{
-      if(!marks[index])return;
-      profile[field]=marks[index];
-      profile._pbSources[field]=CHUO_ROSTER_SOURCE;
-    });
-    profile.specialtyPbs=['3000m障害','3000m'].flatMap((event,index)=>{
-      const time=marks[fields.length+index];
-      return time?[{event,time,source:CHUO_ROSTER_SOURCE}]:[];
-    });
-    return profile;
-  }),
-  ...alumni2026,
-];
+export const CHUO_ATHLETES = [...students, ...alumni2026];
 
-const athleteById=new Map(CHUO_ATHLETES.map(athlete=>[athlete.id.slice(5),athlete]));
+const athleteById=new Map(students.map(athlete=>[athlete.id.slice(5),athlete]));
 
 export const CHUO_LEADERSHIP_SOURCE = 'https://chuo-tf.com/member-long/4th-grade/';
 export const CHUO_LEADERSHIP = [
