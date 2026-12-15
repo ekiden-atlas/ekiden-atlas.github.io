@@ -32,7 +32,7 @@ const {followBearing,advanceTime}=await import("../js/ekiden-3d.js");
 assert.equal(advanceTime(0,0.5,40,100),20);
 assert.equal(advanceTime(99,1,40,100),100);
 assert.ok(followBearing(359,1,0.1)>359);
-assert.ok(followBearing(0,120,0.1)<=4.801);
+assert.ok(followBearing(0,120,0.1)<=1.201);
 {
  const {EKIDEN_LANDMARKS}=await import("../data/ekiden-landmarks.js");
  const course=JSON.parse(readFileSync(new URL("../data/ekiden-course-hak.json",import.meta.url)));

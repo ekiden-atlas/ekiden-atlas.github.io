@@ -1537,3 +1537,10 @@ body {
   .team-picker { padding: 22px 18px 20px; border-radius: 20px; }
   .team-picker-grid { grid-template-columns: 1fr; }
 }
+
+.ec3d-stops{display:flex;flex-wrap:wrap;align-items:center;gap:6px;background:#1b1519;color:#eadfe3;padding:8px 14px;font-size:13px}
+.ec3d-stops button{font:inherit;background:#342830;color:white;border:1px solid #665660;border-radius:10px;padding:8px;min-height:40px;cursor:pointer}
+.ec3d-stops b{color:#ffe0a4}
+.ec3d-stops button:is(:hover,:focus-visible,[aria-current]){border-color:#ffd166;background:#583542}
+.ec3d-seg{flex-wrap:wrap}
+@media(max-width:520px){.ec3d-seg button{padding-inline:6px}.ec3d-stops span{width:100%}.ec3d-landmark{max-width:90%;white-space:normal}}

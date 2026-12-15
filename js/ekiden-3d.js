@@ -41,7 +41,7 @@ function lerpAngle(a,b,t){
 // Limit yaw in real seconds even when playback is accelerated.
 export function followBearing(from,target,dt){
   const delta=Math.abs((target-from+540)%360-180);
-  return lerpAngle(from,target,Math.min(1-Math.exp(-dt/0.48),48*dt/Math.max(delta,0.001)));
+  return lerpAngle(from,target,Math.min(1-Math.exp(-dt/1.2),12*Math.min(dt,0.2)/Math.max(delta,0.001)));
 }
 
 export function advanceTime(elapsed,dt,speed,total){
@@ -230,8 +230,8 @@ export async function mountEkiden3D(host,{raceId,raceName,leg,color='#c95b68',tr
   const overallBearing=bearingDeg(timeline.nodes[0].lat,timeline.nodes[0].lon,timeline.nodes.at(-1).lat,timeline.nodes.at(-1).lon);
   const st={
     host,abort,map:null,raf:0,
-    playing:true,speed:40,camera:'chase',basemap:'photo',
-    elapsed:0,lastTs:0,smoothBearing:timeline.nodes[0].bearing,
+    playing:!window.matchMedia('(prefers-reduced-motion: reduce)').matches,speed:15,camera:'stable',basemap:'photo',
+    elapsed:0,lastTs:0,smoothBearing:overallBearing,
     freeCam:false,marker:null,pins:[]
   };
   active=st;
@@ -261,7 +261,8 @@ export async function mountEkiden3D(host,{raceId,raceName,leg,color='#c95b68',tr
       </div>
       <div class="ec3d-top-actions">
         <div class="ec3d-seg" role="group" aria-label="${E(tr('ec3dCamera'))}">
-          <button type="button" data-cam="chase" aria-pressed="true">${E(tr('ec3dCamChase'))}</button>
+          <button type="button" data-cam="stable" aria-pressed="true">${tx({ja:'固定方位',zh:'稳定跟随','zh-Hant':'穩定跟隨'},textLang)}</button>
+          <button type="button" data-cam="chase" aria-pressed="false">${E(tr('ec3dCamChase'))}</button>
           <button type="button" data-cam="overview" aria-pressed="false">${E(tr('ec3dCamOverview'))}</button>
         </div>
         <button type="button" class="ec3d-layer" data-layer="photo" aria-pressed="true">${E(tr('ec3dLayerPhoto'))}</button>
@@ -281,20 +282,22 @@ export async function mountEkiden3D(host,{raceId,raceName,leg,color='#c95b68',tr
         </div>
         <svg class="ec3d-spark" viewBox="0 0 ${spW} ${spH}" preserveAspectRatio="none" aria-hidden="true">
           <path d="${spArea}" fill="${E(color)}" fill-opacity="0.28"/>
-          <path d="${spPath}" fill="none" stroke="${E(color)}" stroke-width="1.8"/>
-          <circle class="ec3d-spark-dot" cx="0" cy="${spY(timeline.nodes[0].e).toFixed(1)}" r="3.4" fill="#ffd166" stroke="#181417" stroke-width="1.2"/>
+          <path d="${spPath}" fill="none" stroke="#ffe0a4" stroke-width="2"/>
+          <circle class="ec3d-spark-dot" cx="0" cy="${spY(timeline.nodes[0].e).toFixed(1)}" r="4.6" fill="#ffd166" stroke="#181417" stroke-width="1.2"/>
         </svg>
       </div>
       <div class="ec3d-landmark" hidden></div>
       <div class="ec3d-wm" aria-hidden="true">EKIDEN ATLAS · 3D</div>
     </div>
     <div class="ec3d-controls">
-      <button type="button" class="ec3d-play" aria-label="${E(tr('ec3dPause'))}">⏸</button>
+      <button type="button" class="ec3d-play" aria-label="${E(tr(st.playing?'ec3dPause':'ec3dPlay'))}">${st.playing?'⏸':'▶'}</button>
       <input type="range" class="ec3d-scrub" min="0" max="1000" value="0" aria-label="${E(tr('ec3dProgress'))}">
       <div class="ec3d-speeds" role="group" aria-label="${E(tr('ec3dSpeed'))}">
         ${speeds.map(sp=>`<button type="button" data-speed="${sp}" aria-pressed="${sp===st.speed}">${sp}×</button>`).join('')}
       </div>
     </div>
+    ${landmarks.length?`<div class="ec3d-stops"><span>${tx({ja:'見どころで一時停止',zh:'点击地标定位并暂停','zh-Hant':'點擊地標定位並暫停'},textLang)}</span>
+      ${landmarks.map((lm,i)=>`<button type="button" data-stop="${i}"><b>${lm.km.toFixed(1)} km</b> ${E(lm.label)}</button>`).join('')}</div>`:''}
     <p class="ec3d-note">${E(tr('ec3dNote'))}</p>
   </div>`;
 
@@ -303,7 +306,13 @@ export async function mountEkiden3D(host,{raceId,raceName,leg,color='#c95b68',tr
   const sparkDot=$('.ec3d-spark-dot');
   const scrub=$('.ec3d-scrub'),playBtn=$('.ec3d-play'),lmBox=$('.ec3d-landmark'),loadingEl=$('.ec3d-loading');
 
+  const stops=[...host.querySelectorAll('[data-stop]')];
   function updateHud(sample){
+    stops.forEach((btn,i)=>{
+      const active=Math.abs(landmarks[i].km-sample.d)<0.35;
+      if(active&&!btn.hasAttribute('aria-current'))btn.setAttribute('aria-current','location');
+      if(!active)btn.removeAttribute('aria-current');
+    });
     hudTime.textContent=formatClock(sample.t);
     hudDist.textContent=`${sample.d.toFixed(1)} / ${leg.km.toFixed(1)} km`;
     hudElev.textContent=`${Math.round(sample.e)} m`;
@@ -433,7 +442,7 @@ export async function mountEkiden3D(host,{raceId,raceName,leg,color='#c95b68',tr
       progSrc.setData({type:'Feature',geometry:{type:'LineString',coordinates:buildProgressCoords(sample)}});
     }
     if(moveCamera&&!st.freeCam&&st.camera!=='overview'){
-      if(dt>0)st.smoothBearing=followBearing(st.smoothBearing,sample.bearing,dt);
+      if(dt>0&&st.camera==='chase')st.smoothBearing=followBearing(st.smoothBearing,sample.bearing,dt);
       map.jumpTo({
         center:[sample.lon,sample.lat],
         bearing:st.smoothBearing,
@@ -449,20 +458,28 @@ export async function mountEkiden3D(host,{raceId,raceName,leg,color='#c95b68',tr
     host.querySelectorAll('[data-cam]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.cam===mode)));
     const sample=sampleTimeline(timeline,st.elapsed);
     if(mode==='overview'){
-      map.fitBounds(bounds,{padding:{top:95,bottom:48,left:40,right:40},pitch:46,bearing:(overallBearing-24+360)%360,duration:700});
+      map.fitBounds(bounds,{padding:{top:95,bottom:48,left:40,right:40},pitch:46,bearing:overallBearing,duration:0});
     }else{
-      st.smoothBearing=sample.bearing;
+      st.smoothBearing=st.camera==='stable'?overallBearing:sample.bearing;
       map.easeTo({
         center:[sample.lon,sample.lat],
         bearing:st.smoothBearing,
         pitch:48,
         zoom:13.6,
-        duration:550
+        duration:0
       });
     }
   }
 
   document.addEventListener('visibilitychange',()=>{st.lastTs=0;},sig);
+
+  stops.forEach((btn,i)=>btn.addEventListener('click',()=>{
+    if(st.playing)playBtn.click();
+    st.elapsed=nodeAtKm(landmarks[i].km).t;
+    st.lastTs=0;
+    setCamera('stable');
+    applySample(sampleTimeline(timeline,st.elapsed));
+  },sig));
 
   function tick(ts){
     if(active!==st)return;
@@ -522,7 +539,7 @@ export async function mountEkiden3D(host,{raceId,raceName,leg,color='#c95b68',tr
     st.elapsed=(Number(scrub.value)/1000)*timeline.totalSec;
     st.lastTs=0;
     const sample=sampleTimeline(timeline,st.elapsed);
-    st.smoothBearing=sample.bearing;
+    st.smoothBearing=st.camera==='stable'?overallBearing:sample.bearing;
     applySample(sample,true);
   },sig);
 
