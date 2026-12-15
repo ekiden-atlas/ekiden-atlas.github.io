@@ -28,7 +28,10 @@ assert.equal(formatCoursePace('',21.3),'');
  assert.equal(localGradientAt([{x:0,e:10},{x:1,e:60}],0.5),5);
 }
 const {gradePaceFactor,buildGapTimeline,sampleTimeline,formatClock,formatPaceSec}=await import('../js/ekiden-3d.js');
-const {followBearing,advanceTime}=await import("../js/ekiden-3d.js");
+const {followBearing,advanceTime,playbackDelta}=await import("../js/ekiden-3d.js");
+assert.equal(playbackDelta(0,3000),0);
+assert.equal(playbackDelta(1000,1016),0.016);
+assert.equal(playbackDelta(1000,2000),0.1);
 assert.equal(advanceTime(0,0.5,40,100),20);
 assert.equal(advanceTime(99,1,40,100),100);
 assert.ok(followBearing(359,1,0.1)>359);
@@ -46,6 +49,19 @@ assert.ok(followBearing(0,120,0.1)<=1.201);
   const {EKIDEN_LANDMARKS}=await import('../data/ekiden-landmarks.js');
   assert.deepEqual([-1,-0.9,0.9,1,3,6].map(g=>slopeBand(g).key),
     ['ec3dDown','ec3dFlat','ec3dFlat','ec3dGentle','ec3dClimb','ec3dSteep']);
+  // A tight switchback must keep the original tip for the runner while
+  // both follow cameras take a gentler turn. Extra vertices have no weight.
+  const corner=[[35,139],[35.01,139],[35,139]];
+  const line={totalKm:2,nodes:[{d:0,grade:0},{d:2,grade:0}]};
+  const simple=buildCourse(corner,line,[]);
+  const dense=buildCourse([corner[0],[35.0099,139],...corner.slice(1)],line,[]);
+  assert.deepEqual(simple.position(1).coord,[139,35.01]);
+  for(const directed of [true,false]){
+    const middle=simple.center(1,13.6,directed);
+    assert.ok(middle[1]<35.01&&middle[1]>35.009);
+    assert.ok(simple.center(1,17,directed)[1]>middle[1]);
+    assert.ok(Math.abs(dense.center(1,13.6,directed)[1]-middle[1])<1e-10);
+  }
   const initial={bearing:359,pitch:48,offset:0};
   const limited=advanceShot(initial,{bearing:377,pitch:35,offset:0.8},1);
   assert.deepEqual([limited.bearing,limited.pitch],[360,46.75]);
@@ -56,6 +72,26 @@ assert.ok(followBearing(0,120,0.1)<=1.201);
       const landmarks=EKIDEN_LANDMARKS[id][leg.leg];
       const tl=buildGapTimeline(leg.profile,leg.km);
       const course=buildCourse(leg.path,tl,landmarks);
+      // Measure frame-to-frame changes in camera velocity across the
+      // entire leg. A steady pan has zero second difference.
+      for(const directed of [false,true]){
+        assert.deepEqual(course.center(0,13.6,directed),course.position(0).coord);
+        assert.deepEqual(course.center(leg.km,13.6,directed),course.position(leg.km).coord);
+        const secondDiff=(a,b,c)=>Math.hypot(a[0]+c[0]-2*b[0],a[1]+c[1]-2*b[1]);
+        let raw=0,filtered=0,prev,last;
+        for(let d=0;d<leg.km;d+=0.01){
+          const road=course.position(d).coord;
+          const center=course.center(d,13.6,directed);
+          assert.ok(Math.hypot(road[0]-center[0],road[1]-center[1])<0.00085);
+          if(prev){
+            raw+=secondDiff(prev.road,last.road,road)**2;
+            filtered+=secondDiff(prev.center,last.center,center)**2;
+          }
+          prev=last;
+          last={road,center};
+        }
+        assert.ok(filtered<raw,`${id} leg ${leg.leg} should smooth camera motion`);
+      }
       const runs=course.colors.features;
       assert.equal(runs[0].properties.start,0);
       assert.equal(runs.at(-1).properties.end,leg.km);

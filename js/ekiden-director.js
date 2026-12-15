@@ -32,6 +32,30 @@ function roadPosition(road,d){
   return {coord:[mix(a.coord[0],b.coord[0],f),mix(a.coord[1],b.coord[1],f)],index:lo};
 }
 
+// Average the road over distance, not vertex count or rendered frames. Short
+// GPS kinks and uneven vertex spacing must not jerk the camera. The runner
+// and the trail still use the exact, unsmoothed road position.
+function cameraCenter(road,d,zoom,directed){
+  const km=road.at(-1).d;
+  const radius=Math.min(d,km-d,0.16,(directed?0.12:0.05)*2**(13.6-zoom));
+  if(radius<1e-7)return roadPosition(road,d).coord;
+  // Slight forward bias for the director, with less lead as we zoom in.
+  const start=d-radius*(directed?0.65:1),end=Math.min(km,d+radius);
+  const {coord,index}=roadPosition(road,start);
+  let prev=coord,from=start,x=0,y=0;
+  for(let i=index+1;from<end;i++){
+    const next=road[i];
+    const until=Math.min(next.d,end);
+    const point=until===next.d?next.coord:roadPosition(road,end).coord;
+    const weight=(until-from)/(end-start);
+    x+=(prev[0]+point[0])*0.5*weight;
+    y+=(prev[1]+point[1])*0.5*weight;
+    prev=point;
+    from=until;
+  }
+  return [x,y];
+}
+
 export function profileAt(nodes,d){
   const {a,b,f}=segment(nodes,d);
   return {t:mix(a.t,b.t,f),e:mix(a.e,b.e,f),grade:mix(a.grade,b.grade,f)};
@@ -101,6 +125,7 @@ export function buildCourse(path,timeline,landmarks){
   }
   return {
     totalKm,nodes,position,bends,coordinates:road.map(p=>p.coord),
+    center:(d,zoom,directed)=>cameraCenter(road,d,zoom,directed),
     bridges:landmarks.filter(lm=>lm.bridge),
     colors:{type:'FeatureCollection',features:coloredRuns(road,nodes)}
   };
