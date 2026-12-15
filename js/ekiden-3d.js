@@ -77,12 +77,13 @@ export function buildGapTimeline(profile,totalKm,totalSec){
   });
   const nodes=pts.map((p,i)=>{
     const t=rawTimes[i]*scale;
-    const prev=i>0?pts[i-1]:p;
-    const next=i<pts.length-1?pts[i+1]:p;
-    const dd=Math.max(1e-4,next.d-prev.d);
-    const localGrade=((next.e-prev.e)/(dd*1000))*100;
-    const segDt=i>0?(rawTimes[i]-rawTimes[i-1])*scale:(rawTimes[1]-rawTimes[0])*scale;
-    const segDd=i>0?Math.max(1e-4,p.d-pts[i-1].d):Math.max(1e-4,pts[1].d-p.d);
+    // Smooth displayed slope & pace over a ~500m rolling window (±250m) so HUD numbers glide steadily.
+    let lo=i,hi=i;
+    while(lo>0&&p.d-pts[lo].d<0.25)lo--;
+    while(hi<pts.length-1&&pts[hi].d-p.d<0.25)hi++;
+    const winD=Math.max(1e-4,pts[hi].d-pts[lo].d);
+    const localGrade=((pts[hi].e-pts[lo].e)/(winD*1000))*100;
+    const winDt=(rawTimes[hi]-rawTimes[lo])*scale;
     return {
       t,
       d:p.d,
@@ -90,7 +91,7 @@ export function buildGapTimeline(profile,totalKm,totalSec){
       lat:p.lat,
       lon:p.lon,
       grade:Math.round(localGrade*10)/10,
-      pace:segDt/segDd,
+      pace:winDt/winD,
       bearing:bearings[i]
     };
   });
