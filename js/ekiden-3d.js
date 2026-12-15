@@ -4,6 +4,9 @@
 import {EKIDEN_LANDMARKS} from '../data/ekiden-landmarks.js';
 import {parseTime} from './data.js';
 import {language} from './i18n.js';
+import {
+  buildCourse,buildCommentary,directorTarget,advanceShot,profileAt,slopeBands,slopeBand
+} from './ekiden-director.js';
 
 const MAPLIBRE_JS='https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js';
 const MAPLIBRE_CSS='https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css';
@@ -66,13 +69,11 @@ export function buildGapTimeline(profile,totalKm,totalSec){
   const targetSec=Number.isFinite(totalSec)&&totalSec>0?totalSec:Math.round((totalKm||10)*180);
   const pts=profile.map(([d,e,lat,lon])=>({d,e,lat,lon}));
   const rawTimes=[0];
-  const grades=[0];
   let rawTotal=0;
   for(let i=1;i<pts.length;i++){
     const a=pts[i-1],b=pts[i];
     const dd=Math.max(1e-4,b.d-a.d);
     const gradePct=((b.e-a.e)/(dd*1000))*100;
-    grades.push(gradePct);
     const dt=dd*gradePaceFactor(gradePct);
     rawTotal+=dt;
     rawTimes.push(rawTotal);
@@ -124,7 +125,7 @@ export function sampleTimeline(timeline,elapsedSec){
     e:a.e+(b.e-a.e)*f,
     lat:a.lat+(b.lat-a.lat)*f,
     lon:a.lon+(b.lon-a.lon)*f,
-    grade:Math.round((a.grade+(b.grade-a.grade)*f)*10)/10,
+    grade:a.grade+(b.grade-a.grade)*f,
     pace:a.pace+(b.pace-a.pace)*f,
     bearing:lerpAngle(a.bearing,b.bearing,f),
     progress:totalSec>0?t/totalSec:0
@@ -212,7 +213,7 @@ export function destroyEkiden3D(){
   st.host.replaceChildren();
 }
 
-export async function mountEkiden3D(host,{raceId,raceName,leg,color='#c95b68',tr,lang,onClose}={}){
+export async function mountEkiden3D(host,{raceId,raceName,leg,color='#c95b68',tr,lang,options={},onClose}={}){
   destroyEkiden3D();
   const textLang=lang||language();
   if(!isAuthorizedHost()){
@@ -225,12 +226,18 @@ export async function mountEkiden3D(host,{raceId,raceName,leg,color='#c95b68',tr
   const recSec=leg.record?parseTime(leg.record[3]):NaN;
   const timeline=buildGapTimeline(leg.profile,leg.km,recSec);
   if(!timeline)return;
-  const landmarks=(EKIDEN_LANDMARKS[raceId]?.[leg.leg]||[]).map(lm=>({km:lm.km,label:tx(lm.label,textLang)}));
+  const landmarks=(EKIDEN_LANDMARKS[raceId]?.[leg.leg]||[]).map(lm=>({...lm,label:tx(lm.label,textLang),note:tx(lm.note,textLang)}));
+  const course=buildCourse(leg.path,timeline,landmarks);
+  const isFinish=leg.leg==={hak:10,zen:8,izu:6}[raceId]||(raceId==='hak'&&leg.leg===5);
+  const chapters=buildCommentary(course,landmarks,leg,isFinish,tr);
+  const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const cameras={stable:'ec3dStable',director:'ec3dDirector',chase:'ec3dCamChase',overview:'ec3dCamOverview'};
   const speeds=[15,40,90,180];
   const overallBearing=bearingDeg(timeline.nodes[0].lat,timeline.nodes[0].lon,timeline.nodes.at(-1).lat,timeline.nodes.at(-1).lon);
   const st={
     host,abort,map:null,raf:0,
-    playing:!window.matchMedia('(prefers-reduced-motion: reduce)').matches,speed:15,camera:'stable',basemap:'photo',
+    playing:!reduced,speed:15,camera:options.director?'director':'stable',basemap:'photo',
+    colors:options.colors??true,comment:options.comment??true,
     elapsed:0,lastTs:0,smoothBearing:overallBearing,
     freeCam:false,marker:null,pins:[]
   };
@@ -245,6 +252,9 @@ export async function mountEkiden3D(host,{raceId,raceName,leg,color='#c95b68',tr
   const spPath=timeline.nodes.map((n,i)=>`${i?'L':'M'}${spX(n.d).toFixed(1)},${spY(n.e).toFixed(1)}`).join('');
   const spArea=`${spPath}L${spW},${spH}L0,${spH}Z`;
 
+  const bandStops=course.colors.features.map(({properties:{start,end,color}})=>
+    `<stop offset="${start/timeline.totalKm}" stop-color="${color}"/><stop offset="${end/timeline.totalKm}" stop-color="${color}"/>`
+  ).join('');
   const legLabel=tr('ecLeg',{leg:leg.leg});
   const refLabel=leg.record
     ?tr('ec3dRefRecord',{time:leg.record[3]})
@@ -261,9 +271,8 @@ export async function mountEkiden3D(host,{raceId,raceName,leg,color='#c95b68',tr
       </div>
       <div class="ec3d-top-actions">
         <div class="ec3d-seg" role="group" aria-label="${E(tr('ec3dCamera'))}">
-          <button type="button" data-cam="stable" aria-pressed="true">${tx({ja:'固定方位',zh:'稳定跟随','zh-Hant':'穩定跟隨'},textLang)}</button>
-          <button type="button" data-cam="chase" aria-pressed="false">${E(tr('ec3dCamChase'))}</button>
-          <button type="button" data-cam="overview" aria-pressed="false">${E(tr('ec3dCamOverview'))}</button>
+          ${Object.entries(cameras).map(([id,key])=>`
+            <button type="button" data-cam="${id}" aria-pressed="${id===st.camera}">${E(tr(key))}</button>`).join('')}
         </div>
         <button type="button" class="ec3d-layer" data-layer="photo" aria-pressed="true">${E(tr('ec3dLayerPhoto'))}</button>
         <button type="button" class="ec3d-close" aria-label="${E(tr('ecClose'))}">${E(tr('ecClose'))}</button>
@@ -281,13 +290,25 @@ export async function mountEkiden3D(host,{raceId,raceName,leg,color='#c95b68',tr
           <div><small>${E(tr('ec3dHudPace'))}</small><strong data-hud="pace">—</strong></div>
         </div>
         <svg class="ec3d-spark" viewBox="0 0 ${spW} ${spH}" preserveAspectRatio="none" aria-hidden="true">
+          <defs><linearGradient id="ec3d-grades" gradientUnits="userSpaceOnUse" x1="0" x2="${spW}">${bandStops}</linearGradient></defs>
           <path d="${spArea}" fill="${E(color)}" fill-opacity="0.28"/>
-          <path d="${spPath}" fill="none" stroke="#ffe0a4" stroke-width="2"/>
+          <path class="ec3d-profile-line" d="${spPath}" fill="none" stroke="#ffe0a4" stroke-width="2"/>
           <circle class="ec3d-spark-dot" cx="0" cy="${spY(timeline.nodes[0].e).toFixed(1)}" r="4.6" fill="#ffd166" stroke="#181417" stroke-width="1.2"/>
         </svg>
       </div>
       <div class="ec3d-landmark" hidden></div>
+      <div class="ec3d-comment" aria-live="off" ${st.comment?'':'hidden'}>
+        <div><span class="ec3d-range"></span><strong></strong></div>
+        <p></p>
+      </div>
       <div class="ec3d-wm" aria-hidden="true">EKIDEN ATLAS · 3D</div>
+    </div>
+    <div class="ec3d-tools">
+      <button type="button" data-option="colors" aria-pressed="${st.colors}">${E(tr('ec3dColors'))}</button>
+      <div class="ec3d-legend" ${st.colors?'':'hidden'}>
+        ${slopeBands.map(b=>`<span style="--band:${b.color}">${E(tr(b.key))} <small>${E(b.range)}</small></span>`).join('')}
+      </div>
+      <button type="button" data-option="comment" aria-pressed="${st.comment}">${E(tr('ec3dComment'))}</button>
     </div>
     <div class="ec3d-controls">
       <button type="button" class="ec3d-play" aria-label="${E(tr(st.playing?'ec3dPause':'ec3dPlay'))}">${st.playing?'⏸':'▶'}</button>
@@ -296,9 +317,9 @@ export async function mountEkiden3D(host,{raceId,raceName,leg,color='#c95b68',tr
         ${speeds.map(sp=>`<button type="button" data-speed="${sp}" aria-pressed="${sp===st.speed}">${sp}×</button>`).join('')}
       </div>
     </div>
-    ${landmarks.length?`<div class="ec3d-stops"><span>${tx({ja:'見どころで一時停止',zh:'点击地标定位并暂停','zh-Hant':'點擊地標定位並暫停'},textLang)}</span>
+    ${landmarks.length?`<div class="ec3d-stops"><span>${E(tr('ec3dStops'))}</span>
       ${landmarks.map((lm,i)=>`<button type="button" data-stop="${i}"><b>${lm.km.toFixed(1)} km</b> ${E(lm.label)}</button>`).join('')}</div>`:''}
-    <p class="ec3d-note">${E(tr('ec3dNote'))}</p>
+    <p class="ec3d-note">${E(tr('ec3dTerrainNote'))} ${E(tr('ec3dNote'))}</p>
   </div>`;
 
   const $=sel=>host.querySelector(sel);
@@ -306,27 +327,55 @@ export async function mountEkiden3D(host,{raceId,raceName,leg,color='#c95b68',tr
   const sparkDot=$('.ec3d-spark-dot');
   const scrub=$('.ec3d-scrub'),playBtn=$('.ec3d-play'),lmBox=$('.ec3d-landmark'),loadingEl=$('.ec3d-loading');
 
+  // Keep floating site controls clear of the timeline on narrow screens.
+  if('IntersectionObserver' in window){
+    const player=$('.ec3d');
+    const visibility=new IntersectionObserver(([entry])=>{
+      player.classList.toggle('in-view',entry.isIntersecting);
+    });
+    visibility.observe(player);
+    abort.signal.addEventListener('abort',()=>visibility.disconnect(),{once:true});
+  }
   const stops=[...host.querySelectorAll('[data-stop]')];
+  const comment=$('.ec3d-comment');
+  const range=$('.ec3d-range');
+  const legend=$('.ec3d-legend');
+  const profileLine=$('.ec3d-profile-line');
+  let currentChapter,currentBand;
   function updateHud(sample){
+    const chapter=chapters.findLast(c=>sample.d>=c.start);
+    if(chapter!==currentChapter){
+      currentChapter=chapter;
+      range.textContent=chapter.start===chapter.end?`${chapter.end.toFixed(1)} km`:
+        `${chapter.start.toFixed(1)}–${chapter.end.toFixed(1)} km`;
+      comment.querySelector('strong').textContent=chapter.title;
+      comment.querySelector('p').textContent=chapter.body;
+    }
     stops.forEach((btn,i)=>{
-      const active=Math.abs(landmarks[i].km-sample.d)<0.35;
+      const active=Math.abs(landmarks[i].km-sample.d)<=0.4;
       if(active&&!btn.hasAttribute('aria-current'))btn.setAttribute('aria-current','location');
-      if(!active)btn.removeAttribute('aria-current');
+      if(!active&&btn.hasAttribute('aria-current'))btn.removeAttribute('aria-current');
     });
     hudTime.textContent=formatClock(sample.t);
     hudDist.textContent=`${sample.d.toFixed(1)} / ${leg.km.toFixed(1)} km`;
     hudElev.textContent=`${Math.round(sample.e)} m`;
     const g=Math.abs(sample.grade)<0.05?0:sample.grade;
     hudGrade.textContent=`${g>0?'+':''}${g.toFixed(1)}%`;
-    hudGrade.dataset.slope=g>=2?'up':g<=-2?'down':'flat';
+    const band=st.colors?slopeBand(sample.grade):null;
+    if(band!==currentBand){
+      currentBand=band;
+      hudGrade.style.color=band?.color||'';
+      legend.querySelector('[aria-current]')?.removeAttribute('aria-current');
+      if(band)legend.children[slopeBands.indexOf(band)].setAttribute('aria-current','true');
+    }
     hudPace.textContent=formatPaceSec(sample.pace);
     if(sparkDot){
       sparkDot.setAttribute('cx',spX(sample.d).toFixed(1));
       sparkDot.setAttribute('cy',spY(sample.e).toFixed(1));
     }
     scrub.value=String(Math.round(sample.progress*1000));
-    const near=landmarks.find(lm=>Math.abs(lm.km-sample.d)<=0.35);
-    if(near){
+    const near=landmarks.find(lm=>Math.abs(lm.km-sample.d)<=0.4);
+    if(near&&!st.comment){
       lmBox.textContent=`${near.label} · ${near.km.toFixed(1)}km`;
       lmBox.hidden=false;
     }else{
@@ -344,7 +393,7 @@ export async function mountEkiden3D(host,{raceId,raceName,leg,color='#c95b68',tr
   }
   if(active!==st)return;
 
-  const fullCoords=leg.path.map(([lat,lon])=>[lon,lat]);
+  const fullCoords=course.coordinates;
   const bounds=fullCoords.reduce((b,c)=>b.extend(c),new maplibregl.LngLatBounds(fullCoords[0],fullCoords[0]));
 
   let map;
@@ -371,27 +420,25 @@ export async function mountEkiden3D(host,{raceId,raceName,leg,color='#c95b68',tr
 
   // Let MapLibre finish button, wheel and pinch gestures before recentering.
   let followZoom=map.getZoom();
-  map.on('zoomend',()=>{
-    if(st.camera!=='overview')followZoom=map.getZoom();
+  let shot={bearing:overallBearing,pitch:48,offset:0};
+  let manualZoom=false;
+  map.on('zoomend',event=>{
+    if(st.camera==='overview'||event.tracking)return;
+    followZoom=map.getZoom();
+    manualZoom=true;
   });
   map.on('dragstart',e=>{
     if(!(e.originalEvent?.touches?.length>1))st.freeCam=true;
   });
 
-  function nodeAtKm(km){
-    let best=timeline.nodes[0],bestDiff=Infinity;
-    for(const n of timeline.nodes){
-      const diff=Math.abs(n.d-km);
-      if(diff<bestDiff){bestDiff=diff;best=n;}
-    }
-    return best;
-  }
-
   function addMapPins(){
     if(st.pins.length)return;
     const items=[
       {lat:timeline.nodes[0].lat,lon:timeline.nodes[0].lon,text:leg.from,end:true},
-      ...landmarks.map(lm=>{const n=nodeAtKm(lm.km);return {lat:n.lat,lon:n.lon,text:lm.label,end:false};}),
+      ...landmarks.filter(lm=>lm.km>0&&lm.km<leg.km).map(lm=>{
+        const [lon,lat]=course.position(lm.km).coord;
+        return {lat,lon,text:lm.label,end:false};
+      }),
       {lat:timeline.nodes.at(-1).lat,lon:timeline.nodes.at(-1).lon,text:leg.to,end:true}
     ];
     for(const it of items){
@@ -406,7 +453,7 @@ export async function mountEkiden3D(host,{raceId,raceName,leg,color='#c95b68',tr
     if(!map.getSource('ec-route')){
       map.addSource('ec-route',{
         type:'geojson',
-        data:{type:'Feature',geometry:{type:'LineString',coordinates:fullCoords}}
+        data:{type:'Feature',geometry:{type:'LineString',coordinates:fullCoords}},tolerance:0
       });
       map.addLayer({
         id:'ec-route-casing',type:'line',source:'ec-route',
@@ -417,10 +464,18 @@ export async function mountEkiden3D(host,{raceId,raceName,leg,color='#c95b68',tr
         paint:{'line-color':color,'line-width':4.5,'line-opacity':0.95}
       });
     }
+    if(!map.getSource('ec-grades')){
+      map.addSource('ec-grades',{type:'geojson',data:course.colors,tolerance:0});
+      map.addLayer({
+        id:'ec-grade-line',type:'line',source:'ec-grades',
+        layout:{'line-join':'round'},
+        paint:{'line-color':['get','color'],'line-width':5.5}
+      });
+    }
     if(!map.getSource('ec-progress')){
       map.addSource('ec-progress',{
         type:'geojson',
-        data:{type:'Feature',geometry:{type:'LineString',coordinates:[fullCoords[0],fullCoords[0]]}}
+        data:{type:'Feature',geometry:{type:'LineString',coordinates:[fullCoords[0],fullCoords[0]]}},tolerance:0
       });
       map.addLayer({
         id:'ec-progress-line',type:'line',source:'ec-progress',
@@ -429,50 +484,63 @@ export async function mountEkiden3D(host,{raceId,raceName,leg,color='#c95b68',tr
     }
   }
 
-  function buildProgressCoords(sample){
-    const coords=[];
-    for(const n of timeline.nodes){
-      if(n.d<=sample.d)coords.push([n.lon,n.lat]);
-      else break;
-    }
-    coords.push([sample.lon,sample.lat]);
-    return coords.length>=2?coords:[coords[0],coords[0]];
+  function renderColors(){
+    legend.hidden=!st.colors;
+    profileLine.setAttribute('stroke',st.colors?'url(#ec3d-grades)':'#ffe0a4');
+    if(!map.getLayer('ec-grade-line'))return;
+    map.setLayoutProperty('ec-grade-line','visibility',st.colors?'visible':'none');
+    map.setPaintProperty('ec-route-casing','line-color',st.colors?'#201c23':'#ffffff');
+    map.setPaintProperty('ec-progress-line','line-color',st.colors?'#20212a':'#ffd166');
+    map.setPaintProperty('ec-progress-line','line-width',st.colors?2:5.5);
+    map.setPaintProperty('ec-progress-line','line-dasharray',st.colors?[2,3]:null);
   }
 
   function applySample(sample,moveCamera=true,dt=0){
     updateHud(sample);
-    if(st.marker)st.marker.setLngLat([sample.lon,sample.lat]);
+    const {coord,index}=course.position(sample.d);
+    st.marker?.setLngLat(coord);
     const progSrc=map.getSource('ec-progress');
     if(progSrc){
-      progSrc.setData({type:'Feature',geometry:{type:'LineString',coordinates:buildProgressCoords(sample)}});
+      const coordinates=fullCoords.slice(0,index+1);
+      coordinates.push(coord);
+      progSrc.setData({type:'Feature',geometry:{type:'LineString',coordinates}});
     }
-    if(moveCamera&&!map.isMoving()&&!map.isZooming()&&!st.freeCam&&st.camera!=='overview'){
-      if(dt>0&&st.camera==='chase')st.smoothBearing=followBearing(st.smoothBearing,sample.bearing,dt);
-      map.jumpTo({
-        center:[sample.lon,sample.lat],
-        bearing:st.smoothBearing,
-        pitch:48,
-        zoom:followZoom
-      });
+    if(!moveCamera||map.isMoving()||map.isZooming()||st.freeCam||st.camera==='overview')return;
+    const directed=st.camera==='director';
+    if(directed){
+      shot=advanceShot(shot,directorTarget(course,sample,overallBearing),dt);
     }
+    if(dt>0&&st.camera==='chase')st.smoothBearing=followBearing(st.smoothBearing,sample.bearing,dt);
+    const zoom=followZoom+(directed&&!manualZoom?shot.offset:0);
+    // Keep the runner visible even when the viewer zooms closely into a bend.
+    const ahead=directed?Math.min(0.12,0.09*2**(13.6-zoom)):0;
+    map.jumpTo({
+      center:ahead?course.position(sample.d+ahead).coord:coord,
+      bearing:directed?shot.bearing:st.smoothBearing,
+      pitch:directed?shot.pitch:48,
+      zoom
+    },{tracking:true});
   }
 
   function setCamera(mode){
     st.camera=mode;
+    options.director=mode==='director';
+    manualZoom=false;
+    shot={bearing:overallBearing,pitch:48,offset:0};
     st.freeCam=false;
     host.querySelectorAll('[data-cam]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.cam===mode)));
     const sample=sampleTimeline(timeline,st.elapsed);
     if(mode==='overview'){
       map.fitBounds(bounds,{padding:{top:95,bottom:48,left:40,right:40},pitch:46,bearing:overallBearing,duration:0});
     }else{
-      st.smoothBearing=st.camera==='stable'?overallBearing:sample.bearing;
+      st.smoothBearing=mode==='chase'?sample.bearing:overallBearing;
       map.easeTo({
-        center:[sample.lon,sample.lat],
+        center:course.position(sample.d).coord,
         bearing:st.smoothBearing,
         pitch:48,
         zoom:followZoom,
         duration:0
-      });
+      },{tracking:true});
     }
   }
 
@@ -480,10 +548,17 @@ export async function mountEkiden3D(host,{raceId,raceName,leg,color='#c95b68',tr
 
   stops.forEach((btn,i)=>btn.addEventListener('click',()=>{
     if(st.playing)playBtn.click();
-    st.elapsed=nodeAtKm(landmarks[i].km).t;
+    st.elapsed=profileAt(timeline.nodes,landmarks[i].km).t;
     st.lastTs=0;
-    setCamera('stable');
-    applySample(sampleTimeline(timeline,st.elapsed));
+    const sample=sampleTimeline(timeline,st.elapsed);
+    if(st.camera==='director'){
+      // A landmark click is a deliberate cut. Frame it even when paused.
+      st.freeCam=false;
+      shot=directorTarget(course,sample,overallBearing);
+    }else{
+      setCamera('stable');
+    }
+    applySample(sample);
   },sig));
 
   function tick(ts){
@@ -510,7 +585,13 @@ export async function mountEkiden3D(host,{raceId,raceName,leg,color='#c95b68',tr
   let started=false;
   function startScene(){
     if(active!==st)return;
-    try{addCourseLayers();}catch{}
+    try{
+      addCourseLayers();
+      renderColors();
+    }catch{
+      loadingEl.textContent=tr('ec3dLoadFail');
+      return;
+    }
     loadingEl.hidden=true;
     loadingEl.style.display='none';
     addMapPins();
@@ -544,7 +625,7 @@ export async function mountEkiden3D(host,{raceId,raceName,leg,color='#c95b68',tr
     st.elapsed=(Number(scrub.value)/1000)*timeline.totalSec;
     st.lastTs=0;
     const sample=sampleTimeline(timeline,st.elapsed);
-    st.smoothBearing=st.camera==='stable'?overallBearing:sample.bearing;
+    st.smoothBearing=st.camera==='chase'?sample.bearing:overallBearing;
     applySample(sample,true);
   },sig);
 
@@ -555,12 +636,23 @@ export async function mountEkiden3D(host,{raceId,raceName,leg,color='#c95b68',tr
 
   host.querySelectorAll('[data-cam]').forEach(btn=>btn.addEventListener('click',()=>setCamera(btn.dataset.cam),sig));
 
+  host.querySelectorAll('[data-option]').forEach(btn=>btn.addEventListener('click',()=>{
+    const key=btn.dataset.option;
+    st[key]=!st[key];
+    options[key]=st[key];
+    btn.setAttribute('aria-pressed',String(st[key]));
+    comment.hidden=!st.comment;
+    if(key==='colors')renderColors();
+    updateHud(sampleTimeline(timeline,st.elapsed));
+  },sig));
+
   const layerBtn=$('.ec3d-layer');
   layerBtn.addEventListener('click',()=>{
     st.basemap=st.basemap==='photo'?'topo':'photo';
     layerBtn.dataset.layer=st.basemap;
+    layerBtn.setAttribute('aria-pressed',String(st.basemap==='photo'));
     layerBtn.textContent=tr(st.basemap==='photo'?'ec3dLayerPhoto':'ec3dLayerTopo');
-    map.setStyle(buildStyle(st.basemap));
+    map.setStyle(buildStyle(st.basemap),{diff:false});
   },sig);
 
   $('.ec3d-close').addEventListener('click',()=>{

@@ -1,112 +1,166 @@
 // Curated geographic landmarks along each leg of the Three Major Ekidens.
 // `art` points to original watercolor vignettes in assets/landmarks/<file>.
-// Coordinates are distance (km) from the start of that leg.
+// Approximate km on the local route, not official timing points. Bridge and bend
+// anchors checked against GSI Maps (https://maps.gsi.go.jp/).
 export const EKIDEN_LANDMARKS = {
   zen: {
     1: [
-      { km: 1.6, art: 'atsuta_shrine.webp', label: { ja: '熱田神宮西門', zh: '热田神宫西门', 'zh-Hant': '熱田神宮西門' } },
-      { km: 6.4, art: 'nagoya_port.webp', label: { ja: '庄内川・名古屋港', zh: '庄内川·名古屋港', 'zh-Hant': '庄內川・名古屋港' } }
+      { km: 0.0, art: 'atsuta_shrine.webp', label: { ja: '熱田神宮西門', zh: '热田神宫西门', 'zh-Hant': '熱田神宮西門' },
+        note: { ja: '神宮西門を発ち、名古屋の港区へ。先頭集団がどこまでまとまって進むかに注目です。', zh: '从神宫西门出发后，队伍向名古屋港区展开。看第一集团能保持多久。', 'zh-Hant': '從神宮西門出發後，隊伍向名古屋港區展開。看領先集團能維持多久。' } },
+      { km: 8.5, art: 'nagoya_port.webp', bridge: true, label: { ja: '庄内新川橋', zh: '庄内新川桥', 'zh-Hant': '庄內新川橋' },
+        note: { ja: '庄内川と新川を続けて渡ります。橋の先には藤前の第1中継所が待っています。', zh: '一座桥连跨庄内川和新川。过桥后就将来到藤前的第一交接点。', 'zh-Hant': '一座橋連跨庄內川和新川。過橋後就將來到藤前的第一交接點。' } }
     ],
     2: [
-      { km: 2.2, art: 'overpass_bridge.webp', label: { ja: '新川・堤防付近', zh: '新川·堤防附近', 'zh-Hant': '新川・堤防附近' } },
-      { km: 7.4, art: 'kisosansen.webp', label: { ja: '木曽三川・長良川橋', zh: '木曾三川·长良川桥', 'zh-Hant': '木曾三川・長良川橋' } }
+      { km: 1.1, art: 'overpass_bridge.webp', bridge: true, label: { ja: '日光川', zh: '日光川', 'zh-Hant': '日光川' },
+        note: { ja: '堤防沿いは視界が開けます。横風が吹く日は集団の中の位置取りに注目です。', zh: '堤防旁视野开阔。若有侧风，选手在集团里的位置就很重要。', 'zh-Hant': '堤防旁視野開闊。若有側風，選手在集團裡的位置就很重要。' } },
+      { km: 10.0, art: 'kisosansen.webp', bridge: true, label: { ja: '木曽川大橋', zh: '木曾川大桥', 'zh-Hant': '木曾川大橋' },
+        note: { ja: '川とコースが交わる角度に注目。遮るものが少ない橋の上では、風向きで走る位置も変わります。', zh: '看河道与赛道的夹角。桥上少了建筑遮挡，风向会影响跟跑位置。', 'zh-Hant': '看河道與賽道的夾角。橋上少了建築遮擋，風向會影響跟跑位置。' } }
     ],
     3: [
-      { km: 2.8, art: 'kisosansen.webp', label: { ja: '揖斐川橋梁付近', zh: '揖斐川桥梁附近', 'zh-Hant': '揖斐川橋梁附近' } },
-      { km: 9.2, art: 'yokkaichi_port.webp', label: { ja: '霞ヶ浦緑地・四日市港', zh: '霞浦绿地·四日市港', 'zh-Hant': '霞浦綠地・四日市港' } }
+      { km: 2.1, art: 'kisosansen.webp', bridge: true, label: { ja: '揖斐長良大橋', zh: '揖斐长良大桥', 'zh-Hant': '揖斐長良大橋' },
+        note: { ja: '揖斐長良大橋を西へ。2区で渡った木曽川に続き、長良川と揖斐川を一気に越えます。', zh: '向西过桥。继 2 区的木曾川之后，这里连续跨过长良川和揖斐川。', 'zh-Hant': '向西過橋。繼 2 區的木曾川之後，這裡連續跨過長良川和揖斐川。' } },
+      { km: 9.2, art: 'yokkaichi_port.webp', label: { ja: '霞ヶ浦緑地・四日市港', zh: '霞浦绿地·四日市港', 'zh-Hant': '霞浦綠地・四日市港' },
+        note: { ja: '四日市港方面へ。霞ケ浦緑地前でたすきを渡すまで、あと約2.7 kmです。', zh: '朝四日市港一带跑去，距离霞浦绿地前的交接点还有约 2.7 公里。', 'zh-Hant': '朝四日市港一帶跑去，距離霞浦綠地前的交接點還有約 2.7 公里。' } }
     ],
     4: [
-      { km: 2.8, art: 'yokkaichi_port.webp', label: { ja: '四日市沿岸', zh: '四日市沿岸', 'zh-Hant': '四日市沿岸' } },
-      { km: 8.4, art: 'suzuka_road.webp', label: { ja: '鈴鹿・伊勢街道', zh: '铃鹿·伊势街道', 'zh-Hant': '鈴鹿・伊勢街道' } }
+      { km: 2.8, art: 'yokkaichi_port.webp', label: { ja: '四日市沿岸', zh: '四日市沿岸', 'zh-Hant': '四日市沿岸' },
+        note: { ja: '四日市の海沿いから鈴鹿へ。海岸線を目印に、コースが内陸へ向かう様子を追えます。', zh: '沿四日市海岸向铃鹿推进。用海岸线作参照，看看路线如何转向内陆。', 'zh-Hant': '沿四日市海岸向鈴鹿推進。以海岸線作參照，看看路線如何轉向內陸。' } },
+      { km: 8.4, art: 'suzuka_road.webp', label: { ja: '鈴鹿・伊勢街道', zh: '铃鹿·伊势街道', 'zh-Hant': '鈴鹿・伊勢街道' },
+        note: { ja: '鈴鹿林崎町まで残り約3.4 km。中継所を前に、誰が先に仕掛けるでしょうか。', zh: '从这里到铃鹿林崎町还有约 3.4 公里。谁会先在交接前拉开距离？', 'zh-Hant': '從這裡到鈴鹿林崎町還有約 3.4 公里。誰會先在交接前拉開距離？' } }
     ],
     5: [
-      { km: 3.6, art: 'suzuka_road.webp', label: { ja: '鈴鹿・白子街道', zh: '铃鹿·白子街道', 'zh-Hant': '鈴鹿・白子街道' } },
-      { km: 9.2, art: 'akogi_bay.webp', label: { ja: '伊勢湾沿い・河芸', zh: '伊势湾沿岸·河芸', 'zh-Hant': '伊勢灣沿岸・河芸' } }
+      { km: 3.6, art: 'suzuka_road.webp', label: { ja: '鈴鹿・白子街道', zh: '铃鹿·白子街道', 'zh-Hant': '鈴鹿・白子街道' },
+        note: { ja: '鈴鹿から津へ。街道のカーブを抜けたとき、前の集団がどこに見えるかに注目です。', zh: '从铃鹿向津市跑，留意街道转弯时，身后的选手要多久才重新看见前一组。', 'zh-Hant': '從鈴鹿向津市跑，留意街道轉彎後，身後的選手要多久才重新看見前一組。' } },
+      { km: 9.2, art: 'akogi_bay.webp', label: { ja: '伊勢湾沿い・河芸', zh: '伊势湾沿岸·河芸', 'zh-Hant': '伊勢灣沿岸・河芸' },
+        note: { ja: '伊勢湾沿いを河芸へ。向かい風の日は、集団を離れて先頭を走る負担が増します。', zh: '沿伊势湾跑向河芸。若遇逆风，独自领跑会比跟在集团中更费力。', 'zh-Hant': '沿伊勢灣跑向河藝。若遇逆風，獨自領跑會比跟在集團中更費力。' } }
     ],
     6: [
-      { km: 4.9, art: 'overpass_bridge.webp', pointAtPeak: true, label: { ja: '跨線橋付近', zh: '跨线桥附近', 'zh-Hant': '跨線橋附近' }, sub: { ja: '（最高点 8.4m）', zh: '（最高点 8.4m）', 'zh-Hant': '（最高點 8.4m）' } },
-      { km: 8.0, art: 'tsu_castle.webp', label: { ja: '津城跡（お城公園）', zh: '津城迹（津城公园）', 'zh-Hant': '津城跡（津城公園）' } },
-      { km: 10.8, art: 'akogi_bay.webp', label: { ja: '阿漕浦・伊勢湾', zh: '阿漕浦·伊势湾', 'zh-Hant': '阿漕浦・伊勢灣' } }
+      { km: 3.5, art: 'suzuka_road.webp', pointAtPeak: true, label: { ja: '栗真小川町付近', zh: '栗真小川町附近', 'zh-Hant': '栗真小川町附近' }, sub: { ja: '（最高点 8.4m）', zh: '（最高点 8.4m）', 'zh-Hant': '（最高點 8.4m）' },
+        note: { ja: '6区の最高地点は標高約8 m。ここから先は津の市街地へと南下します。', zh: '6 区最高处海拔仅约 8 米。接下来，赛道向南延伸到津市中心。', 'zh-Hant': '6 區最高處海拔僅約 8 公尺。接下來，賽道向南延伸到津市中心。' } },
+      { km: 8.0, art: 'tsu_castle.webp', label: { ja: '津城跡（お城公園）', zh: '津城迹（津城公园）', 'zh-Hant': '津城跡（津城公園）' },
+        note: { ja: '津城跡を目印に、津の市街地を抜けるコースをたどってみましょう。', zh: '以津城旧址为参照，看看赛道怎样穿过津市中心。', 'zh-Hant': '以津城舊址為參照，看看賽道怎樣穿過津市中心。' } },
+      { km: 10.8, art: 'akogi_bay.webp', label: { ja: '阿漕浦・伊勢湾', zh: '阿漕浦·伊势湾', 'zh-Hant': '阿漕浦・伊勢灣' },
+        note: { ja: '約2 km先でたすきを渡すと、17.6 kmと19.7 kmの長い区間が続きます。', zh: '约 2 公里后就要交棒，接下来是 17.6 公里和 19.7 公里两个长区。', 'zh-Hant': '約 2 公里後就要交棒，接下來是 17.6 公里和 19.7 公里兩個長區。' } }
     ],
     7: [
-      { km: 5.0, art: 'akogi_bay.webp', label: { ja: '雲出川・津南岸', zh: '云出川·津南岸', 'zh-Hant': '雲出川・津南岸' } },
-      { km: 12.2, art: 'matsusaka_castle.webp', label: { ja: '松阪城跡・城下町', zh: '松阪城迹·城下町', 'zh-Hant': '松阪城跡・城下町' } }
+      { km: 4.0, art: 'akogi_bay.webp', bridge: true, label: { ja: '雲出大橋', zh: '云出大桥', 'zh-Hant': '雲出大橋' },
+        note: { ja: '雲出川付近でも7区は残り約13.6 km。ここからだけで5区全体より長い距離です。', zh: '过云出川一带时，7 区还剩约 13.6 公里，比整个 5 区还长。', 'zh-Hant': '過雲出川一帶時，7 區還剩約 13.6 公里，比整個 5 區還長。' } },
+      { km: 12.2, art: 'matsusaka_castle.webp', label: { ja: '松阪城跡・城下町', zh: '松阪城迹·城下町', 'zh-Hant': '松阪城跡・城下町' },
+        note: { ja: '松阪に入り、残りは約5.4 km。ここからさらに5000 mを超える距離を走ります。', zh: '进入松阪一带。剩下约 5.4 公里，接近再跑一场 5000 米。', 'zh-Hant': '進入松阪一帶。剩下約 5.4 公里，接近再跑一場 5000 公尺。' } }
     ],
     8: [
-      { km: 10.6, art: 'kisosansen.webp', label: { ja: '宮川橋・伊勢平野', zh: '宫川桥·伊势平原', 'zh-Hant': '宮川橋・伊勢平原' } },
-      { km: 17.0, art: 'ise_ujibashi.webp', label: { ja: '伊勢神宮内宮・宇治橋', zh: '伊势神宫内宫·宇治桥', 'zh-Hant': '伊勢神宮內宮・宇治橋' } }
+      { km: 11.6, art: 'kisosansen.webp', bridge: true, label: { ja: '度会橋・宮川', zh: '度会桥·宫川', 'zh-Hant': '度會橋・宮川' },
+        note: { ja: '度会橋で宮川を越えると伊勢の市街地へ。宇治橋前のフィニッシュまで約8 kmです。', zh: '从度会桥跨过宫川，进入伊势市区。距宇治桥前的终点还有约 8 公里。', 'zh-Hant': '從度會橋跨過宮川，進入伊勢市區。距宇治橋前的終點還有約 8 公里。' } },
+      { km: 17.0, art: 'ise_ujibashi.webp', label: { ja: '伊勢神宮内宮・宇治橋', zh: '伊势神宫内宫·宇治桥', 'zh-Hant': '伊勢神宮內宮・宇治橋' },
+        note: { ja: 'ゴールは宇治橋前。残り約2.7 km、市街地から神宮へ続く道を追ってみましょう。', zh: '终点设在宇治桥前。注意最后约 2.7 公里，赛道怎样从市街通向神宫。', 'zh-Hant': '終點設在宇治橋前。留意最後約 2.7 公里，賽道怎樣從市街通向神宮。' } }
     ]
   },
   izu: {
     1: [
-      { km: 1.5, art: 'izumo_taisha.webp', label: { ja: '出雲大社正面鳥居', zh: '出云大社正面鸟居', 'zh-Hant': '出雲大社正面鳥居' } },
-      { km: 5.2, art: 'izumo_pine_road.webp', label: { ja: '浜山公園・松並木', zh: '滨山公园·松林道', 'zh-Hant': '濱山公園・松林道' } }
+      { km: 0.0, art: 'izumo_taisha.webp', label: { ja: '出雲大社正面鳥居', zh: '出云大社正面鸟居', 'zh-Hant': '出雲大社正面鳥居' },
+        note: { ja: '大鳥居前をスタートし、神門通りを抜けていきます。門前町での集団の広がりに注目です。', zh: '从大鸟居前出发，沿神门通跑出门前町。看队伍在街道上怎样排开。', 'zh-Hant': '從大鳥居前出發，沿神門通跑出門前町。看隊伍在街道上怎樣排開。' } },
+      { km: 3.5, art: 'izumo_pine_road.webp', label: { ja: '浜山公園・松並木', zh: '滨山公园·松林道', 'zh-Hant': '濱山公園・松林道' },
+        note: { ja: '浜山公園付近の起伏を越えて国道184号に入ると、平坦な道が続きます。', zh: '滨山公园附近有一段起伏，转上国道 184 号后，路线趋于平坦。', 'zh-Hant': '濱山公園附近有一段起伏，轉上國道 184 號後，路線趨於平坦。' } }
     ],
     2: [
-      { km: 2.5, art: 'kisosansen.webp', label: { ja: '神立橋（斐伊川）', zh: '神立桥（斐伊川）', 'zh-Hant': '神立橋（斐伊川）' } },
-      { km: 4.5, art: 'izumo_pine_road.webp', label: { ja: '斐川町・出雲平野', zh: '斐川町·出云平原', 'zh-Hant': '斐川町・出雲平原' } }
+      { km: 2.7, art: 'kisosansen.webp', bridge: true, label: { ja: '神立橋（斐伊川）', zh: '神立桥（斐伊川）', 'zh-Hant': '神立橋（斐伊川）' },
+        note: { ja: '神立橋で斐伊川を渡ります。橋の先の緩い下りで、どう加速するかに注目です。', zh: '神立桥跨过斐伊川。过桥后进入缓下坡，适合观察选手怎样提速。', 'zh-Hant': '神立橋跨過斐伊川。過橋後進入緩下坡，適合觀察選手怎樣提速。' } },
+      { km: 4.5, art: 'izumo_pine_road.webp', label: { ja: '斐川町・出雲平野', zh: '斐川町·出云平原', 'zh-Hant': '斐川町・出雲平原' },
+        note: { ja: '最短の2区は残り約1.3 km。ここで上げたペースを中継所まで維持できるでしょうか。', zh: '全程最短的 2 区只剩约 1.3 公里。这里开始提速，能一直撑到交接吗？', 'zh-Hant': '全程最短的 2 區只剩約 1.3 公里。這裡開始提速，能一直撐到交接嗎？' } }
     ],
     3: [
-      { km: 3.0, art: 'izumo_pine_road.webp', label: { ja: '出雲平野', zh: '出云平原', 'zh-Hant': '出雲平原' } },
-      { km: 6.4, art: 'izumo_momen_kaido.webp', label: { ja: '平田・木綿街道', zh: '平田·木棉街道', 'zh-Hant': '平田・木棉街道' } }
+      { km: 3.0, art: 'izumo_pine_road.webp', label: { ja: '出雲平野', zh: '出云平原', 'zh-Hant': '出雲平原' },
+        note: { ja: '田園に点在する家々を囲む松の生け垣は、風を防ぐ「築地松」です。', zh: '看田地间围着民居的防风松林。当地人称这些树篱为「筑地松」。', 'zh-Hant': '看田地間圍著民居的防風松林。當地人稱這些樹籬為「築地松」。' } },
+      { km: 6.4, art: 'izumo_momen_kaido.webp', label: { ja: '平田・木綿街道', zh: '平田·木棉街道', 'zh-Hant': '平田・木棉街道' },
+        note: { ja: '平野から平田の町へ。田畑の間に家並みが増えていく様子が見えます。', zh: '从平原进入平田街区，留意民居渐渐密集起来的地方。', 'zh-Hant': '從平原進入平田街區，留意民居漸漸密集起來的地方。' } }
     ],
     4: [
-      { km: 2.2, art: 'izumo_momen_kaido.webp', label: { ja: '平田・国道431号', zh: '平田·国道431号', 'zh-Hant': '平田・國道431號' } },
-      { km: 4.8, art: 'izumo_pine_road.webp', label: { ja: '鳶巣付近', zh: '鸢巢附近', 'zh-Hant': '鳶巢附近' } }
+      { km: 2.2, art: 'izumo_momen_kaido.webp', label: { ja: '平田・国道431号', zh: '平田·国道431号', 'zh-Hant': '平田・國道431號' },
+        note: { ja: '国道431号を西へ。北山の山裾と出雲平野の田畑の境を走ります。', zh: '国道 431 号沿北山山脚向西延伸。航拍图里，一侧是山，另一侧是农田。', 'zh-Hant': '國道 431 號沿北山山腳向西延伸。航拍圖裡，一側是山，另一側是農田。' } },
+      { km: 4.8, art: 'izumo_pine_road.webp', label: { ja: '鳶巣付近', zh: '鸢巢附近', 'zh-Hant': '鳶巢附近' },
+        note: { ja: 'たすきリレーまであと約1.4 km。次の5区も北山の麓を進みます。', zh: '离交接还有约 1.4 公里，接棒的 5 区选手还会继续沿北山山脚跑。', 'zh-Hant': '離交接還有約 1.4 公里，接棒的 5 區選手還會繼續沿北山山腳跑。' } }
     ],
     5: [
-      { km: 2.2, art: 'izumo_pine_road.webp', label: { ja: '出雲北山麓・国道431号', zh: '出云北山麓·国道431号', 'zh-Hant': '出雲北山麓・國道431號' } },
-      { km: 5.0, art: 'shimane_winery.webp', label: { ja: '島根ワイナリー・葡萄温室', zh: '岛根葡萄酒庄·葡萄温室', 'zh-Hant': '島根葡萄酒莊・葡萄溫室' } }
+      { km: 2.2, art: 'izumo_pine_road.webp', label: { ja: '出雲北山麓・国道431号', zh: '出云北山麓·国道431号', 'zh-Hant': '出雲北山麓・國道431號' },
+        note: { ja: '山裾の道に小さな起伏が続きます。短い距離で勾配が変わる様子に注目です。', zh: '沿山脚的路有连续小起伏。看坡度怎样在短距离内反复变化。', 'zh-Hant': '沿山腳的路有連續小起伏。看坡度怎樣在短距離內反覆變化。' } },
+      { km: 5.0, art: 'shimane_winery.webp', label: { ja: '島根ワイナリー・葡萄温室', zh: '岛根葡萄酒庄·葡萄温室', 'zh-Hant': '島根葡萄酒莊・葡萄溫室' },
+        note: { ja: 'ブドウのハウスが中継所への目印。約1.4 km先でたすきはアンカーへ渡ります。', zh: '葡萄温室是交接前的路标。约 1.4 公里后，接力带将交给最后一区的选手。', 'zh-Hant': '葡萄溫室是交接前的路標。約 1.4 公里後，接力帶將交給最後一區的選手。' } }
     ],
     6: [
-      { km: 4.2, art: 'izumo_taisha.webp', label: { ja: '神門通り・浜山', zh: '神门通·滨山', 'zh-Hant': '神門通・濱山' } },
-      { km: 8.6, art: 'izumo_dome.webp', label: { ja: '出雲ドーム', zh: '出云巨蛋', 'zh-Hant': '出雲巨蛋' } }
+      { km: 4.2, art: 'izumo_taisha.webp', label: { ja: '神門通り・浜山', zh: '神门通·滨山', 'zh-Hant': '神門通・濱山' },
+        note: { ja: '再び神門通りの近くへ。1区のスタート地点とアンカーの進路を見比べてみましょう。', zh: '赛道再次回到神门通一带。对照 1 区，看看最后一区怎样接近起跑的街道。', 'zh-Hant': '賽道再次回到神門通一帶。對照 1 區，看看最後一區怎樣接近起跑的街道。' } },
+      { km: 8.6, art: 'izumo_dome.webp', label: { ja: '出雲ドーム', zh: '出云巨蛋', 'zh-Hant': '出雲巨蛋' },
+        note: { ja: 'ゴールは出雲ドーム前。この目印から約1.6 km、400 mトラック4周分です。', zh: '终点在巨蛋前。从这个标记到终点约 1.6 公里，相当于标准跑道四圈。', 'zh-Hant': '終點在巨蛋前。從這個標記到終點約 1.6 公里，相當於標準跑道四圈。' } }
     ]
   },
   hak: {
     1: [
-      { km: 3.6, art: 'hakone_nihonbashi.webp', label: { ja: '大手町・日本橋', zh: '大手町·日本桥', 'zh-Hant': '大手町・日本橋' } },
-      { km: 9.8, art: 'overpass_bridge.webp', label: { ja: '八ツ山橋・品川', zh: '八山桥·品川', 'zh-Hant': '八山橋・品川' } },
-      { km: 17.6, art: 'hakone_rokugo_bridge.webp', label: { ja: '六郷橋（多摩川）', zh: '六乡桥（多摩川）', 'zh-Hant': '六鄉橋（多摩川）' } }
+      { km: 0.0, art: 'hakone_nihonbashi.webp', label: { ja: '大手町', zh: '大手町', 'zh-Hant': '大手町' },
+        note: { ja: '大手町を出て第一京浜を鶴見へ。長い直線では集団が縦に伸びる様子がよく分かります。', zh: '从大手町出发，沿第一京滨向鹤见跑。长直道上可以看清集团怎样拉长。', 'zh-Hant': '從大手町出發，沿第一京濱向鶴見跑。長直道上可以看清集團怎樣拉長。' } },
+      { km: 7.7, art: 'overpass_bridge.webp', bridge: true, label: { ja: '八ツ山橋・品川', zh: '八山桥·品川', 'zh-Hant': '八山橋・品川' },
+        note: { ja: '品川駅の先で鉄道を越えます。復路の10区では、同じ線路を逆方向に渡ります。', zh: '经过品川站后，赛道跨过铁路。回程 10 区会从相反方向穿过这里。', 'zh-Hant': '經過品川站後，賽道跨過鐵路。回程 10 區會從相反方向穿過這裡。' } },
+      { km: 18.1, art: 'hakone_rokugo_bridge.webp', bridge: true, label: { ja: '六郷橋（多摩川）', zh: '六乡桥（多摩川）', 'zh-Hant': '六鄉橋（多摩川）' },
+        note: { ja: '多摩川を渡ると川崎です。橋の下りは先頭集団が動きやすい勝負どころです。', zh: '跨过多摩川就是川崎。桥后的下坡常是领跑集团拉开差距的地方。', 'zh-Hant': '跨過多摩川就是川崎。橋後的下坡常是領跑集團拉開差距的地方。' } }
     ],
     2: [
-      { km: 8.2, art: 'nagoya_port.webp', label: { ja: '横浜駅前・港沿い', zh: '横滨站前·港区', 'zh-Hant': '橫濱站前・港區' } },
-      { km: 16.0, art: 'hakone_gontazaka.webp', label: { ja: '権太坂・戸塚の壁', zh: '权太坂·户塚上坡', 'zh-Hant': '權太坂・戶塚上坡' } }
+      { km: 8.2, art: 'nagoya_port.webp', label: { ja: '横浜駅前・港沿い', zh: '横滨站前·港区', 'zh-Hant': '橫濱站前・港區' },
+        note: { ja: '横浜から戸塚へ。この先に権太坂と中継所手前の起伏が待っています。', zh: '从横滨向户塚推进，后半程还有权太坂和交接前的起伏。', 'zh-Hant': '從橫濱向戶塚推進，後半程還有權太坂和交接前的起伏。' } },
+      { km: 16.0, art: 'hakone_gontazaka.webp', label: { ja: '権太坂・戸塚の壁', zh: '权太坂·户塚上坡', 'zh-Hant': '權太坂・戶塚上坡' },
+        note: { ja: '権太坂を越えても戸塚手前には起伏が残ります。ラスト3 kmの勾配に注目です。', zh: '过了权太坂还要应付户塚前的起伏。留意最后 3 公里的坡度变化。', 'zh-Hant': '過了權太坂還要應付戶塚前的起伏。留意最後 3 公里的坡度變化。' } }
     ],
     3: [
-      { km: 6.4, art: 'hakone_gontazaka.webp', label: { ja: '遊行寺の坂', zh: '游行寺坡', 'zh-Hant': '遊行寺坡' } },
-      { km: 14.4, art: 'hakone_shonan_enoshima.webp', label: { ja: '湘南海岸・江の島', zh: '湘南海岸·江之岛', 'zh-Hant': '湘南海岸・江之島' } }
+      { km: 6.4, art: 'hakone_gontazaka.webp', label: { ja: '遊行寺の坂', zh: '游行寺坡', 'zh-Hant': '遊行寺坡' },
+        note: { ja: '平塚へ向かう3区では下り。復路の8区では同じ坂が後半の上りに変わります。', zh: '往平塚方向是下坡。换到回程 8 区，同一段路就成了后半程的上坡。', 'zh-Hant': '往平塚方向是下坡。換到回程 8 區，同一段路就成了後半程的上坡。' } },
+      { km: 14.4, art: 'hakone_shonan_enoshima.webp', label: { ja: '湘南海岸・江の島', zh: '湘南海岸·江之岛', 'zh-Hant': '湘南海岸・江之島' },
+        note: { ja: '国道134号を西へ。左手に相模湾が広がり、向かい風の影響を受けやすい海沿いです。', zh: '沿国道 134 号向西，左侧是相模湾。海岸线上要留意迎风路段。', 'zh-Hant': '沿國道 134 號向西，左側是相模灣。海岸線上要留意迎風路段。' } }
     ],
     4: [
-      { km: 6.4, art: 'hakone_odawara_pines.webp', label: { ja: '大磯・松並木', zh: '大矶·松林道', 'zh-Hant': '大磯・松林道' } },
-      { km: 16.2, art: 'hakone_rokugo_bridge.webp', label: { ja: '酒匂橋・小田原', zh: '酒匂桥·小田原', 'zh-Hant': '酒匂橋・小田原' } }
+      { km: 6.4, art: 'hakone_odawara_pines.webp', label: { ja: '大磯・松並木', zh: '大矶·松林道', 'zh-Hant': '大磯・松林道' },
+        note: { ja: '大磯の松並木を目印に小田原へ。中継所の手前には緩い上りが残っています。', zh: '大矶的松林是沿途路标。向西跑往小田原，交接前还有一段缓上坡。', 'zh-Hant': '大磯的松林是沿途路標。向西跑往小田原，交接前還有一段緩上坡。' } },
+      { km: 15.5, art: 'hakone_rokugo_bridge.webp', bridge: true, label: { ja: '酒匂橋・小田原', zh: '酒匂桥·小田原', 'zh-Hant': '酒匂橋・小田原' },
+        note: { ja: '酒匂川を越え、小田原へ。次にたすきをつなぐと箱根の山上りが始まります。', zh: '越过酒匂川，路线朝小田原收拢。下一次交接就要开始箱根山路。', 'zh-Hant': '越過酒匂川，路線朝小田原收攏。下一次交接就要開始箱根山路。' } }
     ],
     5: [
-      { km: 4.4, art: 'hakone_kanrei_domon.webp', label: { ja: '箱根湯本・函嶺洞門', zh: '箱根汤本·函岭洞门', 'zh-Hant': '箱根湯本・函嶺洞門' } },
-      { km: 8.4, art: 'hakone_ohiradai.webp', label: { ja: '大平台ヘアピン', zh: '大平台发夹弯', 'zh-Hant': '大平台髮夾彎' } },
-      { km: 16.4, art: 'hakone_peak_torii.webp', label: { ja: '国道1号最高地点・芦ノ湖', zh: '国道1号最高点·芦之湖', 'zh-Hant': '國道1號最高點・蘆之湖' } }
+      { km: 4.1, art: 'hakone_kanrei_domon.webp', label: { ja: '箱根湯本・函嶺洞門', zh: '箱根汤本·函岭洞门', 'zh-Hant': '箱根湯本・函嶺洞門' },
+        note: { ja: '湯本付近から傾斜が増します。国道1号の最高地点まで、まだ10 km以上の上りです。', zh: '从汤本一带开始，坡度明显变陡。沿国道 1 号，还要连续爬升十多公里。', 'zh-Hant': '從湯本一帶開始，坡度明顯變陡。沿國道 1 號，還要連續爬升十多公里。' } },
+      { km: 7.1, art: 'hakone_ohiradai.webp', label: { ja: '大平台ヘアピン', zh: '大平台发夹弯', 'zh-Hant': '大平台髮夾彎' },
+        note: { ja: '並んで見える2本の道を逆向きに走るヘアピン。曲がった先も上りが続きます。', zh: '弯前和弯后的路几乎平行，跑向却相反。出弯后还要继续爬山。', 'zh-Hant': '彎前和彎後的路幾乎平行，跑向卻相反。出彎後還要繼續爬山。' } },
+      { km: 16.4, art: 'hakone_peak_torii.webp', label: { ja: '国道1号最高地点・芦ノ湖', zh: '国道1号最高点·芦之湖', 'zh-Hant': '國道1號最高點・蘆之湖' },
+        note: { ja: '国道1号の最高地点を越えると、長い上りから下りへ。芦ノ湖まであと約4.4 kmです。', zh: '越过国道 1 号最高点，长上坡转为下坡。到芦之湖还剩约 4.4 公里。', 'zh-Hant': '越過國道 1 號最高點，長上坡轉為下坡。到蘆之湖還剩約 4.4 公里。' } }
     ],
     6: [
-      { km: 4.4, art: 'hakone_peak_torii.webp', label: { ja: '国道1号最高地点・芦ノ湖', zh: '国道1号最高点·芦之湖', 'zh-Hant': '國道1號最高點・蘆之湖' } },
-      { km: 12.0, art: 'hakone_ohiradai.webp', label: { ja: '大平台ヘアピン', zh: '大平台发夹弯', 'zh-Hant': '大平台髮夾彎' } },
-      { km: 16.2, art: 'hakone_kanrei_domon.webp', label: { ja: '函嶺洞門・箱根湯本', zh: '函岭洞门·箱根汤本', 'zh-Hant': '函嶺洞門・箱根湯本' } }
+      { km: 4.4, art: 'hakone_peak_torii.webp', label: { ja: '国道1号最高地点・芦ノ湖', zh: '国道1号最高点·芦之湖', 'zh-Hant': '國道1號最高點・蘆之湖' },
+        note: { ja: '6区はまず上り。国道1号の最高地点から湯本方面へ長い下りが始まります。', zh: '6 区先上后下。从国道 1 号最高点开始，长下坡一路延伸到汤本一带。', 'zh-Hant': '6 區先上後下。從國道 1 號最高點開始，長下坡一路延伸到湯本一帶。' } },
+      { km: 13.7, art: 'hakone_ohiradai.webp', label: { ja: '大平台ヘアピン', zh: '大平台发夹弯', 'zh-Hant': '大平台髮夾彎' },
+        note: { ja: '下りながらヘアピンへ。手前で速度を調節し、出口でリズムを取り戻します。', zh: '下坡进入发夹弯，选手要在急转前控制速度，出弯再找回步频。', 'zh-Hant': '下坡進入髮夾彎，選手要在急轉前控制速度，出彎再找回步頻。' } },
+      { km: 16.7, art: 'hakone_kanrei_domon.webp', label: { ja: '函嶺洞門・箱根湯本', zh: '函岭洞门·箱根汤本', 'zh-Hant': '函嶺洞門・箱根湯本' },
+        note: { ja: '長い下りも終盤。平地に戻ると、下りの勢いに頼らずに足を運ぶ力が問われます。', zh: '长下坡逐渐结束。进入平路后，少了重力助推，维持速度更考验双腿。', 'zh-Hant': '長下坡逐漸結束。進入平路後，少了重力助推，維持速度更考驗雙腿。' } }
     ],
     7: [
-      { km: 6.2, art: 'hakone_rokugo_bridge.webp', label: { ja: '酒匂橋・国府津', zh: '酒匂桥·国府津', 'zh-Hant': '酒匂橋・國府津' } },
-      { km: 15.6, art: 'hakone_odawara_pines.webp', label: { ja: '大磯・松並木', zh: '大矶·松林道', 'zh-Hant': '大磯・松林道' } }
+      { km: 5.6, art: 'hakone_rokugo_bridge.webp', bridge: true, label: { ja: '酒匂橋・国府津', zh: '酒匂桥·国府津', 'zh-Hant': '酒匂橋・國府津' },
+        note: { ja: '小田原から東へ。酒匂川を越えて国府津に近づくと、再び海岸線が見えてきます。', zh: '从小田原向东，穿过酒匂川一带。接近国府津时，海岸线重新进入视野。', 'zh-Hant': '從小田原向東，穿過酒匂川一帶。接近國府津時，海岸線重新進入視野。' } },
+      { km: 15.6, art: 'hakone_odawara_pines.webp', label: { ja: '大磯・松並木', zh: '大矶·松林道', 'zh-Hant': '大磯・松林道' },
+        note: { ja: '復路は平塚へ。小さな坂を越えるたびにリズムを取り戻せるかに注目です。', zh: '回程跑向平塚。这里的小坡接连出现，观察每次过顶后能否恢复节奏。', 'zh-Hant': '回程跑向平塚。這裡的小坡接連出現，觀察每次過頂後能否恢復節奏。' } }
     ],
     8: [
-      { km: 7.4, art: 'hakone_shonan_enoshima.webp', label: { ja: '湘南海岸・茅ヶ崎', zh: '湘南海岸·茅崎', 'zh-Hant': '湘南海岸・茅崎' } },
-      { km: 15.6, art: 'hakone_gontazaka.webp', label: { ja: '遊行寺の坂', zh: '游行寺坡', 'zh-Hant': '遊行寺坡' } }
+      { km: 7.4, art: 'hakone_shonan_enoshima.webp', label: { ja: '湘南海岸・茅ヶ崎', zh: '湘南海岸·茅崎', 'zh-Hant': '湘南海岸・茅崎' },
+        note: { ja: '湘南海岸を藤沢方面へ。海沿いを離れると、後半は徐々に上り基調になります。', zh: '沿湘南海岸跑向藤泽。离开海岸线后，后半程逐渐转为上坡。', 'zh-Hant': '沿湘南海岸跑向藤澤。離開海岸線後，後半程逐漸轉為上坡。' } },
+      { km: 15.6, art: 'hakone_gontazaka.webp', label: { ja: '遊行寺の坂', zh: '游行寺坡', 'zh-Hant': '遊行寺坡' },
+        note: { ja: '3区で下った坂を、8区では約15 km走った後に上ります。坂の先は戸塚へ続きます。', zh: '3 区的下坡变成了 8 区的爬坡。跑了约 15 公里才到这里，过顶后还要跑向户塚。', 'zh-Hant': '3 區的下坡變成了 8 區的爬坡。跑了約 15 公里才到這裡，過頂後還要跑向戶塚。' } }
     ],
     9: [
-      { km: 7.4, art: 'hakone_gontazaka.webp', label: { ja: '権太坂（下り）', zh: '权太坂（下坡）', 'zh-Hant': '權太坂（下坡）' } },
-      { km: 15.2, art: 'nagoya_port.webp', label: { ja: '横浜駅前・港沿い', zh: '横滨站前·港区', 'zh-Hant': '橫濱站前・港區' } }
+      { km: 7.4, art: 'hakone_gontazaka.webp', label: { ja: '権太坂（下り）', zh: '权太坂（下坡）', 'zh-Hant': '權太坂（下坡）' },
+        note: { ja: '横浜へ向かう権太坂は下り。坂を下り切って平地に入るときのリズムに注目です。', zh: '往横滨方向，权太坂变成长下坡。注意坡脚转入平路时的节奏。', 'zh-Hant': '往橫濱方向，權太坂變成長下坡。留意坡腳轉入平路時的節奏。' } },
+      { km: 15.2, art: 'nagoya_port.webp', label: { ja: '横浜駅前・港沿い', zh: '横滨站前·港区', 'zh-Hant': '橫濱站前・港區' },
+        note: { ja: '横浜駅付近から鶴見まであと約8 km。最後のたすきリレーが待っています。', zh: '横滨站一带过后，距离鹤见还有约 8 公里。那里是全程最后一次交接。', 'zh-Hant': '橫濱站一帶過後，距離鶴見還有約 8 公里。那裡是全程最後一次交接。' } }
     ],
     10: [
-      { km: 4.8, art: 'hakone_rokugo_bridge.webp', label: { ja: '六郷橋（多摩川）', zh: '六乡桥（多摩川）', 'zh-Hant': '六鄉橋（多摩川）' } },
-      { km: 12.6, art: 'overpass_bridge.webp', label: { ja: '新八ツ山橋・品川', zh: '新八山桥·品川', 'zh-Hant': '新八山橋・品川' } },
-      { km: 19.2, art: 'hakone_nihonbashi.webp', label: { ja: '日本橋・大手町', zh: '日本桥·大手町', 'zh-Hant': '日本橋・大手町' } }
+      { km: 3.3, art: 'hakone_rokugo_bridge.webp', bridge: true, label: { ja: '六郷橋（多摩川）', zh: '六乡桥（多摩川）', 'zh-Hant': '六鄉橋（多摩川）' },
+        note: { ja: '川崎から多摩川を渡り、たすきは再び東京へ。大手町までまだ約20 kmあります。', zh: '从川崎跨过多摩川，接力带重回东京。此时距离大手町还有约 20 公里。', 'zh-Hant': '從川崎跨過多摩川，接力帶重回東京。此時距離大手町還有約 20 公里。' } },
+      { km: 13.9, art: 'overpass_bridge.webp', bridge: true, label: { ja: '新八ツ山橋・品川', zh: '新八山桥·品川', 'zh-Hant': '新八山橋・品川' },
+        note: { ja: '品川付近で最終区間も後半へ。9人がつないだたすきを大手町まであと約9 km運びます。', zh: '过品川一带，最后一区已经过半。带着前九人的接力带，再跑约 9 公里。', 'zh-Hant': '過品川一帶，最後一區已經過半。帶著前九人的接力帶，再跑約 9 公里。' } },
+      { km: 19.2, art: 'hakone_nihonbashi.webp', label: { ja: '日本橋・大手町', zh: '日本桥·大手町', 'zh-Hant': '日本橋・大手町' },
+        note: { ja: '市街地で進路を変え、日本橋を経て、前日にスタートした大手町へ戻ります。', zh: '看市街中的路线怎样转向日本桥，再回到前一天起跑的大手町。', 'zh-Hant': '看市街中的路線怎樣轉向日本橋，再回到前一天起跑的大手町。' } }
     ]
   }
 };

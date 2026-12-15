@@ -339,13 +339,18 @@ const {existsSync}=await import('node:fs');
 let landmarkCount=0,artCount=0;
 for(const [raceId,expectedLegs] of [['izu',6],['zen',8],['hak',10]]){
  const raceLandmarks=EKIDEN_LANDMARKS[raceId];
+ const {legs}=JSON.parse(readFileSync(new URL(`../data/ekiden-course-${raceId}.json`,import.meta.url),'utf8'));
  assert.ok(raceLandmarks,`${raceId} landmarks missing`);
  for(let leg=1;leg<=expectedLegs;leg++){
   const list=raceLandmarks[leg];
   assert.ok(Array.isArray(list)&&list.length>=1,`${raceId} leg ${leg} landmarks missing`);
+  let previous=-1;
   for(const lm of list){
    landmarkCount++;
-   assert.ok(typeof lm.km==='number'&&Number.isFinite(lm.km)&&lm.km>0,`${raceId} leg ${leg} landmark km`);
+   const {from,km}=legs[leg-1];
+   const atStart=lm.km===0&&leg===1&&from.startsWith(lm.label.ja);
+   assert.ok(Number.isFinite(lm.km)&&(atStart||lm.km>0)&&lm.km>previous&&lm.km<km,`${raceId} leg ${leg} landmark km`);
+   previous=lm.km;
    for(const lang of ['ja','zh','zh-Hant'])assert.ok(typeof lm.label?.[lang]==='string'&&lm.label[lang].trim(),`${raceId} leg ${leg} landmark ${lang}`);
    if(lm.art){
     artCount++;
