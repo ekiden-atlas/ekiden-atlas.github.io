@@ -207,12 +207,16 @@ export async function renderEkidenCourse(root,{id,t,base='.',lang,leg}={}){
   if(initialLeg){st.sel=initialLeg.leg;if(hasDays&&initialLeg.day)st.day=initialLeg.day;}
   root.innerHTML=`<div class="ec wrap">
    <nav class="ec-crumb" aria-label="${E(tr('ecBreadcrumb'))}"><a href="#home">${E(tr('ecBack'))}</a> › <a href="#home">${E(tr('ecCrumbIntro'))}</a> › <span aria-current="page">${E(tx(data.name))}</span></nav>
-   <header class="ec-head"><span class="season-month">${E(data.edition)}</span><h1 tabindex="-1">${E(tr('ecTitle',{race:tx(data.name)}))}</h1>
-   <p lang="ja" class="ec-ja">${E(data.nameJa)}</p><p>${E(tr('ecLead',{legs:LEGS.length,km:data.totalKm.toFixed(1)}))}</p></header>
+   <header class="ec-head"><div class="ec-meta"><span class="season-month">${E(data.edition)}</span><span lang="ja" class="ec-ja">${E(data.nameJa)}</span></div>
+   <h1 tabindex="-1">${E(tr('ecTitle',{race:tx(data.name)}))}</h1>
+   <p>${E(tr('ecLead',{legs:LEGS.length,km:data.totalKm.toFixed(1)}))}</p></header>
    <div class="ec-controls">${hasDays?`<div class="ec-days" role="group"><button type="button" data-day="1" aria-pressed="${st.day===1?'true':'false'}">${E(tr('ecDay1'))}<small>${E(tr('ecDay1Date'))}</small></button><button type="button" data-day="2" aria-pressed="${st.day===2?'true':'false'}">${E(tr('ecDay2'))}<small>${E(tr('ecDay2Date'))}</small></button></div>`:''}
    <div class="ec-chips" role="group"></div></div>
-   <div class="ec-grid"><section class="ec-mapbox"><div class="ec-map" role="application" aria-label="${E(tx(data.name))}"></div><div class="ec-msg" hidden></div></section><aside class="ec-panel" aria-live="polite"></aside></div>
-   <section class="ec-profile"><div class="ec-profile-head"><div class="ec-profile-titles"><h2 class="ec-prof-title"></h2><p class="ec-prof-sub"></p></div><div class="ec-prof-right"><div class="ec-prof-stats" hidden></div><button type="button" class="ec-prof-full" aria-pressed="true">${E(tr('ecFull'))}</button></div></div><div class="ec-svgwrap"><svg class="ec-svg" role="img" preserveAspectRatio="none"></svg><div class="ec-tip" hidden></div></div><div class="ec-grad" hidden></div></section>
+   <div class="ec-grid">
+    <section class="ec-mapbox"><div class="ec-map" role="application" aria-label="${E(tx(data.name))}"></div><div class="ec-msg" hidden></div></section>
+    <section class="ec-profile"><div class="ec-profile-head"><div class="ec-profile-titles"><h2 class="ec-prof-title"></h2><p class="ec-prof-sub"></p></div><div class="ec-prof-right"><div class="ec-prof-stats" hidden></div><button type="button" class="ec-prof-full" aria-pressed="true">${E(tr('ecFull'))}</button></div></div><div class="ec-svgwrap"><svg class="ec-svg" role="img" preserveAspectRatio="none"></svg><div class="ec-tip" hidden></div></div><div class="ec-grad" hidden></div></section>
+   </div>
+   <aside class="ec-panel" aria-live="polite"></aside>
    <section class="ec-sources"><h2>${E(tr('ecSources'))}</h2><ul>
     <li><a href="${E(data.official)}" target="_blank" rel="noopener">${E(tr('ecOfficial'))}</a>（${E(data.nameJa)}）</li>
     ${data.caveats.map(c=>`<li>${E(tx(c))}</li>`).join('')}
@@ -242,13 +246,19 @@ export async function renderEkidenCourse(root,{id,t,base='.',lang,leg}={}){
     const l=byLeg(st.sel),r=l.record;
     const recPace=r?formatPace(r[3],l.km):'';
     p.innerHTML=`<div class="ec-panel-top"><span class="tag-leg" style="--c:${col(l.leg)}">${E(tr('ecLeg',{leg:l.leg}))}</span><button type="button" class="ec-close">${E(tr('ecClose'))}</button></div><h2>${E(tr('ecLeg',{leg:l.leg}))}</h2>
-     ${routeLabel(l.from,l.to)}
-     <div class="ec-stats"><div><small>${E(tr('ecDist'))}</small><strong>${l.km.toFixed(1)} km</strong></div><div><small>${E(tr('ecGain'))}</small><strong>${l.gain} m</strong></div><div><small>${E(tr('ecLoss'))}</small><strong>${l.loss} m</strong></div></div>
-     ${l.approximate?`<p class="ec-approx">${E(tr('ecApprox'))}</p>`:''}
-     <p class="ec-desc">${E(tx(l.desc))}</p>
-     ${streetViewSection(l)}
-     ${r?`<div class="rec"><strong>${E(tr('ecRecord'))}</strong>　<span class="mono">${E(r[3])}</span>${recPace?` <span class="ec-pace">${E(recPace)}</span>`:''}　${E(r[2])}（${E(r[1])}，${E(r[0])}）<br><small>${E(tr('ecRecordSince',{since:r[4]}))}</small></div>`:''}
-     ${teamHistory(l)}`;
+     <div class="ec-panel-body">
+      <div>
+       ${routeLabel(l.from,l.to)}
+       <div class="ec-stats"><div><small>${E(tr('ecDist'))}</small><strong>${l.km.toFixed(1)} km</strong></div><div><small>${E(tr('ecGain'))}</small><strong>${l.gain} m</strong></div><div><small>${E(tr('ecLoss'))}</small><strong>${l.loss} m</strong></div></div>
+       ${l.approximate?`<p class="ec-approx">${E(tr('ecApprox'))}</p>`:''}
+       <p class="ec-desc">${E(tx(l.desc))}</p>
+       ${streetViewSection(l)}
+      </div>
+      <div>
+       ${r?`<div class="rec"><strong>${E(tr('ecRecord'))}</strong>　<span class="mono">${E(r[3])}</span>${recPace?` <span class="ec-pace">${E(recPace)}</span>`:''}　${E(r[2])}（${E(r[1])}，${E(r[0])}）<br><small>${E(tr('ecRecordSince',{since:r[4]}))}</small></div>`:''}
+       ${teamHistory(l)}
+      </div>
+     </div>`;
     if(GMAPS_EMBED_KEY&&l.streetview?.length)showStreetView(0);
   }
   function runnerLink(mark){
@@ -332,8 +342,7 @@ export async function renderEkidenCourse(root,{id,t,base='.',lang,leg}={}){
       for(const x of [pl,hit])x.on('click',()=>select(st.sel===l.leg?null:l.leg));pl.bindTooltip(`${tr('ecLeg',{leg:l.leg})} ${l.from}→${l.to} ${l.km.toFixed(1)}km`,{sticky:true});st.layers[l.leg]={pl,hit}}
     st.pin=L.marker(LEGS[0].path[0],{icon:L.divIcon({className:'',html:'<div class="ec-pin"></div>',iconSize:[18,18],iconAnchor:[9,9]}),interactive:false,keyboard:false,opacity:0}).addTo(map);
     drawMap();fit();
-    // The desktop map stretches to match the results panel, which can resize
-    // after a leg selection or font load without a window resize.
+    // The elevation panel can change the map height when its content reflows.
     st.mapResize=new ResizeObserver(()=>map.invalidateSize({animate:false}));
     st.mapResize.observe(map.getContainer());
   }
@@ -720,13 +729,12 @@ export async function renderEkidenCourse(root,{id,t,base='.',lang,leg}={}){
     svg.innerHTML=h;svg.dataset.profile='leg';svg.dataset.lo=String(lo);svg.dataset.hi=String(hi);
     $('.ec-profile').classList.add('is-leg');
 
-    // Reference-style header: Waseda-wine serif title + subtitle + hand-drawn framed summary card
     const raceTitle=tx(data.name);
     const legTitle=tr('ecLeg',{leg:l.leg});
-    $('.ec-prof-title').textContent=`${raceTitle} ${legTitle} ${sampleLabel(l.km)}km`;
+    $('.ec-prof-title').textContent=`${tr('ecProfile')} · ${legTitle}`;
     const fromLabel=textLang==='zh'?(STATION_ZH[l.from]??l.from):l.from;
     const toLabel=textLang==='zh'?(STATION_ZH[l.to]??l.to):l.to;
-    $('.ec-prof-sub').textContent=`${tr('ecProfile')}・${legTitle}（${fromLabel} → ${toLabel}）`;
+    $('.ec-prof-sub').textContent=`${fromLabel} → ${toLabel} · ${sampleLabel(l.km)} km`;
     svg.setAttribute('aria-label',`${raceTitle} ${legTitle} ${fromLabel}→${toLabel}`);
 
     const upLabel=textLang==='ja'?'上り':textLang==='zh'?'爬升':'爬升';
@@ -734,7 +742,6 @@ export async function renderEkidenCourse(root,{id,t,base='.',lang,leg}={}){
     const box=$('.ec-prof-stats');
     box.hidden=false;
     box.innerHTML=`<div class="ec-prof-card">
-      <div class="ec-prof-card-top">${E(legTitle)} ${E(sampleLabel(l.km))} km</div>
       <div class="ec-prof-card-mid">${E(upLabel)} ${Math.round(stats.gain)}m / ${E(downLabel)} ${Math.round(stats.loss)}m</div>
       <div class="ec-prof-card-bot"><span>${E(startWord)}: ${E(sampleLabel(stats.start))} m</span><span class="ec-prof-sep" aria-hidden="true">|</span><span>${E(endWord)}: ${E(sampleLabel(stats.end))} m</span></div>
     </div>`;
