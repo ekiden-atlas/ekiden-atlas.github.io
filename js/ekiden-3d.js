@@ -177,7 +177,7 @@ function buildStyle(basemap){
     layers:[
       {id:'basemap',type:'raster',source:'basemap',paint:{'raster-saturation':isPhoto?-0.08:0,'raster-contrast':isPhoto?0.05:0}}
     ],
-    terrain:{source:'terrainDem',exaggeration:1.55},
+    terrain:{source:'terrainDem',exaggeration:1.25},
     sky:{
       'sky-color':'#88b5d8',
       'sky-horizon-blend':0.45,
@@ -216,13 +216,23 @@ export async function mountEkiden3D(host,{raceId,raceName,leg,color='#c95b68',tr
   if(!timeline)return;
   const landmarks=(EKIDEN_LANDMARKS[raceId]?.[leg.leg]||[]).map(lm=>({km:lm.km,label:tx(lm.label,textLang)}));
   const speeds=[15,40,90,180];
+  const overallBearing=bearingDeg(timeline.nodes[0].lat,timeline.nodes[0].lon,timeline.nodes.at(-1).lat,timeline.nodes.at(-1).lon);
   const st={
     host,abort,map:null,raf:0,
     playing:true,speed:40,camera:'chase',basemap:'photo',
-    elapsed:0,lastTs:0,smoothBearing:timeline.nodes[0].bearing,
-    freeCam:false,marker:null
+    elapsed:0,lastTs:0,smoothBearing:overallBearing,
+    freeCam:false,marker:null,pins:[]
   };
   active=st;
+
+  // Build compact live elevation sparkline for instant spatial context in the HUD.
+  const elevs=timeline.nodes.map(n=>n.e);
+  const minE=Math.min(...elevs),maxE=Math.max(...elevs),spanE=Math.max(maxE-minE,1);
+  const spW=240,spH=28;
+  const spX=d=>(d/Math.max(timeline.totalKm,0.1))*spW;
+  const spY=e=>spH-3-((e-minE)/spanE)*(spH-6);
+  const spPath=timeline.nodes.map((n,i)=>`${i?'L':'M'}${spX(n.d).toFixed(1)},${spY(n.e).toFixed(1)}`).join('');
+  const spArea=`${spPath}L${spW},${spH}L0,${spH}Z`;
 
   const legLabel=tr('ecLeg',{leg:leg.leg});
   const refLabel=leg.record
@@ -252,11 +262,18 @@ export async function mountEkiden3D(host,{raceId,raceName,leg,color='#c95b68',tr
       <div class="ec3d-canvas"></div>
       <div class="ec3d-loading">${E(tr('ec3dLoading'))}</div>
       <div class="ec3d-hud" aria-live="off">
-        <div><small>${E(tr('ec3dHudTime'))}</small><strong data-hud="time">0:00</strong></div>
-        <div><small>${E(tr('ec3dHudDist'))}</small><strong data-hud="dist">0.0 / ${leg.km.toFixed(1)} km</strong></div>
-        <div><small>${E(tr('ec3dHudElev'))}</small><strong data-hud="elev">${Math.round(timeline.nodes[0].e)} m</strong></div>
-        <div><small>${E(tr('ec3dHudGrade'))}</small><strong data-hud="grade">0.0%</strong></div>
-        <div><small>${E(tr('ec3dHudPace'))}</small><strong data-hud="pace">—</strong></div>
+        <div class="ec3d-hud-row">
+          <div><small>${E(tr('ec3dHudTime'))}</small><strong data-hud="time">0:00</strong></div>
+          <div><small>${E(tr('ec3dHudDist'))}</small><strong data-hud="dist">0.0 / ${leg.km.toFixed(1)} km</strong></div>
+          <div><small>${E(tr('ec3dHudElev'))}</small><strong data-hud="elev">${Math.round(timeline.nodes[0].e)} m</strong></div>
+          <div><small>${E(tr('ec3dHudGrade'))}</small><strong data-hud="grade">0.0%</strong></div>
+          <div><small>${E(tr('ec3dHudPace'))}</small><strong data-hud="pace">—</strong></div>
+        </div>
+        <svg class="ec3d-spark" viewBox="0 0 ${spW} ${spH}" preserveAspectRatio="none" aria-hidden="true">
+          <path d="${spArea}" fill="${E(color)}" fill-opacity="0.28"/>
+          <path d="${spPath}" fill="none" stroke="${E(color)}" stroke-width="1.8"/>
+          <circle class="ec3d-spark-dot" cx="0" cy="${spY(timeline.nodes[0].e).toFixed(1)}" r="3.4" fill="#ffd166" stroke="#181417" stroke-width="1.2"/>
+        </svg>
       </div>
       <div class="ec3d-landmark" hidden></div>
       <div class="ec3d-wm" aria-hidden="true">EKIDEN ATLAS · 3D</div>
@@ -273,6 +290,7 @@ export async function mountEkiden3D(host,{raceId,raceName,leg,color='#c95b68',tr
 
   const $=sel=>host.querySelector(sel);
   const hudTime=$('[data-hud="time"]'),hudDist=$('[data-hud="dist"]'),hudElev=$('[data-hud="elev"]'),hudGrade=$('[data-hud="grade"]'),hudPace=$('[data-hud="pace"]');
+  const sparkDot=$('.ec3d-spark-dot');
   const scrub=$('.ec3d-scrub'),playBtn=$('.ec3d-play'),lmBox=$('.ec3d-landmark'),loadingEl=$('.ec3d-loading');
 
   function updateHud(sample){
@@ -283,8 +301,12 @@ export async function mountEkiden3D(host,{raceId,raceName,leg,color='#c95b68',tr
     hudGrade.textContent=`${g>0?'+':''}${g.toFixed(1)}%`;
     hudGrade.dataset.slope=g>=2?'up':g<=-2?'down':'flat';
     hudPace.textContent=formatPaceSec(sample.pace);
+    if(sparkDot){
+      sparkDot.setAttribute('cx',spX(sample.d).toFixed(1));
+      sparkDot.setAttribute('cy',spY(sample.e).toFixed(1));
+    }
     scrub.value=String(Math.round(sample.progress*1000));
-    const near=landmarks.find(lm=>Math.abs(lm.km-sample.d)<=0.32);
+    const near=landmarks.find(lm=>Math.abs(lm.km-sample.d)<=0.35);
     if(near){
       lmBox.textContent=`${near.label} · ${near.km.toFixed(1)}km`;
       lmBox.hidden=false;
@@ -312,10 +334,10 @@ export async function mountEkiden3D(host,{raceId,raceName,leg,color='#c95b68',tr
       container:$('.ec3d-canvas'),
       style:buildStyle(st.basemap),
       center:[timeline.nodes[0].lon,timeline.nodes[0].lat],
-      zoom:14.2,
-      pitch:64,
-      bearing:timeline.nodes[0].bearing,
-      maxPitch:80,
+      zoom:13.6,
+      pitch:48,
+      bearing:overallBearing,
+      maxPitch:62,
       fadeDuration:120,
       maxTileCacheSize:64,
       antialias:true
@@ -331,6 +353,30 @@ export async function mountEkiden3D(host,{raceId,raceName,leg,color='#c95b68',tr
   // Stop auto-camera if user manually drags/zooms the 3D scene.
   map.on('dragstart',()=>{st.freeCam=true;});
   map.on('wheel',()=>{st.freeCam=true;});
+
+  function nodeAtKm(km){
+    let best=timeline.nodes[0],bestDiff=Infinity;
+    for(const n of timeline.nodes){
+      const diff=Math.abs(n.d-km);
+      if(diff<bestDiff){bestDiff=diff;best=n;}
+    }
+    return best;
+  }
+
+  function addMapPins(){
+    if(st.pins.length)return;
+    const items=[
+      {lat:timeline.nodes[0].lat,lon:timeline.nodes[0].lon,text:leg.from,end:true},
+      ...landmarks.map(lm=>{const n=nodeAtKm(lm.km);return {lat:n.lat,lon:n.lon,text:lm.label,end:false};}),
+      {lat:timeline.nodes.at(-1).lat,lon:timeline.nodes.at(-1).lon,text:leg.to,end:true}
+    ];
+    for(const it of items){
+      const el=document.createElement('div');
+      el.className=it.end?'ec3d-pin is-end':'ec3d-pin';
+      el.textContent=it.text;
+      st.pins.push(new maplibregl.Marker({element:el,anchor:'bottom'}).setLngLat([it.lon,it.lat]).addTo(map));
+    }
+  }
 
   function addCourseLayers(){
     if(!map.getSource('ec-route')){
@@ -377,13 +423,16 @@ export async function mountEkiden3D(host,{raceId,raceName,leg,color='#c95b68',tr
       progSrc.setData({type:'Feature',geometry:{type:'LineString',coordinates:buildProgressCoords(sample)}});
     }
     if(moveCamera&&!st.freeCam&&st.camera!=='overview'){
-      st.smoothBearing=lerpAngle(st.smoothBearing,sample.bearing,0.08);
-      const isPov=st.camera==='pov';
+      const isClose=st.camera==='pov';
+      // Keep chase camera rock-steady along overall leg heading so switchbacks never spin dizzily;
+      // close camera gently follows local road heading at a safe non-clipping pitch (55°).
+      const targetBearing=isClose?lerpAngle(overallBearing,sample.bearing,0.55):overallBearing;
+      st.smoothBearing=lerpAngle(st.smoothBearing,targetBearing,isClose?0.04:0.02);
       map.jumpTo({
         center:[sample.lon,sample.lat],
         bearing:st.smoothBearing,
-        pitch:isPov?76:65,
-        zoom:isPov?16.3:14.7
+        pitch:isClose?55:48,
+        zoom:isClose?14.8:13.6
       });
     }
   }
@@ -394,15 +443,15 @@ export async function mountEkiden3D(host,{raceId,raceName,leg,color='#c95b68',tr
     host.querySelectorAll('[data-cam]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.cam===mode)));
     const sample=sampleTimeline(timeline,st.elapsed);
     if(mode==='overview'){
-      map.fitBounds(bounds,{padding:{top:70,bottom:50,left:40,right:40},pitch:54,bearing:(timeline.nodes[0].bearing-22+360)%360,duration:700});
+      map.fitBounds(bounds,{padding:{top:95,bottom:48,left:40,right:40},pitch:46,bearing:(overallBearing-24+360)%360,duration:700});
     }else{
-      st.smoothBearing=sample.bearing;
-      const isPov=mode==='pov';
+      const isClose=mode==='pov';
+      st.smoothBearing=isClose?lerpAngle(overallBearing,sample.bearing,0.55):overallBearing;
       map.easeTo({
         center:[sample.lon,sample.lat],
         bearing:st.smoothBearing,
-        pitch:isPov?76:65,
-        zoom:isPov?16.3:14.7,
+        pitch:isClose?55:48,
+        zoom:isClose?14.8:13.6,
         duration:550
       });
     }
@@ -435,6 +484,7 @@ export async function mountEkiden3D(host,{raceId,raceName,leg,color='#c95b68',tr
     try{addCourseLayers();}catch{}
     loadingEl.hidden=true;
     loadingEl.style.display='none';
+    addMapPins();
     if(!st.marker){
       const dot=document.createElement('div');
       dot.className='ec3d-runner';
