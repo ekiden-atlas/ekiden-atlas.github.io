@@ -190,6 +190,22 @@ function renderHakoneBasicsZh(){
  ${topic.table?table(topic.table):''}
  ${topic.note?`<p class="micro">${E(topic.note)}</p>`:''}
  </details></li>`).join('')}</ol>
+ <section class="ekiden-basics-legs" aria-labelledby="ekiden-basics-legs-title">
+ <h4 id="ekiden-basics-legs-title">${E(guide.legsTitle)}</h4>
+ <p>${E(guide.legsLead)}</p>
+ ${guide.legGroups.map(group=>`<section class="ekiden-leg-group" aria-labelledby="ekiden-leg-group-${E(group.id)}">
+ <h5 id="ekiden-leg-group-${E(group.id)}">${E(group.title)}</h5>
+ <ol class="ekiden-leg-list">${group.legs.map(leg=>`<li class="ekiden-leg-card">
+ <header class="ekiden-leg-head">
+ <span class="ekiden-leg-num">${E(String(leg.num))}区</span>
+ <span class="ekiden-leg-route">${E(leg.route)}</span>
+ <span class="ekiden-leg-km">${E(leg.km)}</span>
+ </header>
+ <p>${E(leg.body)}</p>
+ <p class="ekiden-leg-record"><span>${E(guide.recordLabel)}</span> <strong class="mono">${E(leg.record.time)}</strong> <span class="ekiden-leg-who">${E(leg.record.runner)}（${E(leg.record.school)}）</span> <span class="ekiden-leg-when">${E(String(leg.record.year))}年・${E(leg.record.edition)}</span></p>
+ </li>`).join('')}</ol>
+ </section>`).join('')}
+ </section>
  <p class="season-source">${guide.sources.map(([label,url])=>sourceLink(url,label)).join(' · ')}</p>
  </details>`;
  }

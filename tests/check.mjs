@@ -324,8 +324,50 @@ assert.match(appSource,/\$\{race==='hak'&&language\(\)==='zh'\?renderHakoneBasic
  assert.equal(HAKONE_BASICS_ZH.topics[5].table.caption,'选手变更规则');
  assert.equal(HAKONE_BASICS_ZH.topics[6].table.caption,'中途弃权处理');
  assert.ok(HAKONE_BASICS_ZH.sources.some(([,url])=>url==='https://www.hakone-ekiden.jp/about/'));
- assert.doesNotMatch(readFileSync(join(dir,'js/i18n.js'),'utf8'),/箱根驿传基础知识与规则|东京箱根间往复大学驿传竞走/);
- assert.doesNotMatch(readFileSync(join(dir,'js/i18n-zh-hant.js'),'utf8'),/箱根驿传基础知识与规则|东京箱根间往复大学驿传竞走/);
+ assert.equal(HAKONE_BASICS_ZH.legsTitle,'1–10区各区简介与区间纪录');
+ assert.equal(HAKONE_BASICS_ZH.recordLabel,'区间纪录');
+ assert.deepEqual(HAKONE_BASICS_ZH.legGroups.map(group=>group.title),['往路（1–5区）','复路（6–10区）']);
+ const hakoneLegs=HAKONE_BASICS_ZH.legGroups.flatMap(group=>group.legs);
+ assert.equal(hakoneLegs.length,10);
+ assert.deepEqual(hakoneLegs.map(leg=>leg.num),[1,2,3,4,5,6,7,8,9,10]);
+ assert.deepEqual(hakoneLegs.map(leg=>[leg.route,leg.km]),[
+  ['大手町～鹤见','21.3km'],
+  ['鹤见～户冢','23.1km'],
+  ['户冢～平冢','21.4km'],
+  ['平冢～小田原','20.9km'],
+  ['小田原～箱根・芦之湖','20.8km'],
+  ['箱根・芦之湖～小田原','20.8km'],
+  ['小田原～平冢','21.3km'],
+  ['平冢～户冢','21.4km'],
+  ['户冢～鹤见','23.1km'],
+  ['鹤见～大手町','23.0km']
+ ]);
+ assert.deepEqual(hakoneLegs.map(leg=>[leg.record.time,leg.record.runner,leg.record.school,leg.record.year,leg.record.edition]),[
+  ['1:00:28','青木瑠郁','国学院大学',2026,'第102回'],
+  ['1:05:09','ヴィクター・キムタイ（Victor Kimutai）','城西大学',2026,'第102回'],
+  ['59:25','イェゴン・ヴィンセント（Vincent Yegon）','东京国际大学',2020,'第96回'],
+  ['1:00:00','イェゴン・ヴィンセント（Vincent Yegon）','东京国际大学',2023,'第99回'],
+  ['1:07:16','黑田朝日','青山学院大学',2026,'第102回'],
+  ['56:47','野村昭梦','青山学院大学',2025,'第101回'],
+  ['1:00:43','佐藤圭汰','驹泽大学',2025,'第101回'],
+  ['1:03:45','盐出翔太','青山学院大学',2026,'第102回'],
+  ['1:07:15','中村唯翔','青山学院大学',2022,'第98回'],
+  ['1:07:31','佐藤圭汰','驹泽大学',2026,'第102回']
+ ]);
+ for(const fact of ['六乡桥','权太坂','国道134号','相模湾','富士山','海拔约874米','芦之湖','游行寺坂','中央通','日本桥','花之2区','牛蒡拔','山上','山下']){
+  assert.ok(basicsText.includes(fact),`Hakone zh legs missing ${fact}`);
+ }
+ assert.ok(HAKONE_BASICS_ZH.sources.some(([,url])=>url==='https://www.hakone-ekiden.jp/course/'));
+ assert.ok(HAKONE_BASICS_ZH.sources.some(([,url])=>url==='https://www.ntv.co.jp/hakone/record/'));
+ assert.match(appSource,/guide\.legGroups\.map/);
+ assert.match(appSource,/ekiden-basics-legs/);
+ assert.match(appSource,/ekiden-leg-card/);
+ assert.match(appSource,/ekiden-leg-record/);
+ assert.match(appSource,/ekiden-leg-when/);
+ assert.match(readFileSync(join(dir,'style.css'),'utf8'),/\.ekiden-leg-card/);
+ assert.match(readFileSync(join(dir,'style.css'),'utf8'),/\.ekiden-leg-record/);
+ assert.doesNotMatch(readFileSync(join(dir,'js/i18n.js'),'utf8'),/箱根驿传基础知识与规则|东京箱根间往复大学驿传竞走|1–10区各区简介与区间纪录/);
+ assert.doesNotMatch(readFileSync(join(dir,'js/i18n-zh-hant.js'),'utf8'),/箱根驿传基础知识与规则|东京箱根间往复大学驿传竞走|1–10区各区简介与区间纪录/);
 }
 setLanguage('zh');
 assert.equal(t('introHakDesc'),'始于1920年的新年国民大赛：10名大学生接力传递同一条襷，两天往返东京大手町与箱根芦之湖。从平地王牌对决到海拔800多米的上山下山，一棒翻盘、繰り上げ断襷与第10名种子线争夺，每年都有剧情。');

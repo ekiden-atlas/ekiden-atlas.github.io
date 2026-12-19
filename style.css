@@ -773,9 +773,27 @@ html[lang="ja"] .home-ob-ticker-track{font-family:"Hiragino Mincho ProN","Yu Min
 .ekiden-rule-table { width: 100%; }
 .ekiden-rule-table th[scope="row"] { width: 7.5em; white-space: nowrap; font-weight: 700; }
 .ekiden-basics .season-source { display: flex; flex-wrap: wrap; gap: 6px 12px; }
+.ekiden-basics-legs { margin: 18px 0 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+.ekiden-basics-legs h4 { margin: 0 0 8px; font-size: 16px; color: var(--wine); }
+.ekiden-basics-legs > p { margin: 0 0 12px; color: var(--muted); font-size: 14px; line-height: 1.75; }
+.ekiden-leg-group + .ekiden-leg-group { margin-top: 16px; }
+.ekiden-leg-group h5 { margin: 0 0 8px; font-size: 14px; color: var(--ink); }
+.ekiden-leg-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.ekiden-leg-card { border: 1px solid var(--line); border-radius: 10px; background: var(--cream); padding: 10px 12px; }
+.ekiden-leg-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 10px; }
+.ekiden-leg-num { flex: none; min-width: 2.4em; color: var(--wine); font-weight: 700; font-variant-numeric: tabular-nums; }
+.ekiden-leg-route { font-weight: 700; }
+.ekiden-leg-km { margin-inline-start: auto; color: var(--muted); font-variant-numeric: tabular-nums; font-size: 13px; }
+.ekiden-leg-card > p { margin: 6px 0 0; color: var(--muted); font-size: 14px; line-height: 1.75; }
+.ekiden-leg-record { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; margin: 8px 0 0; padding: 7px 9px; border-radius: 8px; background: #f7e9ec; color: var(--ink); font-size: 13px; line-height: 1.55; }
+.ekiden-leg-record > span:first-child { color: var(--wine); font-weight: 700; }
+.ekiden-leg-record .mono { color: var(--wine); font-size: 14px; }
+.ekiden-leg-when { white-space: nowrap; }
 @media (max-width: 620px) {
   .ekiden-basics { padding: 10px 12px; }
   .ekiden-rule-table th[scope="row"] { white-space: normal; }
+  .ekiden-leg-km { margin-inline-start: 0; }
+  .ekiden-leg-card { padding: 10px; }
 }
 
 .ec{padding-top:16px;padding-bottom:50px}
