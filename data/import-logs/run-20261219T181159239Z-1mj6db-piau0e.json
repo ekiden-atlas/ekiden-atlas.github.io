@@ -1,0 +1,49 @@
+{
+  "id": "run-20261219T181159239Z-1mj6db-piau0e",
+  "at": "2026-12-19T18:11:59.239Z",
+  "sourceUrl": "https://waseda-ac.jp/competition/detail/1064",
+  "classification": "official",
+  "classificationReason": "waseda_competition_detail_default",
+  "status": "applied_noop",
+  "meet": "第9回日本大学競技会",
+  "date": "2026-11-01",
+  "counts": {
+    "parsed": 1,
+    "added": 0,
+    "updated": 0,
+    "skipped": 1,
+    "skippedExistingFact": 0,
+    "skippedNonFinish": 0,
+    "skippedNotLongDistance": 1
+  },
+  "addedIds": [],
+  "rows": [
+    {
+      "id": "auto-waseda-1064-守屋浩睦-やり投-56m36-",
+      "action": "skipped_not_long_distance",
+      "distanceReason": "field_or_combined",
+      "matchConfidence": "high",
+      "matchNote": "unique_roster_name",
+      "raw": {
+        "name": "守屋浩睦(3)",
+        "time": "56m36",
+        "rank": "3等",
+        "laneOrSection": "-"
+      },
+      "record": {
+        "name": "守屋 浩睦",
+        "date": "2026-11-01",
+        "event": "やり投",
+        "time": "56m36",
+        "rank": null,
+        "meet": "第9回日本大学競技会"
+      }
+    }
+  ],
+  "reverted": false,
+  "changed": false,
+  "notes": [
+    "PBs were not derived from this import.",
+    "Live publish uses static data via PR merge + Pages deploy; wsd_public_content auto-write stays off."
+  ]
+}
