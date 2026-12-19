@@ -40,8 +40,10 @@ const STATION_ZH={
   'JAみえなか前':'JA Mienaka 前',
   '伊勢神宮内宮宇治橋前':'伊势神宫内宫宇治桥前',
 };
-const LEAFLET_JS='https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js';
-const LEAFLET_CSS='https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css';
+function leafletUrl(file){
+  const url=new URL(`./vendor/leaflet/${file}`,import.meta.url);
+  return versionedUrl(url,`js/vendor/leaflet/${file}`,import.meta.url).href;
+}
 const E=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 export function courseText(value, lang){
   if(typeof value==='string'||value==null)return value??'';
@@ -159,11 +161,12 @@ let leafletPromise=null;
 export function loadLeaflet(){
   if(window.L)return Promise.resolve(window.L);
   if(leafletPromise)return leafletPromise;
-  preconnect('https://cdn.jsdelivr.net');
   preconnect('https://tile.openstreetmap.org');
   preconnect('https://cyberjapandata.gsi.go.jp');
-  if(!document.querySelector(`link[href="${LEAFLET_CSS}"]`)){const l=document.createElement('link');l.rel='stylesheet';l.href=LEAFLET_CSS;l.crossOrigin='';document.head.append(l)}
-  leafletPromise=new Promise((res,rej)=>{const s=document.createElement('script');s.src=LEAFLET_JS;s.crossOrigin='';s.onload=()=>res(window.L);s.onerror=()=>{leafletPromise=null;rej(new Error('leaflet'))};document.head.append(s)});
+  const cssHref=leafletUrl('leaflet.css');
+  const jsHref=leafletUrl('leaflet.js');
+  if(!document.querySelector(`link[href="${cssHref}"]`)){const l=document.createElement('link');l.rel='stylesheet';l.href=cssHref;document.head.append(l)}
+  leafletPromise=new Promise((res,rej)=>{const s=document.createElement('script');s.src=jsHref;s.onload=()=>res(window.L);s.onerror=()=>{leafletPromise=null;rej(new Error('leaflet'))};document.head.append(s)});
   return leafletPromise;
 }
 let current=null;
@@ -198,8 +201,9 @@ export async function renderEkidenCourse(root,{id,t,base='.',lang,leg}={}){
   const tr=(k,v={})=>{let s=(t&&t(k,v))||k;if(s===k){const pack=FALLBACK[textLang]||FALLBACK.zh;s=pack[k]||FALLBACK.zh[k]||k}return s.replace(/\{(\w+)\}/g,(_,x)=>v[x]??'')};
   const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
   let data;
+  const chuoReady=ensureCatalog('chuo').catch(()=>{});
   try{
-    [data]=await Promise.all([loadCourseData(id,base,abort.signal),ensureCatalog('chuo').catch(()=>{})]);
+    data=await loadCourseData(id,base,abort.signal);
   }catch(err){
     if(err?.name==='AbortError'||current!==st)return;
     throw err;
@@ -879,6 +883,7 @@ export async function renderEkidenCourse(root,{id,t,base='.',lang,leg}={}){
   $('.ec-prof-full').addEventListener('click',()=>{if(st.sel)select(null)},sig);
   addEventListener('resize',()=>{st.map?.invalidateSize();fitLegLabels()},sig);
   chips();drawProfile();panel();
+  chuoReady.then(()=>{if(current===st)panel();});
   await initMap();
   st.api={select,setDay,hover,leave};return st.api;
 }

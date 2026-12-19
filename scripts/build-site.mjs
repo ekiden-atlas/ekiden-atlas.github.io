@@ -11,7 +11,7 @@ const root=new URL('../',import.meta.url),out=new URL('../dist/',import.meta.url
 await rm(out,{recursive:true,force:true});
 await mkdir(out,{recursive:true});
 // Source JS is bundled below; only the vendored SDK is copied as-is.
-for(const file of ['index.html','style.css','favicon.svg','.nojekyll','CNAME','js/vendor','data','assets']){
+for(const file of ['index.html','style.css','favicon.svg','sw.js','.nojekyll','CNAME','js/vendor','data','assets']){
  await cp(new URL(file,root),new URL(file,out),{recursive:true});
 }
 for(const file of ['js/ekiden-course.js','data/ekiden-course-hak.json','data/ekiden-course-izu.json','data/ekiden-course-zen.json']){
@@ -38,8 +38,9 @@ const historyPages=await collectHistoryPages(new URL('data/official-records.json
 await bundleScripts(versions,historyPages.filter(page=>page.name&&page.rows.length).map(page=>page.path));
 await versionStylesheet(versions);
 for(const file of ['js/app.js','js/ekiden-race-dialog.js','favicon.svg'])versions[file]=hashOf(await readFile(new URL(file,out)));
-const buildId=await contentHash(out);
 await bustHtmlFile(new URL('index.html',out),versions);
+const startupModules=await collectStaticGraph(['js/app.js','js/ekiden-race-dialog.js']);
+await injectStartupHints(new URL('index.html',out),startupModules,versions);
 
 globalThis.localStorage={getItem:()=>null,setItem:()=>{}};
 globalThis.document={documentElement:{lang:'ja'}};
@@ -71,6 +72,9 @@ const shellRoutes=[
 ];
 const homeHtml=await readFile(new URL('index.html',out),'utf8');
 for(const route of shellRoutes) await writeShell(route.head,route.head!=='home');
+await prerenderHomeShell();
+await injectCourseHints(versions);
+await injectCatalogHints(versions);
 for(const page of historyPages)await writeHistoryPage(page);
 // Aliases are real files too. Metadata still points at the canonical path.
 for(const head of ['ekiden','archive/ekiden','history']) await writeShell(head,true);
@@ -96,9 +100,13 @@ Disallow: /admin/
 Sitemap: https://ekiden-atlas.org/sitemap.xml
 `);
 if(t('metaDescription')!==describeRoute('home').description)throw new Error('Home description drifted from i18n.');
+const buildId=await contentHash(out);
+await stampBuildId(buildId);
+await writeServiceWorker(buildId,startupModules,versions);
 const REQUIRED_ARTIFACT_FILES=[
- 'index.html','404.html','style.css','favicon.svg','.nojekyll','CNAME','robots.txt','sitemap.xml',
- 'js/app.js','js/ekiden-race-dialog.js','js/vendor/supabase.js',
+ 'index.html','404.html','style.css','favicon.svg','sw.js','.nojekyll','CNAME','robots.txt','sitemap.xml',
+ 'js/app.js','js/ekiden-race-dialog.js','js/vendor/supabase.js','js/vendor/leaflet/leaflet.js','js/vendor/leaflet/leaflet.css',
+ 'assets/icons/brand-emblem.png','assets/icons/apple-touch-icon.png',
  'data/ekiden-course-hak.json','data/ekiden-course-izu.json','data/ekiden-course-zen.json',
  'assets/fonts/allura-liene.woff2',
  'athletes/index.html','schedule/index.html','results/index.html',
@@ -190,7 +198,7 @@ async function bundleScripts(versions,historyProfiles){
   define:{
    __ATLAS_HISTORY_PROFILES__:JSON.stringify(historyProfiles),
    __ATLAS_MAPS_EMBED_KEY__:JSON.stringify(mapsEmbedKey),
-   __ASSET_VERSIONS__:JSON.stringify(Object.fromEntries(Object.entries(versions).filter(([file])=>/^data\/.+\.json$|^js\/vendor\/.+\.js$|^assets\/landmarks\/.+\.webp$/.test(file))))
+   __ASSET_VERSIONS__:JSON.stringify(Object.fromEntries(Object.entries(versions).filter(([file])=>/^data\/.+\.json$|^js\/vendor\/.+\.(?:js|css|png)$|^assets\/landmarks\/.+\.webp$/.test(file))))
   },
   plugins:[dataModules]
  });
@@ -216,6 +224,151 @@ async function bustHtmlFile(file,versions){
   if(!versions[url])throw new Error(`index.html references ${url} without a cache key`);
   return `${attr}="${url}?v=${versions[url]}"`;
  }));
+}
+function staticImportSpecs(code){
+ const specs=[];
+ const patterns=[
+  /\b(?:import|export)(?:[^'"\n]*?\bfrom)?\s*['"]([^'"]+)['"]/g,
+  /\bimport\s*['"]([^'"]+)['"]/g
+ ];
+ for(const pattern of patterns){
+  for(const match of code.matchAll(pattern))specs.push(match[1]);
+ }
+ return specs;
+}
+function resolveModule(fromFile,spec){
+ const clean=spec.split('?')[0];
+ if(!clean.startsWith('.'))return null;
+ const parts=(fromFile.split('/').slice(0,-1).join('/')+'/'+clean).split('/');
+ const outParts=[];
+ for(const part of parts){
+  if(!part||part==='.')continue;
+  if(part==='..')outParts.pop();
+  else outParts.push(part);
+ }
+ return outParts.join('/');
+}
+async function collectStaticGraph(entries){
+ const seen=new Set();
+ const queue=[...entries];
+ while(queue.length){
+  const rel=queue.pop();
+  const bare=rel.split('?')[0];
+  if(seen.has(bare))continue;
+  seen.add(bare);
+  let code='';
+  try{code=await readFile(new URL(bare,out),'utf8');}catch{continue;}
+  for(const spec of staticImportSpecs(code)){
+   const resolved=resolveModule(bare,spec);
+   if(resolved)queue.push(resolved);
+  }
+ }
+ return [...seen].sort();
+}
+function versionedHref(file,versions){
+ return versions[file]?`${file}?v=${versions[file]}`:file;
+}
+async function injectStartupHints(file,modules,versions){
+ let html=await readFile(file,'utf8');
+ const links=[
+  `<link rel="modulepreload" href="${versionedHref('js/app.js',versions)}">`,
+  `<link rel="modulepreload" href="${versionedHref('js/ekiden-race-dialog.js',versions)}">`,
+  ...modules.filter(name=>name!=='js/app.js'&&name!=='js/ekiden-race-dialog.js'&&/\.(?:js)$/.test(name)).map(name=>`<link rel="modulepreload" href="${versionedHref(name,versions)}">`)
+ ];
+ if(!html.includes('rel="modulepreload"'))html=html.replace('</head>',`${links.join('\n')}\n</head>`);
+ if(!html.includes('name="atlas-build"'))html=html.replace('</head>','<meta name="atlas-build" content="">\n</head>');
+ await writeFile(file,html);
+}
+async function prerenderHomeShell(){
+ const file=new URL('index.html',out);
+ let html=await readFile(file,'utf8');
+ const loading='<div class="loading"><span data-i18n="loading">読み込み中…</span></div>';
+ if(!html.includes(loading))throw new Error('Missing default loading shell for home prerender');
+ const hero=`<div class="loading" data-boot-loading hidden><span data-i18n="loading">${escapeHtml(t('loading'))}</span></div>
+<section class="hero home-hero home-hero-results" data-home-prerender>
+ <div class="wrap hero-inner"><div class="hero-copy"><h1>${escapeHtml(t('heroTitle'))}</h1><p>${escapeHtml(t('heroDesc'))}</p>
+ <div class="actions"><a class="btn btn-on-dark" href="#schedule">${escapeHtml(t('navSchedule'))} →</a>
+     <a class="btn btn-outline-dark" href="#archive">${escapeHtml(t('navEkiden'))} →</a>
+     <a class="btn btn-outline-dark" href="#athletes">${escapeHtml(t('navAthletes'))} →</a>
+ <a class="btn btn-outline-dark is-slot-pending" href="#submissions" aria-hidden="true" tabindex="-1">${escapeHtml(t('submissionTitle'))} →</a></div>
+ <nav class="home-course-entry" aria-labelledby="home-course-label"><div class="home-course-label"><strong id="home-course-label">${escapeHtml(t('homeCourseHeading'))}</strong><span>${escapeHtml(t('homeCourseFeatures'))}</span></div><span class="home-course-links">${[['izu','homeCourseIzu'],['zen','homeCourseZen'],['hak','homeCourseHak']].map(([race,key])=>`<a href="#ekiden/${race}">${escapeHtml(t(key))}<span aria-hidden="true">→</span></a>`).join('')}</span></nav></div></div></section>`;
+ html=html.replace(loading,()=>hero);
+ await writeFile(file,html);
+}
+async function injectCourseHints(versions){
+ const chunks=(await readdir(new URL('js/',out))).filter(name=>/^ekiden-course-[A-Z0-9]+\.js$/.test(name));
+ if(chunks.length!==1)throw new Error('Expected one ekiden-course chunk');
+ const courseChunk=`js/${chunks[0]}`;
+ const courseModules=await collectStaticGraph([courseChunk]);
+ for(const id of ['hak','izu','zen']){
+  const file=new URL(`ekiden/${id}/index.html`,out);
+  let html=await readFile(file,'utf8');
+  const json=`data/ekiden-course-${id}.json`;
+  const links=[
+   `<link rel="modulepreload" href="${versionedHref(courseChunk,versions)}">`,
+   ...courseModules.filter(name=>name.endsWith('.js')&&name!==courseChunk).map(name=>`<link rel="modulepreload" href="${versionedHref(name,versions)}">`),
+   `<link rel="preload" href="${versionedHref('js/vendor/leaflet/leaflet.js',versions)}" as="script">`,
+   `<link rel="preload" href="${versionedHref('js/vendor/leaflet/leaflet.css',versions)}" as="style">`,
+   `<link rel="preload" href="${versionedHref(json,versions)}" as="fetch" crossorigin>`,
+   '<link rel="preconnect" href="https://tile.openstreetmap.org">',
+   '<link rel="preconnect" href="https://cyberjapandata.gsi.go.jp">'
+  ];
+  html=html.replace('</head>',`${links.join('\n')}\n</head>`);
+  await writeFile(file,html);
+ }
+}
+async function injectCatalogHints(versions){
+ const files=await readdir(new URL('js/',out));
+ const catalog=files.find(name=>/^data-catalog-[A-Z0-9]+\.js$/.test(name));
+ const forum=files.find(name=>/^forum-[A-Z0-9]+\.js$/.test(name));
+ if(!catalog||!forum)throw new Error('Missing catalog or forum chunk for route preloads');
+ const catalogModules=await collectStaticGraph([`js/${catalog}`]);
+ const forumModules=await collectStaticGraph([`js/${forum}`]);
+ const catalogLinks=[
+  `<link rel="modulepreload" href="js/${catalog}">`,
+  ...catalogModules.filter(name=>name.endsWith('.js')&&name!==`js/${catalog}`).map(name=>`<link rel="modulepreload" href="${versionedHref(name,versions)}">`),
+  `<link rel="preload" href="${versionedHref('data/official-records.json',versions)}" as="fetch" crossorigin>`
+ ];
+ const forumLinks=[
+  `<link rel="modulepreload" href="js/${forum}">`,
+  ...forumModules.filter(name=>name.endsWith('.js')&&name!==`js/${forum}`).map(name=>`<link rel="modulepreload" href="${versionedHref(name,versions)}">`)
+ ];
+ for(const route of ['athletes','results','schedule','archive','archive/school','archive/alltime','archive/charts','archive/timemachine']){
+  const file=new URL(`${route}/index.html`,out);
+  let html=await readFile(file,'utf8');
+  html=html.replace('</head>',`${catalogLinks.join('\n')}\n</head>`);
+  await writeFile(file,html);
+ }
+ {
+  const file=new URL('forum/index.html',out);
+  let html=await readFile(file,'utf8');
+  html=html.replace('</head>',`${forumLinks.join('\n')}\n</head>`);
+  await writeFile(file,html);
+ }
+}
+async function stampBuildId(buildId){
+ for(const file of await filesUnder(out.pathname)){
+  if(!file.endsWith('.html'))continue;
+  const html=await readFile(file,'utf8');
+  if(!html.includes('name="atlas-build"'))continue;
+  await writeFile(file,html.replace(/<meta name="atlas-build" content="[^"]*">/,`<meta name="atlas-build" content="${buildId}">`));
+ }
+}
+async function writeServiceWorker(buildId,startupModules,versions){
+ const precache=[
+  '/','/index.html',
+  '/'+versionedHref('style.css',versions),
+  '/'+versionedHref('js/app.js',versions),
+  '/'+versionedHref('js/ekiden-race-dialog.js',versions),
+  '/'+versionedHref('assets/icons/brand-emblem.png',versions),
+  '/'+versionedHref('favicon.svg',versions),
+  ...startupModules.filter(name=>name.endsWith('.js')).map(name=>'/'+versionedHref(name,versions))
+ ];
+ const unique=[...new Set(precache)];
+ let sw=await readFile(new URL('sw.js',out),'utf8');
+ if(!sw.includes('__ATLAS_CACHE_VERSION__')||!sw.includes('__ATLAS_PRECACHE__'))throw new Error('sw.js is missing build placeholders');
+ sw=sw.replace('__ATLAS_CACHE_VERSION__',buildId).replace('__ATLAS_PRECACHE__',JSON.stringify(unique));
+ await writeFile(new URL('sw.js',out),sw);
 }
 async function writeShell(head,nested){
  const described=describeRoute(head);

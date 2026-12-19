@@ -481,7 +481,7 @@ function renderHome(){
    :`<a class="btn btn-on-dark" href="#schedule">${E(t('navSchedule'))} →</a>
      <a class="btn btn-outline-dark" href="#archive">${E(t('navEkiden'))} →</a>
      <a class="btn btn-outline-dark" href="#athletes">${E(t('navAthletes'))} →</a>`}
- ${state.submissionsReady?`<a class="btn btn-outline-dark" href="#submissions">${E(t('submissionTitle'))} →</a>`:''}</div>
+ <a class="btn btn-outline-dark${state.submissionsReady?'':' is-slot-pending'}" href="#submissions"${state.submissionsReady?'':' aria-hidden="true" tabindex="-1"'}>${E(t('submissionTitle'))} →</a></div>
  ${renderHomeCourseEntry()}</div></div></section>
  ${renderRecentUpdates()}
  ${beginner?`<div class="wrap">${renderEkidenIntro()}</div>`:''}
@@ -1329,7 +1329,7 @@ function openAiAssistant(){
  task.then(instance=>instance?.open());
 }
 function cancelForumRender(){forumModule?.cancelForumRender();}
-async function render(){try{cancelForumRender();preferPathUrl();adminModule?.detachAdmin();canManageProfileResults=false;const path=routeHead();if(path==='fans'){history.replaceState(history.state,'',pathForToken(routeParams().has('review')?'forum?admin=threads':'forum'));return render();}const forumThread=/^forum\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i.exec(path);const courseId=/^ekiden\/(hak|izu|zen)$/.exec(path)?.[1]||'';const tab=archiveTab(path);const current=courseId?'ekiden':tab?'archive':forumThread||path==='forum'?'forum':['home','athletes','results','schedule','guide','admin','submissions','privacy','terms','security'].includes(path)?path:'home';const params=routeParams();applyRouteMeta(path,params,routeExtras(path,params));document.querySelectorAll('[data-nav]').forEach(a=>{const on=a.dataset.nav===current;a.classList.toggle('active',on);if(on)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});document.querySelector('#mobile-nav').hidden=true;document.querySelector('#menu-btn').setAttribute('aria-expanded','false');translateStatic(document);renderFooterMails();document.querySelectorAll('[data-submission-link]').forEach(link=>{link.hidden=!state.submissionsReady;});const courseKey=courseId?`${activeTeam}:${courseId}:${language()}:${routeParams().get('leg')||''}`:'';if(courseKey){if(ekidenKey===courseKey&&(ekidenTask||app.querySelector('.ec'))){if(ekidenTask)await ekidenTask;return;}ekidenCourse?.destroyEkidenCourse();ekidenKey=courseKey;const requested=courseId;const task=(async()=>{app.innerHTML=`<p class="wrap section" role="status">${E(t('loading'))}</p>`;ekidenCourse??=await import('./ekiden-course.js');if(ekidenKey!==courseKey||routeHead()!==`ekiden/${requested}`)return;await ekidenCourse.renderEkidenCourse(app,{id:requested,t,base:'.',lang:language(),leg:routeParams().get('leg')});})();ekidenTask=task;try{await task;}catch(error){if(ekidenKey===courseKey)ekidenKey='';if(error?.name==='AbortError'||routeHead()!==`ekiden/${requested}`)return;app.innerHTML=`<p class="wrap section" role="status">${E(t('historyFailed'))}</p>`;}finally{if(ekidenTask===task)ekidenTask=null;}return;}if(ekidenKey){ekidenCourse?.destroyEkidenCourse();ekidenKey='';ekidenTask=null;}if(needsCatalog(current))startCatalog();
+async function render(){try{cancelForumRender();preferPathUrl();adminModule?.detachAdmin();canManageProfileResults=false;const path=routeHead();if(path==='fans'){history.replaceState(history.state,'',pathForToken(routeParams().has('review')?'forum?admin=threads':'forum'));return render();}const forumThread=/^forum\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i.exec(path);const courseId=/^ekiden\/(hak|izu|zen)$/.exec(path)?.[1]||'';const tab=archiveTab(path);const current=courseId?'ekiden':tab?'archive':forumThread||path==='forum'?'forum':['home','athletes','results','schedule','guide','admin','submissions','privacy','terms','security'].includes(path)?path:'home';const params=routeParams();applyRouteMeta(path,params,routeExtras(path,params));document.querySelectorAll('[data-nav]').forEach(a=>{const on=a.dataset.nav===current;a.classList.toggle('active',on);if(on)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});document.querySelector('#mobile-nav').hidden=true;document.querySelector('#menu-btn').setAttribute('aria-expanded','false');translateStatic(document);renderFooterMails();document.querySelectorAll('[data-submission-link]').forEach(link=>{link.hidden=false;link.classList.toggle('is-slot-pending',!state.submissionsReady);if(state.submissionsReady){link.removeAttribute('aria-hidden');link.removeAttribute('tabindex');}else{link.setAttribute('aria-hidden','true');link.setAttribute('tabindex','-1');}});const courseKey=courseId?`${activeTeam}:${courseId}:${language()}:${routeParams().get('leg')||''}`:'';if(courseKey){if(ekidenKey===courseKey&&(ekidenTask||app.querySelector('.ec'))){if(ekidenTask)await ekidenTask;return;}ekidenCourse?.destroyEkidenCourse();ekidenKey=courseKey;const requested=courseId;const task=(async()=>{app.innerHTML=`<p class="wrap section" role="status">${E(t('loading'))}</p>`;ekidenCourse??=await import('./ekiden-course.js');if(ekidenKey!==courseKey||routeHead()!==`ekiden/${requested}`)return;await ekidenCourse.renderEkidenCourse(app,{id:requested,t,base:'.',lang:language(),leg:routeParams().get('leg')});})();ekidenTask=task;try{await task;}catch(error){if(ekidenKey===courseKey)ekidenKey='';if(error?.name==='AbortError'||routeHead()!==`ekiden/${requested}`)return;app.innerHTML=`<p class="wrap section" role="status">${E(t('historyFailed'))}</p>`;}finally{if(ekidenTask===task)ekidenTask=null;}return;}if(ekidenKey){ekidenCourse?.destroyEkidenCourse();ekidenKey='';ekidenTask=null;}if(needsCatalog(current))startCatalog();
 const snapshot=historyPageAt(location.pathname);
 if(!location.hash&&snapshot?.head===current&&app.querySelector('[data-history-prerender]')){
  if(!snapshot.name&&!snapshot.year)return;
@@ -1597,6 +1597,7 @@ function maybeShowTeamPicker(){
 }
 chooseLanguage(language());
 maybeShowTeamPicker();
+render();
 if(!isChuo)loadOfficialArchive().finally(()=>{wasedaOfficialReady=true;if(!isChuo)render();});
 const bootTeam=activeTeam;
 loadData(bootTeam).finally(()=>{
@@ -1735,6 +1736,9 @@ document.addEventListener('click',e=>{
 
 bindFeedback(document.querySelector('#feedback-form'));
 document.querySelector('#ai-fab')?.addEventListener('click',openAiAssistant);
+if(document.querySelector('meta[name="atlas-build"]')?.content&&'serviceWorker' in navigator){
+ navigator.serviceWorker.register('/sw.js',{scope:'/',updateViaCache:'none'}).catch(()=>{});
+}
 
 
 document.addEventListener('change',event=>{
