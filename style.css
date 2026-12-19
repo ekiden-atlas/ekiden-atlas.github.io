@@ -754,6 +754,29 @@ html[lang="ja"] .home-ob-ticker-track{font-family:"Hiragino Mincho ProN","Yu Min
 .ekiden-course-table th, .ekiden-course-table td { padding: 4px 10px; text-align: left; border-bottom: 1px solid var(--line); }
 .ekiden-reading-results { padding-inline-start: 1.25em; }
 .ekiden-reading-section a { text-decoration: underline; }
+.ekiden-basics {
+  margin: 16px 0 8px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--white);
+}
+.ekiden-basics > summary { cursor: pointer; font-weight: 700; color: var(--wine); min-height: 44px; display: flex; align-items: center; }
+.ekiden-basics > p { margin: 10px 0 12px; color: var(--muted); font-size: 14px; line-height: 1.75; }
+.ekiden-basics-list { list-style: none; margin: 0; padding: 0; }
+.ekiden-basics-list > li + li { margin-top: 6px; }
+.ekiden-basics-list details { border-top: 1px solid var(--line); padding-block: 6px 2px; }
+.ekiden-basics-list summary { cursor: pointer; font-weight: 700; min-height: 40px; display: flex; align-items: center; gap: 8px; }
+.ekiden-basics-num { flex: none; min-width: 1.6em; color: var(--wine); font-variant-numeric: tabular-nums; }
+.ekiden-basics-list p { margin: 6px 0 8px; color: var(--muted); font-size: 14px; line-height: 1.75; }
+.ekiden-rule-table-wrap { overflow-x: auto; margin: 8px 0 10px; }
+.ekiden-rule-table { width: 100%; }
+.ekiden-rule-table th[scope="row"] { width: 7.5em; white-space: nowrap; font-weight: 700; }
+.ekiden-basics .season-source { display: flex; flex-wrap: wrap; gap: 6px 12px; }
+@media (max-width: 620px) {
+  .ekiden-basics { padding: 10px 12px; }
+  .ekiden-rule-table th[scope="row"] { white-space: normal; }
+}
 
 .ec{padding-top:16px;padding-bottom:50px}
 

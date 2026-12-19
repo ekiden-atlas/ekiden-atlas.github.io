@@ -3,6 +3,7 @@ import {activeTeam,detectTeam,getSavedTeam,isChuo,saveTeam,setTeam} from './team
 import {CHUO_SOURCE,CHUO_ROSTER_SOURCE,CHUO_LEADERSHIP,CHUO_LEADERSHIP_SOURCE,CHUO_HAKONE_TEAM_ENTRY} from '../data/chuo.js';
 import {EKIDEN_COURSES} from '../data/ekiden-courses.js';
 import {HAKONE_GUIDE_SOURCE} from '../data/hakone-2027-athlete-guide.js';
+import {HAKONE_BASICS_ZH} from '../data/hakone-basics-zh.js';
 import {athleteGuide,matchesAthleteSearch} from './athlete-search.js';
 import {profileGrowthEvents,renderAthleteGrowth,selectAthleteGrowthResult,renderEkidenRankChart,mountEkidenRankTrends} from './analysis-charts.js';
 import {renderWatchPage,watchStar,toggleWatched,setCompared,setWatchEvent,setWatchSeasonFilter,resetWatchState} from './athlete-watch.js';
@@ -171,6 +172,29 @@ function ekidenTerms(){
  return `<dl class="ekiden-terms">${['Leg','Handoff','Award'].map(term=>`<div>
  <dt>${E(t('ekidenTerm'+term))}</dt><dd>${E(t('ekidenTerm'+term+'Desc'))}</dd></div>`).join('')}</dl>`;
 }
+function renderHakoneBasicsZh(){
+ if(language()==='zh'){
+ const guide=HAKONE_BASICS_ZH;
+ const table=spec=>`<div class="ekiden-rule-table-wrap"><table class="ekiden-course-table ekiden-rule-table">
+ <caption>${E(spec.caption)}</caption>
+ <thead><tr>${spec.headers.map(header=>`<th scope="col">${E(header)}</th>`).join('')}</tr></thead>
+ <tbody>${spec.rows.map(([label,detail])=>`<tr><th scope="row">${E(label)}</th><td>${E(detail)}</td></tr>`).join('')}</tbody>
+ </table></div>`;
+ return `<details class="ekiden-basics">
+ <summary>${E(guide.title)}</summary>
+ <p>${E(guide.lead)}</p>
+ <ol class="ekiden-basics-list">${guide.topics.map(topic=>`<li>
+ <details>
+ <summary><span class="ekiden-basics-num">${E(topic.num)}</span> ${E(topic.title)}</summary>
+ <p>${E(topic.body)}</p>
+ ${topic.table?table(topic.table):''}
+ ${topic.note?`<p class="micro">${E(topic.note)}</p>`:''}
+ </details></li>`).join('')}</ol>
+ <p class="season-source">${guide.sources.map(([label,url])=>sourceLink(url,label)).join(' · ')}</p>
+ </details>`;
+ }
+ return '';
+}
 function renderEkidenRaceReading(race,key,races){
  const course=EKIDEN_COURSES[race];
  const division=race==='hak'?[['outbound',0,5],['returnLeg',5,10]]:[['introCourseLegs',0,course.distances.length]];
@@ -180,6 +204,7 @@ function renderEkidenRaceReading(race,key,races){
  <span class="season-month">${E(t('intro'+key+'Month'))}</span>
  <h3>${E(raceName(race))}</h3>
  <p>${E(t('intro'+key+'Route'))}</p>
+ ${race==='hak'&&language()==='zh'?renderHakoneBasicsZh():''}
  <section class="ekiden-reading-section"><h4>${E(t('introCourse'))}</h4>
  ${division.map(([label,start,end])=>`<table class="ekiden-course-table">
  <caption>${E(t(label))}</caption><thead><tr><th scope="col">${E(t('section'))}</th><th scope="col">km</th></tr></thead>

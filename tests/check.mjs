@@ -310,6 +310,34 @@ for(const name of ['wsd_atlas_submit_forum_thread','wsd_atlas_submit_forum_reply
  assert.match(forumSource,new RegExp(name));
 }
 assert.match(appSource,/beginner\?`<div class="wrap">\$\{renderEkidenIntro\(\)\}<\/div>`:''/);
+assert.match(appSource,/from '\.\.\/data\/hakone-basics-zh\.js'/);
+assert.match(appSource,/function renderHakoneBasicsZh\(\)\{\n if\(language\(\)==='zh'\)\{/);
+assert.match(appSource,/\$\{race==='hak'&&language\(\)==='zh'\?renderHakoneBasicsZh\(\):''\}/);
+{
+ const {HAKONE_BASICS_ZH}=await import('../data/hakone-basics-zh.js');
+ assert.equal(HAKONE_BASICS_ZH.topics.length,11);
+ assert.deepEqual(HAKONE_BASICS_ZH.topics.map(topic=>topic.num),['01','02','03','04','05','06','07','08','09','10','11']);
+ const basicsText=JSON.stringify(HAKONE_BASICS_ZH);
+ for(const fact of ['东京箱根间往复大学驿传竞走','关东学生陆上竞技联盟','1920','1 月 2 日','1 月 3 日','上午 8 点','107.5','109.6','217.1','21 队','鹤见','户冢','平冢','小田原','繰り上げ出发','10 分钟','15 分钟','20 分钟','黄白条纹','第 5 区','第 10 区','选手变更规则','中途弃权处理','合计 6 人以内','4 人','正选选手之间不可互换区间','第 102 届大会竞赛注意事项','公开参加','斜挂','腋下','本人捡起','禁止','并跑','前 10 名','时速大约 20 公里','无人机','自拍杆','脚凳']){
+  assert.ok(basicsText.includes(fact),`Hakone zh basics missing ${fact}`);
+ }
+ assert.equal(HAKONE_BASICS_ZH.topics[5].table.caption,'选手变更规则');
+ assert.equal(HAKONE_BASICS_ZH.topics[6].table.caption,'中途弃权处理');
+ assert.ok(HAKONE_BASICS_ZH.sources.some(([,url])=>url==='https://www.hakone-ekiden.jp/about/'));
+ assert.doesNotMatch(readFileSync(join(dir,'js/i18n.js'),'utf8'),/箱根驿传基础知识与规则|东京箱根间往复大学驿传竞走/);
+ assert.doesNotMatch(readFileSync(join(dir,'js/i18n-zh-hant.js'),'utf8'),/箱根驿传基础知识与规则|东京箱根间往复大学驿传竞走/);
+}
+setLanguage('zh');
+assert.equal(t('introHakDesc'),'始于1920年的新年国民大赛：10名大学生接力传递同一条襷，两天往返东京大手町与箱根芦之湖。从平地王牌对决到海拔800多米的上山下山，一棒翻盘、繰り上げ断襷与第10名种子线争夺，每年都有剧情。');
+assert.deepEqual(t('introHakSections'),[
+ ['花之二区（23.1 km）','各校王牌正面交锋。全程最长、途经权太坂，末段仍有连续起伏，考验跑完长距离后还能不能顶住坡道。'],
+ ['第5区上山（20.8 km）','持续爬升逾800米，翻过最高点后还有下坡。擅长爬坡的“山之神”常在这里一口气改写往路排名。'],
+ ['第6区下山（20.8 km）','先爬一小段再转入连续高速下坡，弯道控速与护腿同样关键，下坡结束后还得在平路顶住最后几公里。']
+]);
+assert.equal(t('introHakWatch'),'赛前盯当日换人（往复合计最多换6人），赛中看花之二区与5、6区翻盘；复路时差出发别只看眼前前后，要盯累计用时，以及后半程的断襷和第10名种子线。');
+assert.doesNotMatch(readFileSync(join(dir,'js/i18n-zh-hant.js'),'utf8'),/始于1920年的新年国民大赛|赛前盯当日换人/);
+assert.doesNotMatch(readFileSync(join(dir,'js/i18n.js'),'utf8').split('ja={')[1]||'',/始于1920年的新年国民大赛|赛前盯当日换人/);
+setLanguage('ja');
 setLanguage('zh-Hant');
 assert.equal(t('navResults'),'賽事成績');
 assert.equal(document.documentElement.lang,'zh-Hant');
