@@ -388,6 +388,16 @@ const paths=[];function walk(p){for(const name of readdirSync(p,{withFileTypes:t
 const sources=paths.filter(x=>/\.(?:js|html|css|svg|json)$/.test(x)).map(x=>[x,readFileSync(x,'utf8')]);
 for(const [f,s] of sources){assert.ok(!/sb_secret_[A-Za-z0-9]{8}|service.role\s*[:=]|SUPABASE_SERVICE_ROLE_KEY|waseda-ac\.jp\/diary\/detail\/\d+/.test(s),`Sensitive or excluded material in ${f}`);}
 assert.ok(!readFileSync(join(dir,'index.html'),'utf8').includes('<img '));
+assert.match(readFileSync(join(dir,'index.html'),'utf8'), /html,body\{background:#faf8f6/);
+assert.match(readFileSync(join(dir,'index.html'),'utf8'), /apple-mobile-web-app-capable/);
+assert.match(readFileSync(join(dir,'style.css'),'utf8'), /brand-emblem\.png/);
+assert.doesNotMatch(readFileSync(join(dir,'style.css'),'utf8'), /brand-emblem[^}]*apple-touch-icon\.png/);
+assert.match(readFileSync(join(dir,'js/ekiden-course.js'),'utf8'), /vendor\/leaflet\/\$\{file\}/);
+assert.match(readFileSync(join(dir,'js/ekiden-course.js'),'utf8'), /leafletUrl\('leaflet\.js'\)/);
+assert.doesNotMatch(readFileSync(join(dir,'js/ekiden-course.js'),'utf8'), /cdn\.jsdelivr\.net\/npm\/leaflet/);
+assert.doesNotMatch(readFileSync(join(dir,'js/ekiden-course.js'),'utf8'), /Promise\.all\(\[loadCourseData/);
+assert.match(readFileSync(join(dir,'sw.js'),'utf8'), /official-records\.json/);
+assert.match(readFileSync(join(dir,'assets/site.webmanifest'),'utf8'), /"background_color": "#faf8f6"/);
 const publicPaths=sources.filter(([f])=>/^(?:index\.html|style\.css|favicon\.svg|(?:js|data|assets)\/)/.test(f.slice(dir.length+1)));
 const emailAddress=/\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/i;
 for(const [file,content] of publicPaths){
@@ -450,6 +460,16 @@ const fileKey=file=>createHash('sha256').update(readFileSync(join(dir,'dist',fil
 assert.equal(version[1],fileKey('js/app.js'));
 assert.match(distIndex,new RegExp(`src="js/ekiden-race-dialog\\.js\\?v=${fileKey('js/ekiden-race-dialog.js')}"`));
 assert.match(distIndex,new RegExp(`href="style\\.css\\?v=${fileKey('style.css')}"`));
+assert.match(distIndex, /rel="modulepreload"/);
+assert.match(distIndex, /data-home-prerender/);
+assert.match(distIndex, /name="atlas-build" content="[0-9a-f]{12}"/);
+assert.match(readFileSync(join(dir,'dist/sw.js'),'utf8'), /CACHE_VERSION='[0-9a-f]{12}'/);
+assert.doesNotMatch(readFileSync(join(dir,'dist/sw.js'),'utf8'), /__ATLAS_/);
+assert.match(readFileSync(join(dir,'dist/ekiden/hak/index.html'),'utf8'), /js\/vendor\/leaflet\/leaflet\.js\?v=/);
+assert.match(readFileSync(join(dir,'dist/ekiden/hak/index.html'),'utf8'), /data\/ekiden-course-hak\.json\?v=/);
+assert.match(readFileSync(join(dir,'dist/athletes/index.html'),'utf8'), /js\/data-catalog-[A-Z0-9]+\.js/);
+assert.match(readFileSync(join(dir,'dist/forum/index.html'),'utf8'), /js\/forum-[A-Z0-9]+\.js/);
+assert.doesNotMatch(readdirSync(join(dir,'dist/js')).filter(name=>name.startsWith('ekiden-course-')).map(name=>readFileSync(join(dir,'dist/js',name),'utf8')).join('\n'), /cdn\.jsdelivr\.net\/npm\/leaflet/);
 assert.match(readFileSync(join(dir,'dist/style.css'),'utf8'),new RegExp(`allura-liene\\.woff2\\?v=${fileKey('assets/fonts/allura-liene.woff2')}`));
 // JS is bundled and minified; lazy features are separate chunks.
 const distJs=readdirSync(join(dir,'dist/js')).filter(name=>name.endsWith('.js'));

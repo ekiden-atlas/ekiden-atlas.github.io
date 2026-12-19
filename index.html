@@ -3,6 +3,24 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#4b1729">
+<meta name="color-scheme" content="light">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<style>html,body{background:#faf8f6;color:#281a20}html[data-team=chuo],html[data-team=chuo] body{background:#fbfaf8}#app{min-height:42vh}</style>
+<script>
+(function(){
+ try{
+  var team=new URLSearchParams(location.search).get('team')||localStorage.getItem('ekidenAtlasTeam');
+  if(team==='chuo')document.documentElement.dataset.team='chuo';
+  var lang=localStorage.getItem('ekidenAtlasLang');
+  if(lang==='zh')document.documentElement.lang='zh-CN';
+  else if(lang==='zh-Hant')document.documentElement.lang='zh-Hant';
+  var home=location.pathname==='/'||location.pathname==='/index.html'||location.pathname==='';
+  if(!home|| (lang&&lang!=='ja') || team==='chuo')document.documentElement.dataset.bootShell='pending';
+ }catch(e){}
+})();
+</script>
 <title>EKIDEN ATLAS | 早稲田長距離アーカイブ</title>
 <meta name="description" content="早稲田の長距離競技と大学駅伝の独立系データベース。選手の自己ベスト、大会結果、歴代記録を出典とともに掲載。">
 <meta name="robots" content="index,follow">
@@ -24,6 +42,7 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" sizes="180x180" href="assets/icons/apple-touch-icon.png">
 <link rel="manifest" href="assets/site.webmanifest">
+<link rel="preload" href="assets/icons/brand-emblem.png" as="image">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
