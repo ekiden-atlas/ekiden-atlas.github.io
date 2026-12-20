@@ -1,3 +1,4 @@
+import {decemberMeetEntries} from './waseda-december-meet.js';
 import {CHUO_RESULTS} from './chuo-2026-results.js';
 import {CHUO_EKIDEN} from './chuo-ekiden-history.js';
 
@@ -88,6 +89,9 @@ const relaySectionEntries={
 export const CHUO_COMPETITIONS=combineChuoSchedule(CHUO_OFFICIAL_CALENDAR).map(meet=>{
  const report=CHUO_RACE_REPORTS[meet.id];
  const registration=relayRegistrations[meet.id];
+ if(meet.id==='chuo-waseda-meet-2026'&&!report?.entries?.length){
+  return {...meet,...decemberMeetEntries('chuo'),resultMeet:meet.title,resultSource:report?.resultSource};
+ }
  if(!report&&!registration)return meet;
  const {entrySource,resultSource,entries}=report||{};
  if(registration){

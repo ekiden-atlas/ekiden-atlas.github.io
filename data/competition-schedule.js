@@ -1,3 +1,4 @@
+import {decemberMeetEntries} from './waseda-december-meet.js';
 export const NITTAI_334 = '第334回日本体育大学長距離競技会';
 
 const wasedaSpoLiveFixtures = 'https://web.spo.live/team/Waseda_Kyoso_LD/fixtures';
@@ -10,6 +11,15 @@ export const COMPETITIONS = [
     resultMeet:'2025年度 第5回早稲田大学競技会（ザ・ロード・オブ・早稲田）'
   },
   {
+    id:'nittai-women-27', title:'第27回日本体育大学女子長距離競技会', start:'2026-12-19',
+    venue:'日本体育大学横浜健志台キャンパス陸上競技場', source:'https://waseda-ac.jp/competition/detail/1081',
+    resultSource:'https://waseda-ac.jp/competition/detail/1081',
+    resultMeet:'第27回日本体育大学女子長距離競技会',entryStatus:'entriesAnnounced',
+    entrySource:'https://waseda-ac.jp/news/detail/1063',
+    entries:[{event:'女子5000m · 2組',athletes:['熊倉 花萌']}]
+  },
+  {
+    ...decemberMeetEntries('waseda'),
     id:'waseda-otokomatsuri-2026', title:'第6回早稲田大学競技会・2026年漢祭り', start:'2026-12-27',
     venue:'早稲田大学織田幹雄記念陸上競技場', source:'https://waseda-ac.jp/wasedagames/detail/7',
     spoLive:wasedaSpoLiveFixtures, resultMeet:'第6回早稲田大学競技会・2026年漢祭り'

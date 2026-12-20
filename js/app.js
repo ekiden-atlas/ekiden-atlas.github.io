@@ -305,10 +305,10 @@ function competitionCalendar(){
  });
 }
 function freshmenCard(){
- return `<article class="result-card freshmen-card">
+ return `<article class="wrap result-card freshmen-card">
  <div class="card-top"><time datetime="2026-12-20">2026-12-20</time>
  <span class="tag">${E(t('freshmenTag'))}</span></div>
- <h3><a href="/${freshmenRoutes[activeTeam]}/">${E(t(isChuo?'freshmenChuo':'freshmenWaseda'))} →</a></h3>
+ <h2><a href="/${freshmenRoutes[activeTeam]}/">${E(t(isChuo?'freshmenChuo':'freshmenWaseda'))} →</a></h2>
  <p>${E(t('freshmenCard'))}</p></article>`;
 }
 function renderCompetitionList(home=false){
@@ -320,7 +320,7 @@ function renderCompetitionList(home=false){
  ${home?`<a class="btn btn-sm" href="#schedule">${E(t('navSchedule'))} →</a>`:''}</div>
  <div class="results-mini">${competitionCards(home?next.slice(0,3):next)||`<p>${E(t('scheduleNoUpcoming'))}</p>`}</div>
  <div class="section-head schedule-past"><h2>${E(t('schedulePast'))}</h2></div>
- <div class="results-mini">${freshmenCard()}${competitionCards(home?past.slice(0,2):isChuo?past.slice(0,8):past)}</div>
+ <div class="results-mini">${competitionCards(home?past.slice(0,3):isChuo?past.slice(0,9):past)||`<p>${E(t('empty'))}</p>`}</div>
  ${home&&language()==='zh'?`<div class="actions"><a class="btn" href="#athletes">${E(t('homeMeetAthletes'))} →</a></div>`:''}</section>`;
 }
 function competitionAthlete(name){
@@ -509,6 +509,7 @@ function renderHome(){
      <a class="btn btn-outline-dark" href="#athletes">${E(t('navAthletes'))} →</a>`}
  <a class="btn btn-outline-dark${state.submissionsReady?'':' is-slot-pending'}" href="#submissions"${state.submissionsReady?'':' aria-hidden="true" tabindex="-1"'}>${E(t('submissionTitle'))} →</a></div>
  ${renderHomeCourseEntry()}</div></div></section>
+ ${freshmenCard()}
  ${renderRecentUpdates()}
  ${beginner?`<div class="wrap">${renderEkidenIntro()}</div>`:''}
  ${renderCompetitionList(true)}

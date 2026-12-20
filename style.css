@@ -1719,3 +1719,16 @@ html[data-boot-shell="pending"] [data-boot-loading][hidden]{display:block}
 .freshmen-highlights strong { color: var(--wine); margin-inline: 5px; }
 .freshmen-mark strong { color: var(--wine); font-size: 20px; }
 .freshmen-relay { border-top: 1px solid var(--line); }
+
+/* Featured intake sits directly below the home hero, outside the race calendar. */
+.freshmen-card { position: relative; margin-top: 24px; display: flex; align-items: center; flex-wrap: wrap; gap: 12px 24px; }
+.freshmen-card .card-top { gap: 14px; color: var(--muted); font-size: 14px; }
+.freshmen-card h2, .freshmen-card p { margin: 0; }
+.freshmen-card h2 { line-height: 1.35; font-size: 20px; }
+.freshmen-card h2 a { font-size: inherit; }
+.freshmen-card h2 a::after { content: ""; position: absolute; inset: 0; border-radius: 16px; }
+.freshmen-card p { margin-left: auto; font-size: 14px; }
+@media(max-width: 780px) {
+ .freshmen-card { display: grid; gap: 12px; margin-top: 16px; }
+ .freshmen-card p { margin-left: 0; }
+}

@@ -191,7 +191,7 @@ export const CHUO_LEADERSHIP = [
 export const CHUO_HAKONE_TEAM_ENTRY = {
   title:'scheduleTeamEntry',
   published:'2026-12-10',
-  source:'https://www.kgrr.org/files/competition/148/40/103hakoneteamentry1211.pdf',
+  source:'https://www.hakone-ekiden.jp/_assets/2026/68fa4648555752ea477a8b3387d2a1dd30f01441.pdf#page=5',
   athletes:[
     '後藤 琉太朗','佐藤 蓮','柴田 大地','藤田 大智','本間 颯',
     '池田 慶次郎','岡田 開成','佐藤 大介','田原 琥太郎','並川 颯太','原田 望睦',
