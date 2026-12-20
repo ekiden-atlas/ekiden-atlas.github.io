@@ -165,6 +165,11 @@ function loadMapLibre(){
   return maplibrePromise;
 }
 
+export function prefetchEkiden3D(){
+  if(typeof window==='undefined'||!isAuthorizedHost())return;
+  loadMapLibre().catch(()=>{});
+}
+
 function tx(val,lang){
   if(typeof val==='string'||val==null)return val??'';
   return val[lang]||val.zh||'';
@@ -175,13 +180,20 @@ function buildStyle(basemap){
   return {
     version:8,
     sources:{
-      basemap:{
+      basemapPhoto:{
         type:'raster',
-        tiles:[isPhoto
-          ?'https://cyberjapandata.gsi.go.jp/xyz/seamlessphoto/{z}/{x}/{y}.jpg'
-          :'https://cyberjapandata.gsi.go.jp/xyz/std/{z}/{x}/{y}.png'],
+        tiles:['https://cyberjapandata.gsi.go.jp/xyz/seamlessphoto/{z}/{x}/{y}.jpg'],
         tileSize:256,
-        maxzoom:18,
+        minzoom:5,
+        maxzoom:16,
+        attribution:'国土地理院 (GSI Japan)'
+      },
+      basemapTopo:{
+        type:'raster',
+        tiles:['https://cyberjapandata.gsi.go.jp/xyz/std/{z}/{x}/{y}.png'],
+        tileSize:256,
+        minzoom:5,
+        maxzoom:16,
         attribution:'国土地理院 (GSI Japan)'
       },
       terrainDem:{
@@ -189,11 +201,12 @@ function buildStyle(basemap){
         tiles:['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'],
         encoding:'terrarium',
         tileSize:256,
-        maxzoom:15
+        maxzoom:13
       }
     },
     layers:[
-      {id:'basemap',type:'raster',source:'basemap',paint:{'raster-saturation':isPhoto?-0.08:0,'raster-contrast':isPhoto?0.05:0}}
+      {id:'basemap-photo',type:'raster',source:'basemapPhoto',layout:{visibility:isPhoto?'visible':'none'},paint:{'raster-saturation':-0.08,'raster-contrast':0.05}},
+      {id:'basemap-topo',type:'raster',source:'basemapTopo',layout:{visibility:isPhoto?'none':'visible'}}
     ],
     terrain:{source:'terrainDem',exaggeration:1.25},
     sky:{
@@ -420,7 +433,7 @@ export async function mountEkiden3D(host,{raceId,raceName,leg,color='#c95b68',tr
         const delta=map.queryTerrainElevation(center);
         return Number.isFinite(delta)?{elevation:map.getCameraTargetElevation()+delta}:{};
       },
-      fadeDuration:120,
+      fadeDuration:0,
       maxTileCacheSize:64,
       antialias:true
     });
@@ -638,7 +651,7 @@ export async function mountEkiden3D(host,{raceId,raceName,leg,color='#c95b68',tr
   map.on('style.load',startScene);
   map.on('load',startScene);
   if(map.isStyleLoaded())startScene();
-  setTimeout(()=>{if(active===st&&!started)startScene();},1800);
+  setTimeout(()=>{if(active===st&&!started)startScene();},1200);
 
   playBtn.addEventListener('click',()=>{
     if(st.elapsed>=timeline.totalSec)st.elapsed=0;
@@ -677,10 +690,12 @@ export async function mountEkiden3D(host,{raceId,raceName,leg,color='#c95b68',tr
   const layerBtn=$('.ec3d-layer');
   layerBtn.addEventListener('click',()=>{
     st.basemap=st.basemap==='photo'?'topo':'photo';
+    const isPhoto=st.basemap==='photo';
     layerBtn.dataset.layer=st.basemap;
-    layerBtn.setAttribute('aria-pressed',String(st.basemap==='photo'));
-    layerBtn.textContent=tr(st.basemap==='photo'?'ec3dLayerPhoto':'ec3dLayerTopo');
-    map.setStyle(buildStyle(st.basemap),{diff:false});
+    layerBtn.setAttribute('aria-pressed',String(isPhoto));
+    layerBtn.textContent=tr(isPhoto?'ec3dLayerPhoto':'ec3dLayerTopo');
+    if(map.getLayer('basemap-photo'))map.setLayoutProperty('basemap-photo','visibility',isPhoto?'visible':'none');
+    if(map.getLayer('basemap-topo'))map.setLayoutProperty('basemap-topo','visibility',isPhoto?'none':'visible');
   },sig);
 
   $('.ec3d-close').addEventListener('click',()=>{
