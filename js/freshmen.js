@@ -6,36 +6,38 @@ export function renderFreshmen(team,{t,E,sourceLink,lang}){
  const other=team==='chuo'?'waseda':'chuo';
  const title=team==='chuo'?'freshmenChuo':'freshmenWaseda';
  const ran=athletes.filter(row=>row.leg).length;
- function kyoto(row){
-  const school=race.teams[row.school];
-  const leg=t('scheduleEntryLeg',{leg:row.leg});
-  const place=t('highlightLegRank',{rank:row.rank});
-  return `<li class="freshmen-kyoto">
-   ${sourceLink(race.results+'#page='+(14+row.leg),t('freshmenMeet2079'))}
-   ${row.record?`<span class="tag">${E(t('freshmenRecord'))}</span>`:''}
-   <div>${E(leg)} · ${race.km[row.leg]} km <strong>${E(row.time)}</strong> ${E(place)}</div>
-   <p>${E(t('freshmenTeamRank',{rank:school.rank}))} · ${E(school.time)}</p>
-  </li>`;
- }
- function highlight([id,page,event,time,rank]){
+ function performance([id,page,event,time,rank],record=false){
   const relay=typeof event==='number';
   const label=relay?t('scheduleEntryLeg',{leg:event}):event==='3000 m SC'?t('freshmenSC'):event;
   const group=id===2065?' · '+t(page===21?'freshmenA':'freshmenSenior'):'';
-  const place=rank?t(relay?'highlightLegRank':'freshmenPlace',{rank}):'';
-  const url=`https://www.jaaf.or.jp/files/competition/document/${id}-7.pdf#page=${page}`;
-  return `<li>${sourceLink(url,t('freshmenMeet'+id)+group)}<div>${E(label)} <strong>${E(time)}</strong> ${E(place)}</div></li>`;
+  const full=t('freshmenMeet'+id)+group;
+  const year=full.split(' ')[0];
+  const url=id===2079?race.results:`https://www.jaaf.or.jp/files/competition/document/${id}-7.pdf`;
+  const place=rank?t(relay?'highlightLegRank':'freshmenPlace',{rank}):'—';
+  return `<tr${id===2079?' class="freshmen-kyoto"':''}>
+   <th scope="row"><a href="${E(url+'#page='+page)}" target="_blank" rel="noopener noreferrer"
+     title="${E(full)}" aria-label="${E(full+' · '+label)}">
+     <span>${year}</span> ${E(t('freshmenShort'+id))} · <bdi>${E(label)}</bdi></a>
+     ${group?`<small>${E(group.slice(3))}</small>`:''}
+     ${record?`<small class="winner">${E(t('freshmenRecord'))}</small>`:''}</th>
+   <td>${E(time)}</td><td${rank===1?' class="winner"':''} aria-label="${E(place)}">${rank?rank+'位':'—'}</td>
+  </tr>`;
  }
  function card(row){
   const highlights=FRESHMEN_HIGHLIGHTS[row.name]||[];
+  const school=race.teams[row.school];
   return `<article class="result-card">
    <div class="card-top"><h3 lang="ja">${E(row.name)}</h3></div>
    <p lang="ja">${E(row.school)}（${E(row.pref)}）</p>
    <div class="freshmen-mark"><span>5000 m</span><strong>${E(row.mark)}</strong></div>
    ${(row.shortMarks||[]).map(([event,mark])=>`<p>${E(event)} · ${E(mark)}</p>`).join('')}
-   ${row.leg||highlights.length?`<ul class="freshmen-highlights">
-    ${row.leg?kyoto(row):''}${highlights.map(highlight).join('')}
-   </ul>`:''}
-   ${row.leg?'':`<p class="freshmen-status">${E(t('freshmenMeet2079'))} · ${E(t(row.reserve?'freshmenReserve':'freshmenUnlisted'))}</p>`}
+   ${row.leg||highlights.length?`<table class="freshmen-highlights" aria-label="${E(row.name+' · '+t('freshmenPerformances'))}">
+    <thead><tr><th scope="col">${E(t('freshmenPerformances'))}</th><th scope="col">${E(t('resultMark'))}</th><th scope="col">${E(t('rank'))}</th></tr></thead>
+    <tbody>${row.leg?performance([2079,14+row.leg,row.leg,row.time,row.rank],row.record):''}${highlights.map(item=>performance(item)).join('')}</tbody>
+   </table>`:''}
+   <p class="freshmen-status">${E(t('freshmenShort2079'))} · ${row.leg?
+    `${race.km[row.leg]} km · ${E(t('freshmenTeamRank',{rank:school.rank}))} · ${E(school.time)}`:
+    E(t(row.reserve?'freshmenReserve':'freshmenUnlisted'))}</p>
   </article>`;
  }
  return `<header class="page-intro freshmen-intro" data-freshmen="${team}-${lang}"><div class="wrap">
