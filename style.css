@@ -188,6 +188,31 @@
 .schedule-entry + .schedule-entry { margin-top: 16px; }
 .schedule-detail a { color: var(--wine); text-decoration: underline; }
 
+.freshmen-intro h1, .freshmen .section-head h2 { text-wrap: balance; }
+.freshmen-intro p a { white-space: nowrap; }
+@media(max-width: 520px) {
+ .freshmen-intro h1 { font-size: clamp(22px, 6.9vw, 32px); }
+ .freshmen-intro .actions { margin-top: 18px; }
+}
+.freshmen { padding-top: 32px; font-variant-numeric: tabular-nums; }
+.freshmen .section-head h2 { font-size: clamp(23px, 2.5vw, 32px); }
+.freshmen .section-head p { max-width: none; }
+.freshmen .result-card { display: flex; flex-direction: column; }
+.freshmen .result-card h3 { font-size: 20px; line-height: 1.5; }
+.freshmen .result-card p { margin: 3px 0 0; font-size: 13px; }
+.freshmen-mark, .freshmen-leg { display: flex; gap: 6px 12px; flex-wrap: wrap; align-items: center; font-size: 13px; }
+.freshmen-mark { border-bottom: 1px solid var(--line); padding: 14px 0 12px; }
+.freshmen-mark span, .freshmen-leg > span:first-child { color: var(--muted); }
+.freshmen-mark strong { font-size: 16px; }
+.freshmen-leg { padding-top: 12px; }
+.freshmen-leg strong { color: var(--wine); font-size: 21px; }
+.freshmen-leg > span:last-child { margin-left: auto; }
+.freshmen .freshmen-status { padding-top: 14px; }
+.freshmen .actions a, .freshmen-intro p a { color: var(--wine); text-decoration: underline; }
+@media(min-width: 761px) and (max-width: 1070px) {
+ .freshmen .results-mini { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
 .athlete-highlights { margin-block: 24px; }
 .athlete-highlights h2 { margin-bottom: 12px; }
 .athlete-highlights ul { display: grid; gap: 8px; list-style: none; padding: 0; margin: 0; }

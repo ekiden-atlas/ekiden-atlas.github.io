@@ -1,5 +1,5 @@
 import {athleteHistoryPath,historyPageAt,seasonHistoryPath} from './history-pages.js';
-import {activeTeam,detectTeam,getSavedTeam,isChuo,saveTeam,setTeam} from './team.js';
+import {activeTeam,detectTeam,freshmenRoutes,freshmenTeamAt,getSavedTeam,isChuo,saveTeam,setTeam} from './team.js';
 import {CHUO_SOURCE,CHUO_ROSTER_SOURCE,CHUO_LEADERSHIP,CHUO_LEADERSHIP_SOURCE,CHUO_HAKONE_TEAM_ENTRY} from '../data/chuo.js';
 import {EKIDEN_COURSES} from '../data/ekiden-courses.js';
 import {HAKONE_GUIDE_SOURCE} from '../data/hakone-2027-athlete-guide.js';
@@ -51,9 +51,10 @@ function switchTeam(team,{push=true}={}){
  const prev=activeTeam;
  if(push){
   const head=routeHead();
-  const target=['submissions','athletes','results','schedule','archive','archive/school','archive/alltime','archive/charts','archive/timemachine','ekiden/hak','ekiden/izu','ekiden/zen'].includes(head)?head:'';
+  const topic=freshmenTeamAt(head);
+  const target=topic?freshmenRoutes[team]:['submissions','athletes','results','schedule','archive','archive/school','archive/alltime','archive/charts','archive/timemachine','ekiden/hak','ekiden/izu','ekiden/zen'].includes(head)?head:'';
   const url=new URL(target?'/'+target+'/':'/',location.origin);
-  if(team==='chuo')url.searchParams.set('team','chuo');
+  if(team==='chuo'&&!topic)url.searchParams.set('team','chuo');
   if(target==='submissions'&&routeParams().has('review')){
     url.searchParams.set('review','1');
     if(routeParams().has('history'))url.searchParams.set('history','1');
@@ -303,6 +304,13 @@ function competitionCalendar(){
    return {...meet,relay,marks,phase};
  });
 }
+function freshmenCard(){
+ return `<article class="result-card freshmen-card">
+ <div class="card-top"><time datetime="2026-12-20">2026-12-20</time>
+ <span class="tag">${E(t('freshmenTag'))}</span></div>
+ <h3><a href="/${freshmenRoutes[activeTeam]}/">${E(t(isChuo?'freshmenChuo':'freshmenWaseda'))} →</a></h3>
+ <p>${E(t('freshmenCard'))}</p></article>`;
+}
 function renderCompetitionList(home=false){
  const calendar=competitionCalendar();
  const next=calendar.filter(meet=>['scheduleDateOnly','entriesAnnounced','entriesProvisional','entriesFinal'].includes(meet.phase)).sort((a,b)=>a.start.localeCompare(b.start));
@@ -312,7 +320,7 @@ function renderCompetitionList(home=false){
  ${home?`<a class="btn btn-sm" href="#schedule">${E(t('navSchedule'))} →</a>`:''}</div>
  <div class="results-mini">${competitionCards(home?next.slice(0,3):next)||`<p>${E(t('scheduleNoUpcoming'))}</p>`}</div>
  <div class="section-head schedule-past"><h2>${E(t('schedulePast'))}</h2></div>
- <div class="results-mini">${competitionCards(home?past.slice(0,2):isChuo?past.slice(0,8):past)||`<p>${E(t('empty'))}</p>`}</div>
+ <div class="results-mini">${freshmenCard()}${competitionCards(home?past.slice(0,2):isChuo?past.slice(0,8):past)}</div>
  ${home&&language()==='zh'?`<div class="actions"><a class="btn" href="#athletes">${E(t('homeMeetAthletes'))} →</a></div>`:''}</section>`;
 }
 function competitionAthlete(name){
@@ -1347,7 +1355,14 @@ function openAiAssistant(){
  task.then(instance=>instance?.open());
 }
 function cancelForumRender(){forumModule?.cancelForumRender();}
-async function render(){try{cancelForumRender();preferPathUrl();adminModule?.detachAdmin();canManageProfileResults=false;const path=routeHead();if(path==='fans'){history.replaceState(history.state,'',pathForToken(routeParams().has('review')?'forum?admin=threads':'forum'));return render();}const forumThread=/^forum\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i.exec(path);const courseId=/^ekiden\/(hak|izu|zen)$/.exec(path)?.[1]||'';const tab=archiveTab(path);const current=courseId?'ekiden':tab?'archive':forumThread||path==='forum'?'forum':['home','athletes','results','schedule','guide','admin','submissions','privacy','terms','security'].includes(path)?path:'home';const params=routeParams();applyRouteMeta(path,params,routeExtras(path,params));document.querySelectorAll('[data-nav]').forEach(a=>{const on=a.dataset.nav===current;a.classList.toggle('active',on);if(on)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});document.querySelector('#mobile-nav').hidden=true;document.querySelector('#menu-btn').setAttribute('aria-expanded','false');translateStatic(document);renderFooterMails();document.querySelectorAll('[data-submission-link]').forEach(link=>{link.hidden=false;link.classList.toggle('is-slot-pending',!state.submissionsReady);if(state.submissionsReady){link.removeAttribute('aria-hidden');link.removeAttribute('tabindex');}else{link.setAttribute('aria-hidden','true');link.setAttribute('tabindex','-1');}});const courseKey=courseId?`${activeTeam}:${courseId}:${language()}:${routeParams().get('leg')||''}`:'';if(courseKey){if(ekidenKey===courseKey&&(ekidenTask||app.querySelector('.ec'))){if(ekidenTask)await ekidenTask;return;}ekidenCourse?.destroyEkidenCourse();ekidenKey=courseKey;const requested=courseId;const task=(async()=>{app.innerHTML=`<p class="wrap section" role="status">${E(t('loading'))}</p>`;ekidenCourse??=await import('./ekiden-course.js');if(ekidenKey!==courseKey||routeHead()!==`ekiden/${requested}`)return;await ekidenCourse.renderEkidenCourse(app,{id:requested,t,base:'.',lang:language(),leg:routeParams().get('leg')});})();ekidenTask=task;try{await task;}catch(error){if(ekidenKey===courseKey)ekidenKey='';if(error?.name==='AbortError'||routeHead()!==`ekiden/${requested}`)return;app.innerHTML=`<p class="wrap section" role="status">${E(t('historyFailed'))}</p>`;}finally{if(ekidenTask===task)ekidenTask=null;}return;}if(ekidenKey){ekidenCourse?.destroyEkidenCourse();ekidenKey='';ekidenTask=null;}if(needsCatalog(current))startCatalog();
+async function render(){try{cancelForumRender();preferPathUrl();adminModule?.detachAdmin();canManageProfileResults=false;const path=routeHead();if(path==='fans'){history.replaceState(history.state,'',pathForToken(routeParams().has('review')?'forum?admin=threads':'forum'));return render();}const forumThread=/^forum\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i.exec(path);const courseId=/^ekiden\/(hak|izu|zen)$/.exec(path)?.[1]||'';const tab=archiveTab(path);const current=freshmenTeamAt(path)?'freshmen':courseId?'ekiden':tab?'archive':forumThread||path==='forum'?'forum':['home','athletes','results','schedule','guide','admin','submissions','privacy','terms','security'].includes(path)?path:'home';const params=routeParams();applyRouteMeta(path,params,routeExtras(path,params));document.querySelectorAll('[data-nav]').forEach(a=>{const on=a.dataset.nav===current;a.classList.toggle('active',on);if(on)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});document.querySelector('#mobile-nav').hidden=true;document.querySelector('#menu-btn').setAttribute('aria-expanded','false');translateStatic(document);renderFooterMails();document.querySelectorAll('[data-submission-link]').forEach(link=>{link.hidden=false;link.classList.toggle('is-slot-pending',!state.submissionsReady);if(state.submissionsReady){link.removeAttribute('aria-hidden');link.removeAttribute('tabindex');}else{link.setAttribute('aria-hidden','true');link.setAttribute('tabindex','-1');}});const courseKey=courseId?`${activeTeam}:${courseId}:${language()}:${routeParams().get('leg')||''}`:'';if(courseKey){if(ekidenKey===courseKey&&(ekidenTask||app.querySelector('.ec'))){if(ekidenTask)await ekidenTask;return;}ekidenCourse?.destroyEkidenCourse();ekidenKey=courseKey;const requested=courseId;const task=(async()=>{app.innerHTML=`<p class="wrap section" role="status">${E(t('loading'))}</p>`;ekidenCourse??=await import('./ekiden-course.js');if(ekidenKey!==courseKey||routeHead()!==`ekiden/${requested}`)return;await ekidenCourse.renderEkidenCourse(app,{id:requested,t,base:'.',lang:language(),leg:routeParams().get('leg')});})();ekidenTask=task;try{await task;}catch(error){if(ekidenKey===courseKey)ekidenKey='';if(error?.name==='AbortError'||routeHead()!==`ekiden/${requested}`)return;app.innerHTML=`<p class="wrap section" role="status">${E(t('historyFailed'))}</p>`;}finally{if(ekidenTask===task)ekidenTask=null;}return;}if(ekidenKey){ekidenCourse?.destroyEkidenCourse();ekidenKey='';ekidenTask=null;}if(needsCatalog(current))startCatalog();
+if(current==='freshmen'){
+ if(app.querySelector(`[data-freshmen="${activeTeam}-${language()}"]`))return;
+ const {renderFreshmen}=await import('./freshmen.js');
+ if(routeHead()!==path)return;
+ app.innerHTML=renderFreshmen(activeTeam,{t,E,sourceLink,lang:language()});
+ return;
+}
 const snapshot=historyPageAt(location.pathname);
 if(!location.hash&&snapshot?.head===current&&app.querySelector('[data-history-prerender]')){
  if(!snapshot.name&&!snapshot.year)return;

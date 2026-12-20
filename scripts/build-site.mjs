@@ -48,7 +48,10 @@ const {setLanguage,t}=await import('../js/i18n.js');
 const {describeRoute}=await import('../js/seo.js');
 setLanguage('ja');
 
+const {freshmenRoutes,freshmenTeamAt,activeTeam:defaultTeam,setTeam}=await import('../js/team.js');
+const {renderFreshmen}=await import('../js/freshmen.js');
 const shellRoutes=[
+ ...Object.values(freshmenRoutes).map(head=>({head})),
  {head:'home'},
  {head:'athletes'},
  {head:'results'},
@@ -109,6 +112,7 @@ const REQUIRED_ARTIFACT_FILES=[
  'assets/icons/brand-emblem.png','assets/icons/apple-touch-icon.png',
  'data/ekiden-course-hak.json','data/ekiden-course-izu.json','data/ekiden-course-zen.json',
  'assets/fonts/allura-liene.woff2',
+ ...Object.values(freshmenRoutes).map(head=>head+'/index.html'),
  'athletes/index.html','schedule/index.html','results/index.html',
  ...historyPages.map(({path})=>diskPath(path)+'index.html'),
  'archive/index.html','archive/school/index.html','archive/alltime/index.html','archive/charts/index.html','archive/ekiden/index.html',
@@ -372,7 +376,19 @@ async function writeServiceWorker(buildId,startupModules,versions){
 }
 async function writeShell(head,nested){
  const described=describeRoute(head);
- const html=stampRoute(homeHtml,described,nested);
+ let html=stampRoute(homeHtml,described,nested);
+ const team=freshmenTeamAt(head);
+ if(team){
+  const loading='<div class="loading"><span data-i18n="loading">読み込み中…</span></div>';
+  if(!html.includes(loading))throw new Error('Missing default loading shell for '+head);
+  const sourceLink=(url,label)=>`<a href="${escapeAttr(url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(label)} ↗</a>`;
+  setTeam(team);
+  html=html.replace('<html lang="ja">',`<html lang="ja" data-team="${team}">`)
+   .replace(/data-team-btn="(chuo|waseda)" aria-pressed="\w+"/g,(_,id)=>`data-team-btn="${id}" aria-pressed="${id===team}"`)
+   .replace(/data-i18n="(site|footerAboutBefore)">[^<]*/g,(_,key)=>`data-i18n="${key}">${escapeHtml(t(key))}`)
+   .replace(loading,()=>renderFreshmen(team,{t,E:escapeAttr,sourceLink,lang:'ja'}));
+  setTeam(defaultTeam);
+ }
  const directory=nested?new URL(`${head}/`,out):out;
  await mkdir(directory,{recursive:true});
  await writeFile(new URL('index.html',directory),html);
