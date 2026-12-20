@@ -6,6 +6,7 @@ export default {
   "freshmenMeet2065": "2026 國民體育大會",
   "freshmenMeet2062": "2026 日本 U20 錦標賽",
   "freshmenMeet1993": "2025 全國高校驛傳",
+  "freshmenMeet2079": "2026 都大路",
   "freshmenMeet1999": "2026 都道府縣男子驛傳",
   "freshmenA": "少年 A 組",
   "freshmenSenior": "成年組",
