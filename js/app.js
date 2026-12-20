@@ -29,6 +29,7 @@ const app=document.querySelector('#app');
 const teamButtons=[...document.querySelectorAll('#atlas-team [data-team-btn]')];
 function applyTeamChrome(){
  document.documentElement.dataset.team=activeTeam;
+ document.querySelectorAll('.ekiden-race-dialog').forEach(dialog=>{dialog.dataset.team=activeTeam;});
  teamButtons.forEach(btn=>btn.setAttribute('aria-pressed',String(btn.dataset.teamBtn===activeTeam)));
  document.querySelector('meta[name="theme-color"]')?.setAttribute('content',isChuo?'#ffffff':'#4b1729');
  document.querySelector('footer a[data-i18n="sourceLabel"]')?.setAttribute('href',isChuo?CHUO_SOURCE:'https://waseda-ac.jp/record/');
@@ -168,6 +169,7 @@ const ekidenSeason=[
  {race:'hak',key:'Hak',source:'https://www.hakone-ekiden.jp/about/'}
 ];
 const raceArchiveLink=(race,year)=>`#archive?race=${encodeURIComponent(race)}${year?`&year=${encodeURIComponent(year)}`:''}`;
+const introSchool=()=>t(isChuo?'ecTeamChuo':'ecTeamWaseda');
 function ekidenTerms(){
  return `<dl class="ekiden-terms">${['Leg','Handoff','Award'].map(term=>`<div>
  <dt>${E(t('ekidenTerm'+term))}</dt><dd>${E(t('ekidenTerm'+term+'Desc'))}</dd></div>`).join('')}</dl>`;
@@ -228,7 +230,7 @@ function renderEkidenRaceReading(race,key,races){
  <p class="season-source">${sourceLink(course.source,t('officialWebsite'))}</p></section>
  <section class="ekiden-reading-section"><h4>${E(t('introTactics'))}</h4>
  <ul class="season-sections">${t('intro'+key+'Tactics').map(([title,detail])=>`<li><strong>${E(title)}</strong> ${E(detail)}</li>`).join('')}</ul></section>
- ${examples.length?`<section class="ekiden-reading-section"><h4>${E(t('introWasedaExamples'))}</h4>
+ ${examples.length?`<section class="ekiden-reading-section"><h4>${E(t('introSchoolExamples',{school:introSchool()}))}</h4>
  <ul class="ekiden-reading-results">${examples.map(leg=>`<li>${E(t('scheduleEntryLeg',{leg:leg.leg}))} · ${competitionAthlete(leg.name)} · <strong class="mono">${E(leg.time)}</strong>
  ${leg.rank==null?'':` · ${E(t('highlightLegRank',{rank:leg.rank}))}`}</li>`).join('')}</ul>
  <a href="${raceArchiveLink(race,edition.year)}">${E(t('raceEditionLink',{race:raceName(race),year:edition.year}))} →</a></section>`:''}
@@ -238,13 +240,13 @@ function renderEkidenRaceReading(race,key,races){
 function renderEkidenIntro(){
  const races=ekiden();
  return `<section class="section ekiden-intro" aria-labelledby="ekiden-intro-title">
- <div class="section-head"><div><h2 id="ekiden-intro-title" tabindex="-1">${E(t('introLabel'))}</h2><p>${E(t('intro'))}</p></div></div>
+ <div class="section-head"><div><h2 id="ekiden-intro-title" tabindex="-1">${E(t('introLabel'))}</h2><p>${E(t('intro',{school:introSchool()}))}</p></div></div>
  <ol class="ekiden-season">${ekidenSeason.map(({race,key,source})=>`<li data-ekiden-stage="${race}">
  <span class="season-month">${E(t('intro'+key+'Month'))}</span>
  <h3>${E(raceName(race))}</h3>
  <p>${E(t('intro'+key+'Desc'))}</p>
  <ul class="season-sections">${t('intro'+key+'Sections').map(([title,description])=>`<li><strong>${E(title)}</strong> ${E(description)}</li>`).join('')}</ul>
- <p><strong>${E(t('introDatabase'))}</strong> ${E(t('intro'+key+'Archive'))}</p>
+ <p><strong>${E(t('introDatabase'))}</strong> ${E(t('intro'+key+'Archive',{school:introSchool()}))}</p>
  <p><strong>${E(t('introWatch'))}</strong> ${E(t('intro'+key+'Watch'))}</p>
  <div class="ec-actions"><a class="btn btn-sm" href="${raceArchiveLink(race)}">${E(t('raceResultsLink',{race:raceName(race)}))} →</a>
  <a class="btn btn-sm" href="#ekiden/${race}">${E(t('ecOpenCourse'))} →</a></div>
@@ -252,7 +254,7 @@ function renderEkidenIntro(){
  <button class="btn btn-sm ekiden-enlarge" type="button" aria-haspopup="dialog" aria-label="${E(t('introOpenRace',{race:raceName(race)}))}" data-ekiden-open hidden>${E(t('introOpen'))} ↗</button>
  ${renderEkidenRaceReading(race,key,races)}
  </li>`).join('')}</ol>
- <dialog class="ekiden-race-dialog" aria-labelledby="ekiden-race-dialog-title">
+ <dialog class="ekiden-race-dialog" data-team="${E(activeTeam)}" aria-labelledby="ekiden-race-dialog-title">
  <form method="dialog" class="ekiden-dialog-close"><button class="btn btn-sm">${E(t('growthCloseChart'))}</button></form>
  <div class="ekiden-dialog-content"></div>
  <nav class="ekiden-dialog-nav" aria-label="${E(t('introLabel'))}">

@@ -2,6 +2,7 @@ const app=document.querySelector('#app');
 
 function showRace(section,card){
  const dialog=section.querySelector('.ekiden-race-dialog');
+ dialog.dataset.team=document.documentElement.dataset.team||'waseda';
  const cards=[...section.querySelectorAll('[data-ekiden-stage]')];
  const index=cards.indexOf(card);
  if(index<0)return;
