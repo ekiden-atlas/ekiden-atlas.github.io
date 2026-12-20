@@ -11,8 +11,8 @@
 1. 每天 **23:07（日本时间）** 跑 `.github/workflows/official-import.yml`。也可以手动 `workflow_dispatch`。见下文「什么时候跑」。
 2. 任务读取 `data/official-import-sources.json`，并（默认）从 `https://waseda-ac.jp/competition/result` 发现最近若干场比赛详情页。
 3. 只导入判定为官方的表格；速报整页跳过并记日志。
-4. 若有新增行：在 `bot/official-import-…` 分支提交、开 PR，并 `gh pr merge --auto --squash`。
-5. PR 的 validate/CI 变绿后自动合并 → `deploy.yml` 部署 Pages → https://ekiden-atlas.github.io/ 出现新成绩。
+4. 若有新增行：在 `bot/official-import-…` 分支提交、开 PR，然后等待 `validate` / `build` 检查结束。检查通过且 `mergeable_state` 为 clean 后 squash 合并；若仍被分支规则挡住，再启用 GitHub `--auto --squash`。检查失败或超时则保留 PR 并让 workflow 失败，不会用管理员权限强行合并。
+5. PR 合并后 → `deploy.yml` 部署 Pages → https://ekiden-atlas.github.io/ 出现新成绩。
 6. 无新数据时 no-op（退出 0，不开 PR）。
 
 ## 什么时候跑
