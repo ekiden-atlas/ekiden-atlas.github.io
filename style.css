@@ -200,13 +200,10 @@
 .freshmen .result-card { display: flex; flex-direction: column; }
 .freshmen .result-card h3 { font-size: 20px; line-height: 1.5; }
 .freshmen .result-card p { margin: 3px 0 0; font-size: 13px; }
-.freshmen-mark, .freshmen-leg { display: flex; gap: 6px 12px; flex-wrap: wrap; align-items: center; font-size: 13px; }
+.freshmen-mark { display: flex; gap: 6px 12px; flex-wrap: wrap; align-items: center; font-size: 13px; }
 .freshmen-mark { border-bottom: 1px solid var(--line); padding: 14px 0 12px; }
-.freshmen-mark span, .freshmen-leg > span:first-child { color: var(--muted); }
+.freshmen-mark span { color: var(--muted); }
 .freshmen-mark strong { font-size: 16px; }
-.freshmen-leg { padding-top: 12px; }
-.freshmen-leg strong { color: var(--wine); font-size: 21px; }
-.freshmen-leg > span:last-child { margin-left: auto; }
 .freshmen .freshmen-status { padding-top: 14px; }
 .freshmen .actions a, .freshmen-intro p a { color: var(--wine); text-decoration: underline; }
 @media(min-width: 761px) and (max-width: 1070px) {
@@ -1718,7 +1715,6 @@ html[data-boot-shell="pending"] [data-boot-loading][hidden]{display:block}
 .freshmen-highlights li + li { border-top: 1px solid var(--line); padding-top: 10px; }
 .freshmen-highlights strong { color: var(--wine); margin-inline: 5px; }
 .freshmen-mark strong { color: var(--wine); font-size: 20px; }
-.freshmen-relay { border-top: 1px solid var(--line); }
 
 /* Featured intake sits directly below the home hero, outside the race calendar. */
 .freshmen-card { position: relative; margin-top: 24px; display: flex; align-items: center; flex-wrap: wrap; gap: 12px 24px; }
@@ -1732,3 +1728,4 @@ html[data-boot-shell="pending"] [data-boot-loading][hidden]{display:block}
  .freshmen-card { display: grid; gap: 12px; margin-top: 16px; }
  .freshmen-card p { margin-left: 0; }
 }
+.freshmen-kyoto .tag { margin-inline-start: 8px; }

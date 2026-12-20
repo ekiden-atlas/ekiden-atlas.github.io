@@ -603,6 +603,13 @@ function at(url){
    setLanguage(lang);
    const html=renderFreshmen(team,{t,E:String,lang,sourceLink:(url,label)=>url+label});
    assert.equal((html.match(/<article /g)||[]).length,total);
+   assert.equal((html.match(/class="freshmen-kyoto"/g)||[]).length,ran);
+   assert.equal((html.match(/class="freshmen-status"/g)||[]).length,total-ran);
+   assert.equal((html.match(/class="result-card"/g)||[]).length,total);
+   for(const a of athletes.filter(a=>a.leg)){
+    const card=html.split('<article ').find(block=>block.includes(a.name));
+    assert.ok(card.includes(a.time)&&card.includes(race.results+'#page='+(14+a.leg)));
+   }
    assert.ok(html.includes(race.results+'#page=15')&&html.includes(race.entries));
    assert.doesNotMatch(html,/undefined|freshmen[A-Z]|\{(leg|rank|ran|total)\}/);
    for(const a of athletes)assert.ok(shell.includes(a.name)&&html.includes(a.name));
