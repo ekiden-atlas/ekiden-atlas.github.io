@@ -721,9 +721,28 @@ html[lang="ja"] .home-ob-ticker-track{font-family:"Hiragino Mincho ProN","Yu Min
 }
 
 .ekiden-season .ekiden-enlarge { margin-top: 12px; background: #efd2df; border-color: #d3a3b8; }
+html[data-team="chuo"] .ekiden-season .ekiden-enlarge { background: var(--pink); border-color: #dbb8bb; }
 .ekiden-season .ekiden-enlarge[hidden] { display: none; }
 .ekiden-race-dialog { width: min(760px, calc(100% - 24px)); max-height: calc(100dvh - 24px); padding: 0; border: 1px solid var(--line); border-radius: 16px; background: var(--white); color: var(--ink); }
+.ekiden-race-dialog[data-team="chuo"] {
+  --wine:#a11b26;
+  --wine2:#c02835;
+  --ink:#24191b;
+  --muted:#6c5f62;
+  --paper:#fbfaf8;
+  --cream:#f5f0ec;
+  --pink:#faecec;
+  --line:#eae0de;
+  --gold:#c9a26b;
+}
 .ekiden-race-dialog::backdrop { background: #26171db3; }
+.ekiden-race-dialog .btn { color: var(--wine); }
+.ekiden-race-dialog .btn-primary { background: var(--wine); border-color: var(--wine); color: #fff; }
+.ekiden-race-dialog .btn-primary:hover { background: var(--wine2); border-color: var(--wine2); color: #fff; }
+html[data-team="chuo"] .ekiden-race-dialog .mono,
+.ekiden-race-dialog[data-team="chuo"] .mono,
+.ekiden-race-dialog[data-team="chuo"] .ekiden-reading-results .mono,
+.ekiden-race-dialog[data-team="chuo"] .ekiden-leg-record .mono { color: var(--wine); }
 .ekiden-dialog-close, .ekiden-dialog-nav { position: sticky; background: var(--white); padding: 10px clamp(14px, 4vw, 28px); z-index: 1; }
 .ekiden-dialog-close { top: 0; display: flex; justify-content: flex-end; border-bottom: 1px solid var(--line); }
 .ekiden-dialog-content { padding: 18px clamp(14px, 4vw, 28px); }
@@ -786,6 +805,8 @@ html[lang="ja"] .home-ob-ticker-track{font-family:"Hiragino Mincho ProN","Yu Min
 .ekiden-leg-km { margin-inline-start: auto; color: var(--muted); font-variant-numeric: tabular-nums; font-size: 13px; }
 .ekiden-leg-card > p { margin: 6px 0 0; color: var(--muted); font-size: 14px; line-height: 1.75; }
 .ekiden-leg-record { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; margin: 8px 0 0; padding: 7px 9px; border-radius: 8px; background: #f7e9ec; color: var(--ink); font-size: 13px; line-height: 1.55; }
+.ekiden-race-dialog[data-team="chuo"] .ekiden-leg-record,
+html[data-team="chuo"] .ekiden-leg-record { background: var(--pink); }
 .ekiden-leg-record > span:first-child { color: var(--wine); font-weight: 700; }
 .ekiden-leg-record .mono { color: var(--wine); font-size: 14px; }
 .ekiden-leg-when { white-space: nowrap; }
