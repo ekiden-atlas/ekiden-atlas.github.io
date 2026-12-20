@@ -148,6 +148,19 @@ const {COMPETITIONS}=await import('../data/competition-schedule.js');
 const {athleteKey}=await import('../js/athlete-names.js');
 const {OFFICIAL_CLUB_ROSTER}=await import('../data/official-club-roster.js');
 const rosterKeys=new Set(OFFICIAL_CLUB_ROSTER.filter(row=>row.block==='長距離').map(row=>athleteKey(row.name)));
+{
+ const {CHUO_COMPETITIONS}=await import('../data/chuo-schedule.js');
+ for(const [list,unique,starts] of [[COMPETITIONS,16,16],[CHUO_COMPETITIONS,14,15]]){
+  const meets=list.filter(row=>row.start==='2026-12-27'&&row.title.includes('早稲田'));
+  assert.equal(meets.length,1);
+  const {entries,entrySource}=meets[0];
+  if(!entrySource.endsWith('6b2756736605c.pdf'))continue; // later announcements may revise entries
+  const names=entries.flatMap(e=>e.athletes);
+  assert.equal(names.length,starts);
+  assert.equal(new Set(names).size,unique);
+  assert.equal(new Set(entries.flatMap(e=>e.athletes.map(n=>e.event+n))).size,starts);
+ }
+}
 const hakoneEntry=COMPETITIONS.find(meet=>meet.id==='hakone-2027');
 const hakoneAthletes=[
  '工藤 慎作','小平 敦之','山﨑 一吹',
