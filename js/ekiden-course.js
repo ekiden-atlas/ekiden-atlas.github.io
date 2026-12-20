@@ -244,30 +244,48 @@ export async function renderEkidenCourse(root,{id,t,base='.',lang,leg}={}){
   const playbackOptions={};
   async function sync3d(){
     if(!st.open3d||!st.sel){
+      st.open3d=false;
       st.close3d?.();
       btn3d?.setAttribute('aria-pressed','false');
       return;
     }
     const targetLeg=byLeg(st.sel);
-    if(!targetLeg)return;
+    if(!targetLeg){
+      st.open3d=false;
+      btn3d?.setAttribute('aria-pressed','false');
+      return;
+    }
     btn3d?.setAttribute('aria-pressed','true');
-    const mod=await import('./ekiden-3d.js');
-    if(current!==st||!st.open3d||st.sel!==targetLeg.leg)return;
-    st.close3d=()=>mod.destroyEkiden3D();
-    await mod.mountEkiden3D(host3d,{
-      raceId:data.id,
-      raceName:tx(data.name),
-      leg:textLang==='zh'?{
-        ...targetLeg,
-        from:STATION_ZH[targetLeg.from]??targetLeg.from,
-        to:STATION_ZH[targetLeg.to]??targetLeg.to
-      }:targetLeg,
-      options:playbackOptions,
-      color:col(targetLeg.leg),
-      tr,
-      lang:textLang,
-      onClose:()=>{st.open3d=false;btn3d?.setAttribute('aria-pressed','false');}
-    });
+    if(host3d.hidden){
+      host3d.hidden=false;
+      host3d.innerHTML=`<div class="ec3d-shell"><div class="ec3d-loading">${E(tr('ec3dLoading'))}</div></div>`;
+      host3d.scrollIntoView({behavior:'smooth',block:'nearest'});
+    }
+    try{
+      const mod=await import('./ekiden-3d.js');
+      if(current!==st||!st.open3d||st.sel!==targetLeg.leg)return;
+      st.close3d=()=>mod.destroyEkiden3D();
+      await mod.mountEkiden3D(host3d,{
+        raceId:data.id,
+        raceName:tx(data.name),
+        leg:textLang==='zh'?{
+          ...targetLeg,
+          from:STATION_ZH[targetLeg.from]??targetLeg.from,
+          to:STATION_ZH[targetLeg.to]??targetLeg.to
+        }:targetLeg,
+        options:playbackOptions,
+        color:col(targetLeg.leg),
+        tr,
+        lang:textLang,
+        onClose:()=>{st.open3d=false;btn3d?.setAttribute('aria-pressed','false');}
+      });
+    }catch{
+      if(current!==st)return;
+      st.open3d=false;
+      btn3d?.setAttribute('aria-pressed','false');
+      host3d.hidden=false;
+      host3d.innerHTML=`<div class="ec3d-error">${E(tr('ec3dLoadFail'))}</div>`;
+    }
   }
   function msg(s){const m=$('.ec-msg');m.textContent=s;m.hidden=!s}
   function chips(){$('.ec-chips').innerHTML=dayLegs().map(l=>`<button type="button" data-leg="${l.leg}" style="--c:${col(l.leg)}" aria-pressed="${st.sel===l.leg}"><span class="dot"></span>${E(tr('ecLeg',{leg:l.leg}))}</button>`).join('')}
