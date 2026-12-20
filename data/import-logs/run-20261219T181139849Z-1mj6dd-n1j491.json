@@ -1,0 +1,50 @@
+{
+  "id": "run-20261219T181139849Z-1mj6dd-n1j491",
+  "at": "2026-12-19T18:11:39.849Z",
+  "sourceUrl": "https://waseda-ac.jp/competition/detail/1081",
+  "classification": "official",
+  "classificationReason": "waseda_competition_detail_default",
+  "status": "applied",
+  "meet": "第27回日本体育大学女子長距離競技会",
+  "date": "2026-12-19",
+  "counts": {
+    "parsed": 1,
+    "added": 1,
+    "updated": 0,
+    "skipped": 0,
+    "skippedExistingFact": 0,
+    "skippedNonFinish": 0,
+    "skippedNotLongDistance": 0
+  },
+  "addedIds": [
+    "auto-waseda-1081-熊倉花萌-5000m-16:57.25-14"
+  ],
+  "rows": [
+    {
+      "id": "auto-waseda-1081-熊倉花萌-5000m-16:57.25-14",
+      "action": "added",
+      "matchConfidence": "high",
+      "matchNote": "unique_roster_name",
+      "raw": {
+        "name": "熊倉花萌(2)",
+        "time": "16:57.25",
+        "rank": "14着",
+        "laneOrSection": "2組24ﾚｰﾝ"
+      },
+      "record": {
+        "name": "熊倉 花萌",
+        "date": "2026-12-19",
+        "event": "5000m",
+        "time": "16:57.25",
+        "rank": 14,
+        "meet": "第27回日本体育大学女子長距離競技会"
+      }
+    }
+  ],
+  "reverted": false,
+  "changed": true,
+  "notes": [
+    "PBs were not derived from this import.",
+    "Live publish uses static data via PR merge + Pages deploy; wsd_public_content auto-write stays off."
+  ]
+}

@@ -35,5 +35,22 @@ export const AUTO_IMPORTED_RESULTS = [
     "verification": "officialImport",
     "importRunId": "run-20261207T084309863Z-1mj6dc-zipsu1",
     "matchConfidence": "high"
+  },
+  {
+    "id": "auto-waseda-1081-熊倉花萌-5000m-16:57.25-14",
+    "name": "熊倉 花萌",
+    "year": 2026,
+    "date": "2026-12-19",
+    "precision": "日",
+    "status": "student",
+    "meet": "第27回日本体育大学女子長距離競技会",
+    "event": "5000m",
+    "time": "16:57.25",
+    "rank": 14,
+    "gradeAtRace": 2,
+    "source": "https://waseda-ac.jp/competition/detail/1081",
+    "verification": "officialImport",
+    "importRunId": "run-20261219T181139849Z-1mj6dd-n1j491",
+    "matchConfidence": "high"
   }
 ];
