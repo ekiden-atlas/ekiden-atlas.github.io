@@ -553,6 +553,54 @@ function at(url){
  globalThis.location={pathname:url.pathname||'/',search:url.search||'',hash:url.hash||''};
  globalThis.history={url:null,state:null,replaceState(state,_title,next){this.state=state;this.url=next;}};
 }
+{
+ const {freshmenRoutes,detectTeam}=await import('../js/team.js');
+ const {FRESHMEN_2027,MIYAKOOJI_2026:race}=await import('../data/freshmen-2027.js');
+ const {renderFreshmen}=await import('../js/freshmen.js');
+ const {CHUO_ATHLETES}=await import('../data/chuo.js');
+ const key=name=>name.normalize('NFKC').replace(/\s/g,'');
+ const existing=new Set([...ROSTER,...CHUO_ATHLETES].map(a=>key(a.name)));
+ const names=new Set(),starts=new Set();
+ const original=language();
+ for(const [team,total,ran,reserves] of [['waseda',7,4,0],['chuo',9,6,2]]){
+  const {athletes,source}=FRESHMEN_2027[team];
+  assert.equal(athletes.length,total);
+  assert.equal(athletes.filter(a=>a.leg).length,ran);
+  assert.equal(athletes.filter(a=>a.reserve).length,reserves);
+  for(const a of athletes){
+   assert.ok(!names.has(key(a.name))&&!existing.has(key(a.name)),a.name);
+   names.add(key(a.name));
+   assert.match(a.mark,/^\d{2}:\d{2}\.\d{1,2}$/);
+   if(!a.leg){assert.ok(!a.time&&!a.rank&&!a.record);continue;}
+   assert.ok(!a.reserve&&race.km[a.leg]&&race.teams[a.school]&&a.rank>=1);
+   assert.match(a.time,/^\d{2}:\d{2}$/);
+   const start=a.school+':'+a.leg;
+   assert.ok(!starts.has(start),start);
+   starts.add(start);
+  }
+  const head=freshmenRoutes[team],pathname='/'+head+'/';
+  at({pathname});
+  assert.equal(routeHead(),head);
+  assert.equal(detectTeam({pathname}),team);
+  assert.ok(sitemap.includes('<loc>https://ekiden-atlas.org'+pathname+'</loc>'));
+  const shell=readFileSync(join(dir,'dist',head,'index.html'),'utf8');
+  assert.ok(shell.includes(source)&&shell.includes('data-freshmen="'+team+'-ja"'));
+  assert.ok(shell.includes('data-team="'+team+'"')&&shell.includes('data-team-btn="'+team+'" aria-pressed="true"'));
+  for(const lang of ['ja','zh','zh-Hant']){
+   setLanguage(lang);
+   const html=renderFreshmen(team,{t,E:String,lang,sourceLink:(url,label)=>url+label});
+   assert.equal((html.match(/<article /g)||[]).length,total);
+   assert.ok(html.includes(race.results+'#page=15')&&html.includes(race.entries));
+   assert.doesNotMatch(html,/undefined|freshmen[A-Z]|\{(leg|rank|ran|total)\}/);
+   for(const a of athletes)assert.ok(shell.includes(a.name)&&html.includes(a.name));
+  }
+ }
+ setLanguage(original);
+ assert.equal(starts.size,10);
+ const chuo=FRESHMEN_2027.chuo.athletes;
+ assert.equal(chuo.filter(a=>a.rank===1).length,3);
+ assert.ok(chuo.some(a=>a.leg===7&&a.record&&a.time==='13:53'&&a.rank===1));
+}
 at({hash:'#forum'});
 assert.equal(routeToken(),'forum');
 assert.equal(pathForToken('forum'),'/forum/');

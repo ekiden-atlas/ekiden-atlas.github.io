@@ -11,7 +11,7 @@
 <script>
 (function(){
  try{
-  var team=new URLSearchParams(location.search).get('team')||localStorage.getItem('ekidenAtlasTeam');
+  var team=document.documentElement.dataset.team||new URLSearchParams(location.search).get('team')||localStorage.getItem('ekidenAtlasTeam');
   if(team==='chuo')document.documentElement.dataset.team='chuo';
   var lang=localStorage.getItem('ekidenAtlasLang');
   if(lang==='zh')document.documentElement.lang='zh-CN';

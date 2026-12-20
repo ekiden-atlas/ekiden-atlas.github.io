@@ -1,11 +1,12 @@
 import {historyPageAt} from './history-pages.js';
-import {isChuo} from './team.js';
+import {isChuo,freshmenRoutes} from './team.js';
 // Hash links stay the in-app default. Path URLs such as /athletes/ are the
 // crawlable copies generated at build time. A hash on the site root is left
 // untouched so existing #athletes links keep working.
 // /forum/<uuid> is not a real file. Pages serves /404.html for it, and the
 // router still opens that thread from the path.
 const KNOWN = new Set([
+  ...Object.values(freshmenRoutes),
   'athletes','results','schedule','guide','admin','submissions','fans','forum',
   'privacy','terms','security','archive','archive/school','archive/alltime',
   'archive/charts','archive/timemachine','archive/ekiden','ekiden','history',

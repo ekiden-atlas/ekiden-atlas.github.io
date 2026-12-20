@@ -1,3 +1,4 @@
+import {freshmenRoutes} from './team.js';
 import {historyPageAt} from './history-pages.js';
 import {t,language,languageTag} from './i18n.js';
 import {canonicalAthleteName} from './athlete-names.js';
@@ -16,6 +17,8 @@ const ARCHIVE = {
   'archive/timemachine':['timeMachineTitle','timeMachineDesc','/archive/timemachine/']
 };
 const PAGES = {
+  [freshmenRoutes.waseda]:['freshmenWaseda','freshmenWasedaIntro',`/${freshmenRoutes.waseda}/`],
+  [freshmenRoutes.chuo]:['freshmenChuo','freshmenChuoIntro',`/${freshmenRoutes.chuo}/`],
   athletes:['navAthletes','metaAthletesDescription','/athletes/'],
   results:['navResults','resultsDesc','/results/'],
   schedule:['navSchedule','scheduleDescription','/schedule/'],
