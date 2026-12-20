@@ -1,6 +1,13 @@
 import {isChuo} from './team.js';
 
 const zh={
+freshmenPerformances:"主要战绩",
+freshmenShort2052:"全国高校综合",
+freshmenShort2065:"国体",
+freshmenShort2062:"日本 U20",
+freshmenShort1993:"全国高校驿传",
+freshmenShort2079:"都大路",
+freshmenShort1999:"都道府县驿传",
 freshmenBest:"新生名单与代表成绩",
 freshmenPlace:"第 {rank} 名",
 freshmenMeet2052:"2026 全国高校综合体育大会",
@@ -643,6 +650,13 @@ aiFabLabel:'资料助手',aiTitle:'AI 资料助手',aiOpen:'打开 AI 资料助�
 teamPickerTitle:'选择要查看的大学',teamPickerDesc:'之后可随时在顶部切换。',teamPickerWasedaSub:'竞走部 长距离组',teamPickerChuoSub:'田径部 长距离组',
 },
 ja={
+freshmenPerformances:"主な成績",
+freshmenShort2052:"インターハイ",
+freshmenShort2065:"国スポ",
+freshmenShort2062:"日本U20",
+freshmenShort1993:"全国高校駅伝",
+freshmenShort2079:"都大路",
+freshmenShort1999:"都道府県駅伝",
 freshmenBest:"新入生と主な競技成績",
 freshmenPlace:"{rank}位",
 freshmenMeet2052:"2026 インターハイ",

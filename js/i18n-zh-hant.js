@@ -1,5 +1,12 @@
 // Traditional Chinese interface copy. Keep keys aligned with i18n.js.
 export default {
+  "freshmenPerformances": "主要戰績",
+  "freshmenShort2052": "全國高校綜合",
+  "freshmenShort2065": "國體",
+  "freshmenShort2062": "日本 U20",
+  "freshmenShort1993": "全國高校驛傳",
+  "freshmenShort2079": "都大路",
+  "freshmenShort1999": "都道府縣驛傳",
   "freshmenBest": "新生名單與代表成績",
   "freshmenPlace": "第 {rank} 名",
   "freshmenMeet2052": "2026 全國高校綜合體育大會",
