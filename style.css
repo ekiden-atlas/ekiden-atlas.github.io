@@ -1724,3 +1724,10 @@ body {
 html[data-boot-shell="pending"] [data-home-prerender]{display:none}
 html[data-boot-shell="pending"] [data-boot-loading][hidden]{display:block}
 .is-slot-pending{visibility:hidden;pointer-events:none}
+
+.freshmen-highlights { list-style: none; margin: 0; padding: 0; font-size: 13px; }
+.freshmen-highlights li { margin-top: 12px; }
+.freshmen-highlights li + li { border-top: 1px solid var(--line); padding-top: 10px; }
+.freshmen-highlights strong { color: var(--wine); margin-inline: 5px; }
+.freshmen-mark strong { color: var(--wine); font-size: 20px; }
+.freshmen-relay { border-top: 1px solid var(--line); }
