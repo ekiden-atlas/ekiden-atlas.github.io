@@ -296,7 +296,8 @@ export async function renderEkidenCourse(root,{id,t,base='.',lang,leg}={}){
       st.open3d=false;
       btn3d?.setAttribute('aria-pressed','false');
       host3d.hidden=false;
-      host3d.innerHTML=`<div class="ec3d-error">${E(tr('ec3dLoadFail'))}</div>`;
+      host3d.innerHTML=`<div class="ec3d-error"><p>${E(tr('ec3dLoadFail'))}</p><button type="button" class="btn btn-sm" data-3d-reload>${E(tr('ecRetry'))}</button></div>`;
+      host3d.querySelector('[data-3d-reload]')?.addEventListener('click',()=>location.reload(),sig);
     }
   }
   function msg(s){const m=$('.ec-msg');m.textContent=s;m.hidden=!s}

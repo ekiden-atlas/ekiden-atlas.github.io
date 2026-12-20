@@ -35,7 +35,7 @@ self.addEventListener('fetch',event=>{
     return;
   }
   if(request.mode==='navigate'||(request.headers.get('accept')||'').includes('text/html')){
-    event.respondWith(staleWhileRevalidate(request));
+    event.respondWith(networkFirstHtml(request));
     return;
   }
   if(VERSIONED.test(url.search)||isStaticPath(url.pathname)){
@@ -71,20 +71,15 @@ async function networkFirst(request){
     throw error;
   }
 }
-async function staleWhileRevalidate(request){
+async function networkFirstHtml(request){
   const cache=await caches.open(CACHE);
-  const cached=await cache.match(request);
-  const fetching=fetch(request).then(fresh=>{
+  try{
+    const fresh=await fetch(request);
     if(fresh.ok)cache.put(request,fresh.clone());
     return fresh;
-  }).catch(()=>null);
-  if(cached){
-    fetching.catch(()=>{});
-    return cached;
+  }catch{
+    const cached=await cache.match(request)||await cache.match('/')||await cache.match('/index.html');
+    if(cached)return cached;
+    throw new Error('offline');
   }
-  const fresh=await fetching;
-  if(fresh)return fresh;
-  const fallback=await cache.match('/')||await cache.match('/index.html');
-  if(fallback)return fallback;
-  throw new Error('offline');
 }
