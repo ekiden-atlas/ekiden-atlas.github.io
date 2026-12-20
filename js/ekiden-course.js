@@ -275,6 +275,9 @@ export async function renderEkidenCourse(root,{id,t,base='.',lang,leg}={}){
   function select(n){st.sel=n;if(n&&hasDays&&byLeg(n).day!==st.day){st.day=byLeg(n).day;root.querySelectorAll('[data-day]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.day===st.day)))}refresh()}
   function refresh(){chips();drawMap();drawProfile();panel();fit();if(st.open3d)sync3d();}
   $('.ec-chips').addEventListener('click',e=>{const b=e.target.closest('button');if(b)select(+b.dataset.leg===st.sel?null:+b.dataset.leg)},sig);
+  const warm3d=()=>{import('./ekiden-3d.js').then(m=>m.prefetchEkiden3D?.()).catch(()=>{});};
+  btn3d.addEventListener('pointerenter',warm3d,{once:true,passive:true,signal:sig.signal});
+  btn3d.addEventListener('focus',warm3d,{once:true,passive:true,signal:sig.signal});
   btn3d.addEventListener('click',()=>{
     if(st.open3d){
       st.open3d=false;
