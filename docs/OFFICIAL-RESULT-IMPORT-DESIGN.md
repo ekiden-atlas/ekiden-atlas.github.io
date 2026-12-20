@@ -105,7 +105,7 @@ RLS: admin read/write only (same admin RPCs as other Atlas tables). No anon writ
 After import-log SQL was applied and Liene approved live publish:
 
 - Scheduled Actions job applies to **static** `data/auto-imported-results.js` only.
-- Opens a **bot PR** and requests squash **auto-merge after CI** (never direct push to `main`).
+- Opens a **bot PR**, waits for CI (`validate` / `build`), then squash-merges (never direct push to `main`, never `--admin`).
 - Requires repo secret `OFFICIAL_IMPORT_TOKEN` (PAT) so the data PR triggers workflows.
 - Fact-fingerprint dedup avoids re-adding performances already present in static catalogs.
 - `wsd_public_content` auto-write remains **off**.

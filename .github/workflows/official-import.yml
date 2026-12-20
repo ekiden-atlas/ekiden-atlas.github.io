@@ -8,7 +8,7 @@
 #       - Pull requests: Read and write
 #     Why not GITHUB_TOKEN alone?
 #       Commits made with GITHUB_TOKEN do not start new workflow runs, so the
-#       data PR would never get validate/deploy CI, and auto-merge would stall.
+#       data PR would never get validate/deploy CI, and the merge waiter would stall.
 #     Least privilege: limit the token to this repository only; no admin scopes.
 #
 # Also enable: Settings → Actions → General → "Allow GitHub Actions to create
@@ -46,7 +46,7 @@ concurrency:
 jobs:
   import:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - name: Check bot token
         id: token
@@ -141,6 +141,8 @@ jobs:
           ')
           if [ -n "$EXISTING" ]; then
             echo "An official-import PR is already open (${EXISTING}). Not opening another."
+            echo "Waiting for CI on the existing PR, then squash-merging if checks pass."
+            node scripts/merge-official-import-pr.mjs "$EXISTING"
             exit 0
           fi
           BRANCH="bot/official-import-$(date -u +%Y%m%dT%H%M%SZ)"
@@ -175,5 +177,8 @@ jobs:
           MD
           )")
           echo "Opened ${PR_URL}"
-          # Squash auto-merge waits for required checks (validate / deploy build on the PR).
-          gh pr merge --auto --squash "$PR_URL"
+          # Do not call `gh pr merge --auto` immediately: a freshly opened PR is often
+          # UNSTABLE while CI is still registering, and GitHub then rejects auto-merge
+          # (`enablePullRequestAutoMerge`). Wait until validate/build finish, never
+          # bypass failing checks, then squash-merge (or enable --auto if still BLOCKED).
+          node scripts/merge-official-import-pr.mjs "$PR_URL"

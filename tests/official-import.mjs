@@ -11,6 +11,12 @@ import { resultId } from '../scripts/lib/official-import/ids.mjs';
 import { mergeImportedRows, removeIds, factKey, isNonFinishMark } from '../scripts/lib/official-import/apply-results.mjs';
 import { runOneImport, loadCatalogFactKeys } from '../scripts/lib/official-import/run-one.mjs';
 import { shouldOpenPublishPr, publishBranchName, publishPrTitle } from '../scripts/lib/official-import/publish-decision.mjs';
+import {
+  backoffMs,
+  decideMergeAction,
+  summarizeChecks,
+  waitAndSquashMergeOfficialImportPr,
+} from '../scripts/lib/official-import/merge-pr.mjs';
 import { mergeUrlLists } from '../scripts/lib/official-import/discover.mjs';
 import { OFFICIAL_CLUB_ROSTER } from '../data/official-club-roster.js';
 
@@ -280,8 +286,6 @@ assert.equal(stored.length, 1);
 assert.equal(stored[0].time, '13:40.00');
 assert.ok(!stored.some(r => isNonFinishMark(r.time)));
 
-console.log('official-import tests ok');
-
 // --- long-distance only (Liene, 2026-12-08): future imports skip non-長距離 events ---
 {
   const { classifyLongDistance } = await import('../scripts/lib/official-import/long-distance.mjs');
@@ -380,3 +384,133 @@ console.log('official-import tests ok');
   const publishedIds = new Set(publishedRows.map(r => r.id));
   for (const id of cleanupRun.removedIds) assert.ok(!publishedIds.has(id), `${id} should be deleted`);
 }
+
+// --- official-import PR merge waiter ---
+assert.equal(backoffMs(0), 5000);
+assert.equal(backoffMs(1), 7500);
+assert.ok(backoffMs(8) <= 30000);
+
+const pendingRollup = [
+  { name: 'validate', status: 'IN_PROGRESS', conclusion: null },
+  { name: 'build', status: 'QUEUED', conclusion: null },
+];
+assert.equal(summarizeChecks([]).empty, true);
+assert.equal(summarizeChecks(pendingRollup).anyPending, true);
+assert.equal(
+  decideMergeAction({
+    view: { state: 'OPEN', mergeStateStatus: 'UNSTABLE' },
+    summary: summarizeChecks(pendingRollup),
+  }).action,
+  'wait',
+);
+
+const failedRollup = [
+  { name: 'validate', status: 'COMPLETED', conclusion: 'FAILURE' },
+  { name: 'build', status: 'COMPLETED', conclusion: 'SUCCESS' },
+];
+assert.equal(
+  decideMergeAction({
+    view: { state: 'OPEN', mergeStateStatus: 'UNSTABLE' },
+    summary: summarizeChecks(failedRollup),
+  }).action,
+  'fail',
+);
+
+const passedRollup = [
+  { name: 'validate', status: 'COMPLETED', conclusion: 'SUCCESS' },
+  { name: 'build', status: 'COMPLETED', conclusion: 'SUCCESS' },
+  { name: 'deploy', status: 'COMPLETED', conclusion: 'SKIPPED' },
+];
+assert.equal(
+  decideMergeAction({
+    view: { state: 'OPEN', mergeStateStatus: 'CLEAN' },
+    summary: summarizeChecks(passedRollup),
+  }).action,
+  'squash',
+);
+assert.equal(
+  decideMergeAction({
+    view: { state: 'OPEN', mergeStateStatus: 'BLOCKED' },
+    summary: summarizeChecks(passedRollup),
+  }).action,
+  'enable-auto',
+);
+assert.equal(
+  decideMergeAction({
+    view: { state: 'OPEN', mergeStateStatus: 'UNSTABLE' },
+    summary: summarizeChecks(passedRollup),
+  }).action,
+  'fail',
+);
+
+{
+  const views = [
+    { state: 'OPEN', mergeStateStatus: 'UNSTABLE', headRefOid: 'abc', statusCheckRollup: [] },
+    { state: 'OPEN', mergeStateStatus: 'UNSTABLE', headRefOid: 'abc', statusCheckRollup: pendingRollup },
+    { state: 'OPEN', mergeStateStatus: 'CLEAN', headRefOid: 'abc', statusCheckRollup: passedRollup },
+  ];
+  const calls = [];
+  let i = 0;
+  const result = await waitAndSquashMergeOfficialImportPr({
+    pr: 'https://example.test/pull/1',
+    timeoutMs: 60_000,
+    initialDelayMs: 1,
+    maxDelayMs: 1,
+    sleep: async () => {},
+    log: () => {},
+    gh: {
+      async view() { return views[Math.min(i++, views.length - 1)]; },
+      async enableAutoSquash() { calls.push('auto'); return { ok: false, stderr: 'should not enable auto while unstable' }; },
+      async squashMerge(_pr, sha) { calls.push(`squash:${sha}`); return { ok: true }; },
+    },
+  });
+  assert.equal(result.merged, true);
+  assert.deepEqual(calls, ['squash:abc']);
+}
+
+{
+  const calls = [];
+  await assert.rejects(
+    () => waitAndSquashMergeOfficialImportPr({
+      pr: 'https://example.test/pull/2',
+      timeoutMs: 10,
+      initialDelayMs: 1,
+      maxDelayMs: 1,
+      sleep: async () => {},
+      log: () => {},
+      gh: {
+        async view() {
+          return { state: 'OPEN', mergeStateStatus: 'UNSTABLE', headRefOid: 'def', statusCheckRollup: failedRollup };
+        },
+        async enableAutoSquash() { calls.push('auto'); return { ok: true }; },
+        async squashMerge() { calls.push('squash'); return { ok: true }; },
+      },
+    }),
+    /CI checks failed/,
+  );
+  assert.deepEqual(calls, []);
+}
+
+{
+  await assert.rejects(
+    () => waitAndSquashMergeOfficialImportPr({
+      pr: 'https://example.test/pull/3',
+      timeoutMs: 5,
+      initialDelayMs: 1,
+      maxDelayMs: 1,
+      now: (() => { let t = 0; return () => (t += 3); })(),
+      sleep: async () => {},
+      log: () => {},
+      gh: {
+        async view() {
+          return { state: 'OPEN', mergeStateStatus: 'UNSTABLE', headRefOid: 'ghi', statusCheckRollup: pendingRollup };
+        },
+        async enableAutoSquash() { return { ok: false, stderr: 'unstable' }; },
+        async squashMerge() { throw new Error('must not squash while pending'); },
+      },
+    }),
+    /timed out/,
+  );
+}
+
+console.log('official-import tests ok');

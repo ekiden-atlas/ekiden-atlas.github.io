@@ -147,5 +147,7 @@ assert.match(diaryYml, /push origin HEAD:refs\/heads\/main/);
 assert.match(importYml, /Official import \(dry run\)/);
 assert.match(importYml, /Does \*\*not\*\* derive PBs/);
 assert.match(importYml, /Skips 速報/);
+assert.match(importYml, /node scripts\/merge-official-import-pr\.mjs/);
+assert.doesNotMatch(importYml, /gh pr merge --auto --squash/);
 assert.match(workerConfig, /"7 14 \* \* \*"/);
 assert.doesNotMatch(read('workers/schedule-dispatch/worker.js'), /ghp_|github_pat_|sb_secret_|service_role/);
