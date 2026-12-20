@@ -159,14 +159,26 @@ export function prefetchCourse(id,base='.'){
 }
 let leafletPromise=null;
 export function loadLeaflet(){
-  if(window.L)return Promise.resolve(window.L);
+  if(window.L&&document.querySelector(`link[href="${leafletUrl('leaflet.css')}"]`)?.sheet)return Promise.resolve(window.L);
   if(leafletPromise)return leafletPromise;
   preconnect('https://tile.openstreetmap.org');
   preconnect('https://cyberjapandata.gsi.go.jp');
   const cssHref=leafletUrl('leaflet.css');
   const jsHref=leafletUrl('leaflet.js');
-  if(!document.querySelector(`link[href="${cssHref}"]`)){const l=document.createElement('link');l.rel='stylesheet';l.href=cssHref;document.head.append(l)}
-  leafletPromise=new Promise((res,rej)=>{const s=document.createElement('script');s.src=jsHref;s.onload=()=>res(window.L);s.onerror=()=>{leafletPromise=null;rej(new Error('leaflet'))};document.head.append(s)});
+  const cssReady=new Promise(res=>{
+    let l=document.querySelector(`link[href="${cssHref}"]`);
+    if(l){if(l.sheet)return res();l.addEventListener('load',()=>res(),{once:true});l.addEventListener('error',()=>res(),{once:true});return;}
+    l=document.createElement('link');l.rel='stylesheet';l.href=cssHref;
+    l.onload=()=>res();l.onerror=()=>res();
+    document.head.append(l);
+  });
+  const jsReady=window.L?Promise.resolve(window.L):new Promise((res,rej)=>{
+    const s=document.createElement('script');s.src=jsHref;
+    s.onload=()=>res(window.L);
+    s.onerror=()=>rej(new Error('leaflet'));
+    document.head.append(s);
+  });
+  leafletPromise=Promise.all([cssReady,jsReady]).then(([,L])=>L).catch(err=>{leafletPromise=null;throw err;});
   return leafletPromise;
 }
 let current=null;
@@ -391,24 +403,34 @@ export async function renderEkidenCourse(root,{id,t,base='.',lang,leg}={}){
       ['https://cyberjapandata.gsi.go.jp/xyz/std/{z}/{x}/{y}.png',{maxZoom:18,minNativeZoom:5,attribution:'<a href="https://maps.gsi.go.jp/development/ichiran.html">国土地理院</a>'}],
     ];
     function loadBasemap(index){
+      if(current!==st||!st.map)return;
       const [url,options]=basemaps[index];
       const tiles=L.tileLayer(url,options);
-      let loaded=0;
-      function unavailable(){
-        clearTimeout(st.timer);
-        if(current!==st||loaded||!map.hasLayer(tiles))return;
-        if(index+1<basemaps.length){
-          tiles.off();
-          tiles.remove();
-          loadBasemap(index+1);
-        }else msg(tr('ecTileFail'));
-      }
-      tiles.on('loading',()=>{
+      let loaded=0,switched=false;
+      const onLoading=()=>{
         loaded=0;
         clearTimeout(st.timer);
         st.timer=setTimeout(unavailable,2500);
-      });
-      tiles.on('tileload',()=>{loaded++;msg('')});
+      };
+      const onTileLoad=()=>{loaded++;msg('')};
+      function unavailable(){
+        clearTimeout(st.timer);
+        if(switched||current!==st||!st.map||loaded||!map.hasLayer(tiles))return;
+        switched=true;
+        tiles.off('loading',onLoading);
+        tiles.off('tileload',onTileLoad);
+        tiles.off('load',unavailable);
+        if(index+1<basemaps.length){
+          // Defer switching out of Leaflet's synchronous 'load' callback so GridLayer finishes cleanly.
+          setTimeout(()=>{
+            if(current!==st||!st.map)return;
+            try{if(map.hasLayer(tiles))map.removeLayer(tiles);}catch{}
+            loadBasemap(index+1);
+          },0);
+        }else msg(tr('ecTileFail'));
+      }
+      tiles.on('loading',onLoading);
+      tiles.on('tileload',onTileLoad);
       tiles.on('load',unavailable);
       tiles.addTo(map);
     }
@@ -419,8 +441,9 @@ export async function renderEkidenCourse(root,{id,t,base='.',lang,leg}={}){
       for(const x of [pl,hit])x.on('click',()=>select(st.sel===l.leg?null:l.leg));pl.bindTooltip(`${tr('ecLeg',{leg:l.leg})} ${l.from}→${l.to} ${l.km.toFixed(1)}km`,{sticky:true});st.layers[l.leg]={pl,hit}}
     st.pin=L.marker(LEGS[0].path[0],{icon:L.divIcon({className:'',html:'<div class="ec-pin"></div>',iconSize:[18,18],iconAnchor:[9,9]}),interactive:false,keyboard:false,opacity:0}).addTo(map);
     drawMap();fit();
+    requestAnimationFrame(()=>{if(current===st&&st.map)st.map.invalidateSize({animate:false});});
     // The elevation panel can change the map height when its content reflows.
-    st.mapResize=new ResizeObserver(()=>map.invalidateSize({animate:false}));
+    st.mapResize=new ResizeObserver(()=>{if(current===st&&st.map)map.invalidateSize({animate:false});});
     st.mapResize.observe(map.getContainer());
   }
   function drawMap(){

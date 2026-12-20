@@ -862,6 +862,8 @@ export default {
   "ecSources": "資料來源與精度",
   "ecMapFail": "地圖庫（Leaflet）未能載入。請檢查網路後重新整理；海拔圖和區間資料仍可使用。",
   "ecTileFail": "地圖底圖暫時無法載入。路線仍會顯示在空白底圖上，海拔圖可正常使用。",
+  "ecCourseLoadFail": "賽道資料暫時無法載入，請檢查網路後重試。",
+  "ecRetry": "重新載入",
   "ecTop": "國道1號最高點 約874m（採樣 {e}m）",
   "ecApprox": "路線為近似：線形按道路擬合，長度與官方距離相差超過3%",
   "ecOverview": "全程概覽",
