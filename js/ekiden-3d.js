@@ -167,7 +167,7 @@ function loadEngineAsset(ext,attempt=0){
   });
   return ready.catch(error=>{
     el.remove();
-    if(attempt)throw error;
+    if(attempt){error.name='EngineAssetError';throw error;}
     return loadEngineAsset(ext,1);
   });
 }

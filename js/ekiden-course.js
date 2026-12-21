@@ -262,7 +262,11 @@ export async function renderEkidenCourse(root,{id,t,base='.',lang,leg}={}){
   let data;
   const chuoReady=ensureCatalog('chuo').catch(()=>{});
   try{
-    data=await loadCourseData(id,base,abort.signal);
+    const pending=loadCourseData(id,base,abort.signal);
+    // Start the local engine download behind the course request, without
+    // allocating a WebGL context or waiting on it to render the 2D view.
+    prefetchEkiden3D();
+    data=await pending;
   }catch(err){
     if(abort.signal.aborted||current!==st)return;
     throw err;
@@ -301,7 +305,17 @@ export async function renderEkidenCourse(root,{id,t,base='.',lang,leg}={}){
     return 1;
   }
   const playbackOptions={};
-  async function sync3d(){
+  let recoveryTimer;
+  function clearRecovery(){clearTimeout(recoveryTimer);}
+  abort.signal.addEventListener('abort',clearRecovery,{once:true});
+  function resumeCourse(){
+    if(current!==st)return;
+    if(st.open3d&&host3d.querySelector('.ec3d-static'))sync3d();
+    else if(!st.open3d)prefetchEkiden3D();
+  }
+  window.addEventListener('online',resumeCourse,sig);
+  async function sync3d(recovery=0){
+    clearRecovery();
     if(!st.open3d||!st.sel){
       st.open3d=false;
       st.close3d?.();
@@ -344,9 +358,18 @@ export async function renderEkidenCourse(root,{id,t,base='.',lang,leg}={}){
       console.warn('3D unavailable',error);
       destroyEkiden3D();
       host3d.hidden=false;
-      st.close3d=()=>{host3d.replaceChildren();host3d.hidden=true;};
+      st.close3d=()=>{clearRecovery();host3d.replaceChildren();host3d.hidden=true;};
       host3d.innerHTML=staticCourse(targetLeg,tr);
-      host3d.querySelector('[data-3d-reload]').onclick=()=>{st.close3d();sync3d();};
+      host3d.querySelector('[data-3d-reload]').onclick=()=>sync3d();
+      // Retry asset failures only. A device without WebGL should keep its
+      // static view instead of repeatedly creating unsupported contexts.
+      if(error?.name==='EngineAssetError'&&navigator.onLine!==false&&recovery<2){
+        recoveryTimer=setTimeout(()=>{
+          if(current===st&&st.open3d&&st.sel===targetLeg.leg&&host3d.querySelector('.ec3d-static')){
+            sync3d(recovery+1);
+          }
+        },recovery===0?1500:4500);
+      }
     }
   }
   function msg(s){const m=$('.ec-msg');m.textContent=s;m.hidden=!s}
