@@ -15,7 +15,7 @@ assert.equal(language(),'ja');
 await loadLanguage('zh-Hant');
 const {footerMailAddresses}=await import('../js/footer-contact.js');
 assert.deepEqual(footerMailAddresses(),['yileshi25@gmail.com','Eileen00705@163.com']);
-const {courseText,streetViewPanoUrl,streetViewEmbedUrl,formatPace:formatCoursePace,computeKmGradients,localGradientAt}=await import('../js/ekiden-course.js');
+const {staticCourse,courseText,streetViewPanoUrl,streetViewEmbedUrl,formatPace:formatCoursePace,computeKmGradients,localGradientAt}=await import('../js/ekiden-course.js');
 assert.equal(formatCoursePace('1:00:28',21.3),'2:50/km');
 assert.equal(formatCoursePace('',21.3),'');
 {
@@ -68,6 +68,12 @@ assert.ok(followBearing(0,120,0.1)<=1.201);
   assert.ok(limited.offset<=0.071);
   for(const id of ['hak','zen','izu']){
     const {legs}=JSON.parse(readFileSync(new URL(`../data/ekiden-course-${id}.json`,import.meta.url)));
+    for(const leg of legs){
+      const fallback=staticCourse(leg,t);
+      assert.match(fallback,/<polyline points="/);
+      assert.match(fallback,/data-3d-reload/);
+      assert.doesNotMatch(fallback,/NaN|undefined|Infinity|https?:|ec3dStatic/);
+    }
     for(const leg of legs){
       const landmarks=EKIDEN_LANDMARKS[id][leg.leg];
       const tl=buildGapTimeline(leg.profile,leg.km);
@@ -509,6 +515,10 @@ assert.match(readFileSync(join(dir,'dist/style.css'),'utf8'),new RegExp(`allura-
 // JS is bundled and minified; lazy features are separate chunks.
 const distJs=readdirSync(join(dir,'dist/js')).filter(name=>name.endsWith('.js'));
 const chunk=prefix=>{const name=distJs.find(file=>new RegExp(`^${prefix}-[A-Z0-9]+\\.js$`).test(file));assert.ok(name,`missing ${prefix} chunk`);return name;};
+for(const file of ['maplibre-gl.js','maplibre-gl.css','LICENSE.txt']){
+ assert.ok(readFileSync(join(dir,'dist/js/vendor/maplibre-4.7.1',file)).length);
+}
+assert.doesNotMatch(readFileSync(join(dir,'js/ekiden-3d.js'),'utf8'),/cdn\.jsdelivr/);
 const distApp=readFileSync(join(dir,'dist/js/app.js'),'utf8');
 for(const lazy of ['data-catalog','ekiden-course','forum','i18n-zh-hant','ai-assistant'])assert.match(distApp+distJs.filter(name=>name.startsWith('chunk-')).map(name=>readFileSync(join(dir,'dist/js',name),'utf8')).join(''),new RegExp(`import\\(["']\\./${chunk(lazy)}["']\\)`),lazy);
 assert.ok(!distJs.includes('route.js')&&!distJs.includes('forum.js')&&!distJs.includes('i18n-zh-hant.js')&&!distJs.includes('ai-assistant.js')&&!distJs.includes('ai-assistant-core.js'),'source modules should be bundled');

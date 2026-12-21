@@ -8,8 +8,13 @@ import {
   buildCourse,buildCommentary,directorTarget,advanceShot,profileAt,slopeBands,slopeBand
 } from './ekiden-director.js';
 
-const MAPLIBRE_JS='https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js';
-const MAPLIBRE_CSS='https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css';
+import {versionedUrl} from './asset-version.js';
+
+// Static, version-pinned distribution. Keep WebGL off the main startup path.
+function engineUrl(ext){
+  const path=`js/vendor/maplibre-4.7.1/maplibre-gl.${ext}`;
+  return versionedUrl(new URL('../'+path,import.meta.url),path,import.meta.url).href;
+}
 const ALLOWED_HOSTS=new Set(['ekiden-atlas.org','www.ekiden-atlas.org','ekiden-atlas.github.io','localhost','127.0.0.1','']);
 const E=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
@@ -144,24 +149,38 @@ function preconnect(origin){
 }
 
 let maplibrePromise=null;
+function loadEngineAsset(ext,attempt=0){
+  const script=ext==='js';
+  const el=document.createElement(script?'script':'link');
+  const url=engineUrl(ext);
+  const ready=new Promise((resolve,reject)=>{
+    const timer=setTimeout(()=>reject(new Error('MapLibre timeout')),12000);
+    el.onload=()=>{
+      clearTimeout(timer);
+      if(script&&!window.maplibregl)reject(new Error('MapLibre unavailable'));
+      else resolve();
+    };
+    el.onerror=()=>{clearTimeout(timer);reject(new Error('MapLibre '+ext));};
+    if(script)el.src=url;
+    else{el.rel='stylesheet';el.href=url;}
+    document.head.append(el);
+  });
+  return ready.catch(error=>{
+    el.remove();
+    if(attempt){error.name='EngineAssetError';throw error;}
+    return loadEngineAsset(ext,1);
+  });
+}
+
+let cssReady;
 function loadMapLibre(){
-  if(window.maplibregl)return Promise.resolve(window.maplibregl);
   if(maplibrePromise)return maplibrePromise;
-  preconnect('https://cdn.jsdelivr.net');
   preconnect('https://cyberjapandata.gsi.go.jp');
   preconnect('https://s3.amazonaws.com');
-  if(!document.querySelector(`link[href="${MAPLIBRE_CSS}"]`)){
-    const l=document.createElement('link');
-    l.rel='stylesheet';l.href=MAPLIBRE_CSS;l.crossOrigin='';
-    document.head.append(l);
-  }
-  maplibrePromise=new Promise((res,rej)=>{
-    const s=document.createElement('script');
-    s.src=MAPLIBRE_JS;s.crossOrigin='';
-    s.onload=()=>res(window.maplibregl);
-    s.onerror=()=>{maplibrePromise=null;rej(new Error('maplibre'));};
-    document.head.append(s);
-  });
+  cssReady??=loadEngineAsset('css').catch(error=>{cssReady=null;throw error;});
+  maplibrePromise=Promise.all([cssReady,window.maplibregl||loadEngineAsset('js')])
+    .then(()=>window.maplibregl)
+    .catch(error=>{maplibrePromise=null;throw error;});
   return maplibrePromise;
 }
 
@@ -232,7 +251,7 @@ export function destroyEkiden3D(){
   st.host.replaceChildren();
 }
 
-export async function mountEkiden3D(host,{raceId,raceName,leg,color='#c95b68',tr,lang,options={},onClose}={}){
+export async function mountEkiden3D(host,{raceId,raceName,leg,color='#c95b68',tr,lang,options={},onClose,onFailure}={}){
   destroyEkiden3D();
   const textLang=lang||language();
   if(!isAuthorizedHost()){
@@ -244,7 +263,7 @@ export async function mountEkiden3D(host,{raceId,raceName,leg,color='#c95b68',tr
   const sig={signal:abort.signal};
   const recSec=leg.record?parseTime(leg.record[3]):NaN;
   const timeline=buildGapTimeline(leg.profile,leg.km,recSec);
-  if(!timeline)return;
+  if(!timeline)throw new Error('Missing leg profile');
   const landmarks=(EKIDEN_LANDMARKS[raceId]?.[leg.leg]||[]).map(lm=>({...lm,label:tx(lm.label,textLang),note:tx(lm.note,textLang)}));
   const course=buildCourse(leg.path,timeline,landmarks);
   const isFinish=leg.leg==={hak:10,zen:8,izu:6}[raceId]||(raceId==='hak'&&leg.leg===5);
@@ -402,22 +421,14 @@ export async function mountEkiden3D(host,{raceId,raceName,leg,color='#c95b68',tr
     }
   }
 
-  let maplibregl;
-  try{
-    maplibregl=await loadMapLibre();
-  }catch{
-    if(active!==st)return;
-    loadingEl.textContent=tr('ec3dLoadFail');
-    return;
-  }
+  const maplibregl=await loadMapLibre();
   if(active!==st)return;
 
   const fullCoords=course.coordinates;
   const bounds=fullCoords.reduce((b,c)=>b.extend(c),new maplibregl.LngLatBounds(fullCoords[0],fullCoords[0]));
 
   let map;
-  try{
-    map=new maplibregl.Map({
+  map=new maplibregl.Map({
       container:$('.ec3d-canvas'),
       style:buildStyle(st.basemap),
       center:[timeline.nodes[0].lon,timeline.nodes[0].lat],
@@ -437,11 +448,7 @@ export async function mountEkiden3D(host,{raceId,raceName,leg,color='#c95b68',tr
       maxTileCacheSize:64,
       antialias:true
     });
-  }catch{
-    if(active!==st)return;
-    loadingEl.textContent=tr('ec3dLoadFail');
-    return;
-  }
+
   st.map=map;
   map.addControl(new maplibregl.NavigationControl({visualizePitch:true}),'bottom-right');
 
@@ -634,20 +641,27 @@ export async function mountEkiden3D(host,{raceId,raceName,leg,color='#c95b68',tr
     try{
       addCourseLayers();
       renderColors();
-    }catch{
-      loadingEl.textContent=tr('ec3dLoadFail');
+      addMapPins();
+      applySample(sampleTimeline(timeline,st.elapsed),!started);
+    }catch(error){
+      // A slow style may still be initialising when the startup timer fires.
+      if(!started&&!map.isStyleLoaded())return;
+      if(onFailure)onFailure(error);
+      else loadingEl.textContent=tr('ec3dLoadFail');
       return;
     }
     loadingEl.hidden=true;
     loadingEl.style.display='none';
-    addMapPins();
-    applySample(sampleTimeline(timeline,st.elapsed),!started);
     if(!started){
       started=true;
       st.raf=requestAnimationFrame(tick);
     }
   }
 
+  const startupTimer=setTimeout(()=>{
+    if(active===st&&!started)onFailure?.(new Error('Scene timeout'));
+  },15000);
+  abort.signal.addEventListener('abort',()=>clearTimeout(startupTimer),{once:true});
   map.on('style.load',startScene);
   map.on('load',startScene);
   if(map.isStyleLoaded())startScene();
