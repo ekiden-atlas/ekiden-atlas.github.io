@@ -1,3 +1,4 @@
+import {HAKONE_SECTION_RECORDS,CHUO_HAKONE_SCHOOL_RECORDS} from '../data/ekiden-official-history.js';
 import {mountEkiden3D,destroyEkiden3D,prefetchEkiden3D} from './ekiden-3d.js';
 import {isChuo} from './team.js';
 import {chuoCatalog,ensureCatalog,parseTime} from './data.js';
@@ -447,7 +448,17 @@ export async function renderEkidenCourse(root,{id,t,base='.',lang,leg}={}){
     const comparison=waseda.size&&chuo.size?`<details class="ec-team-disclosure">
       <summary class="btn btn-sm">${E(tr('ecCompareTeams'))}</summary>
       ${comparisonTable(waseda,chuo,recent,leg.km)}</details>`:'';
-    return historyTable+comparison;
+    const official=id==='hak'&&(isChuo?CHUO_HAKONE_SCHOOL_RECORDS:HAKONE_SECTION_RECORDS)
+      .find(row=>row.scope==='school'&&row.leg===leg.leg);
+    const marks=ownYears.map(year=>({...history.get(year),year})).filter(row=>parseTime(row.time)>0);
+    const fastest=Math.min(...marks.map(row=>parseTime(row.time)));
+    const best=official?[official]:marks.filter(row=>parseTime(row.time)===fastest);
+    const unit=isChuo?'中央大学':'早稲田大学';
+    const range=marks.length?[...new Set([marks.at(-1).year,marks[0].year])].join('–'):'';
+    const school=best.length?`<div class="rec ec-school-best"><strong>${E(unit)} · ${E(tr(official?'ecSchoolRecord':'ecListedBest'))}</strong>
+      ${official?'':`<small>（${E(range)}）</small>`}
+      ${best.map(row=>`<div><span class="mono">${E(row.time)}</span>　${runnerLink(row)}（${E(row.year)}）</div>`).join('')}</div>`:'';
+    return school+historyTable+comparison;
   }
   function comparisonTable(waseda,chuo,recent,km){
     const cell=(mark,missing,advantage)=>{
