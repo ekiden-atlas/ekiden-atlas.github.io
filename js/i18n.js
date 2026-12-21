@@ -1,6 +1,7 @@
 import {isChuo} from './team.js';
 
 const zh={
+"ec3dStatic":"3D 暂不可用，当前显示静态路线示意图（高差放大 3 倍）。",
 freshmenPerformances:"主要战绩",
 freshmenShort2052:"全国高校综合",
 freshmenShort2065:"国体",
@@ -650,6 +651,7 @@ aiFabLabel:'资料助手',aiTitle:'AI 资料助手',aiOpen:'打开 AI 资料助�
 teamPickerTitle:'选择要查看的大学',teamPickerDesc:'之后可随时在顶部切换。',teamPickerWasedaSub:'竞走部 长距离组',teamPickerChuoSub:'田径部 长距离组',
 },
 ja={
+"ec3dStatic":"3Dを利用できないため、コースの概略図を表示しています（高低差は3倍）。",
 freshmenPerformances:"主な成績",
 freshmenShort2052:"インターハイ",
 freshmenShort2065:"国スポ",

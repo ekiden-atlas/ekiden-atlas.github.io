@@ -1,5 +1,6 @@
 // Traditional Chinese interface copy. Keep keys aligned with i18n.js.
 export default {
+"ec3dStatic":"3D 暫時無法使用，目前顯示靜態路線示意圖（高差放大 3 倍）。",
   "freshmenPerformances": "主要戰績",
   "freshmenShort2052": "全國高校綜合",
   "freshmenShort2065": "國體",

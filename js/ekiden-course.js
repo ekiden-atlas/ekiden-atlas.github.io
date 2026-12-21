@@ -1,3 +1,4 @@
+import {mountEkiden3D,destroyEkiden3D,prefetchEkiden3D} from './ekiden-3d.js';
 import {isChuo} from './team.js';
 import {chuoCatalog,ensureCatalog,parseTime} from './data.js';
 import {GMAPS_EMBED_KEY} from './config.js';
@@ -145,13 +146,33 @@ function preconnect(origin){
   if(typeof document==='undefined'||document.querySelector(`link[rel="preconnect"][href="${origin}"]`))return;
   const l=document.createElement('link');l.rel='preconnect';l.href=origin;l.crossOrigin='';document.head.append(l);
 }
-function loadCourseData(id,base='.',signal){
+async function loadCourseData(id,base='.',signal){
   const key=`${base}:${id}`;
-  if(courseCache.has(key))return Promise.resolve(courseCache.get(key));
-  return fetch(courseDataUrl(id,base),signal?{signal}:undefined).then(r=>{
-    if(!r.ok)throw new Error(String(r.status));
-    return r.json();
-  }).then(data=>{courseCache.set(key,data);return data;});
+  if(courseCache.has(key))return courseCache.get(key);
+  // Prefetch is best effort. A foreground request gets one cache-busting retry.
+  for(let attempt=0;attempt<2;attempt++){
+    if(signal?.aborted)throw signal.reason;
+    const controller=new AbortController();
+    const cancel=()=>controller.abort();
+    signal?.addEventListener('abort',cancel,{once:true});
+    const timeout=setTimeout(cancel,12000);
+    try{
+      const url=new URL(courseDataUrl(id,base));
+      if(attempt)url.searchParams.set('retry','1');
+      const response=await fetch(url,{signal:controller.signal});
+      if(!response.ok)throw new Error(String(response.status));
+      const data=await response.json();
+      if(!Array.isArray(data?.legs)||!data.legs.length||!Number.isFinite(data.totalKm))throw new Error('Invalid course');
+      courseCache.set(key,data);
+      return data;
+    }catch(error){
+      if(!signal||signal.aborted||attempt)throw error;
+    }finally{
+      clearTimeout(timeout);
+      signal?.removeEventListener('abort',cancel);
+    }
+    await new Promise(resolve=>setTimeout(resolve,450));
+  }
 }
 export function prefetchCourse(id,base='.'){
   loadLeaflet().catch(()=>{});
@@ -203,6 +224,32 @@ export function destroyEkidenCourse(){
   }
   st.root.replaceChildren();
 }
+// Orthographic relief from the bundled profile samples. No tiles or GPU required.
+export function staticCourse(leg,tr){
+  const points=leg.profile;
+  const [,base,lat,lon]=points[0];
+  const cos=Math.cos(lat*Math.PI/180);
+  const xy=points.map(([,e,y,x])=>[(x-lon)*cos*111320,(y-lat)*111320,e-base]);
+  const [dx,dy]=xy.at(-1);
+  const angle=Math.atan2(dy,dx),c=Math.cos(angle),s=Math.sin(angle);
+  const rotated=xy.map(([x,y,z])=>[x*c+y*s,(x*s-y*c)*0.47,z]);
+  const floor=Math.min(...rotated.map(p=>p[2]));
+  const route=rotated.map(([x,y,z])=>[x,y-(z-floor)*3]);
+  const xs=route.map(p=>p[0]),ys=route.map(p=>p[1]);
+  const left=Math.min(...xs),top=Math.min(...ys),w=Math.max(...xs)-left,h=Math.max(...ys)-top;
+  const scale=Math.min(536/Math.max(1,w),184/Math.max(1,h));
+  const line=route.map(([x,y])=>[(280+(x-left-w/2)*scale).toFixed(1),(112+(y-top-h/2)*scale).toFixed(1)]);
+  const label=leg.from+' → '+leg.to;
+  return `<div class="ec3d-static">
+    <strong>${E(label)} · ${leg.km} km</strong>
+    <svg viewBox="0 0 560 224" role="img" aria-label="${E(label)}">
+     <polyline points="${line.join(' ')}" fill="none" stroke="currentColor" stroke-width="5" stroke-linejoin="round"/>
+     ${[line[0],line.at(-1)].map(([x,y],i)=>`<circle cx="${x}" cy="${y}" r="8" stroke="currentColor" stroke-width="4" fill="${i?'currentColor':'white'}"/>`).join('')}
+    </svg>
+    <p>${E(tr('ec3dStatic'))}</p><button type="button" class="btn btn-sm" data-3d-reload>${E(tr('ecRetry'))}</button>
+   </div>`;
+}
+
 export async function renderEkidenCourse(root,{id,t,base='.',lang,leg}={}){
   destroyEkidenCourse();
   loadLeaflet().catch(()=>{});
@@ -217,7 +264,7 @@ export async function renderEkidenCourse(root,{id,t,base='.',lang,leg}={}){
   try{
     data=await loadCourseData(id,base,abort.signal);
   }catch(err){
-    if(err?.name==='AbortError'||current!==st)return;
+    if(abort.signal.aborted||current!==st)return;
     throw err;
   }
   if(current!==st)return;
@@ -274,10 +321,9 @@ export async function renderEkidenCourse(root,{id,t,base='.',lang,leg}={}){
       host3d.scrollIntoView({behavior:'smooth',block:'nearest'});
     }
     try{
-      const mod=await import('./ekiden-3d.js');
       if(current!==st||!st.open3d||st.sel!==targetLeg.leg)return;
-      st.close3d=()=>mod.destroyEkiden3D();
-      await mod.mountEkiden3D(host3d,{
+      st.close3d=destroyEkiden3D;
+      await mountEkiden3D(host3d,{
         raceId:data.id,
         raceName:tx(data.name),
         leg:textLang==='zh'?{
@@ -289,15 +335,18 @@ export async function renderEkidenCourse(root,{id,t,base='.',lang,leg}={}){
         color:col(targetLeg.leg),
         tr,
         lang:textLang,
+        onFailure:showStatic,
         onClose:()=>{st.open3d=false;btn3d?.setAttribute('aria-pressed','false');}
       });
-    }catch{
-      if(current!==st)return;
-      st.open3d=false;
-      btn3d?.setAttribute('aria-pressed','false');
+    }catch(error){showStatic(error);}
+    function showStatic(error){
+      if(current!==st||!st.open3d||st.sel!==targetLeg.leg)return;
+      console.warn('3D unavailable',error);
+      destroyEkiden3D();
       host3d.hidden=false;
-      host3d.innerHTML=`<div class="ec3d-error"><p>${E(tr('ec3dLoadFail'))}</p><button type="button" class="btn btn-sm" data-3d-reload>${E(tr('ecRetry'))}</button></div>`;
-      host3d.querySelector('[data-3d-reload]')?.addEventListener('click',()=>location.reload(),sig);
+      st.close3d=()=>{host3d.replaceChildren();host3d.hidden=true;};
+      host3d.innerHTML=staticCourse(targetLeg,tr);
+      host3d.querySelector('[data-3d-reload]').onclick=()=>{st.close3d();sync3d();};
     }
   }
   function msg(s){const m=$('.ec-msg');m.textContent=s;m.hidden=!s}
@@ -306,7 +355,7 @@ export async function renderEkidenCourse(root,{id,t,base='.',lang,leg}={}){
   function select(n){st.sel=n;if(n&&hasDays&&byLeg(n).day!==st.day){st.day=byLeg(n).day;root.querySelectorAll('[data-day]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.day===st.day)))}refresh()}
   function refresh(){chips();drawMap();drawProfile();panel();fit();if(st.open3d)sync3d();}
   $('.ec-chips').addEventListener('click',e=>{const b=e.target.closest('button');if(b)select(+b.dataset.leg===st.sel?null:+b.dataset.leg)},sig);
-  const warm3d=()=>{import('./ekiden-3d.js').then(m=>m.prefetchEkiden3D?.()).catch(()=>{});};
+  const warm3d=()=>prefetchEkiden3D();
   btn3d.addEventListener('pointerenter',warm3d,{once:true,passive:true,signal:sig.signal});
   btn3d.addEventListener('focus',warm3d,{once:true,passive:true,signal:sig.signal});
   btn3d.addEventListener('click',()=>{
