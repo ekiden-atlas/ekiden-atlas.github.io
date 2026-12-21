@@ -78,3 +78,16 @@ export const HAKONE_SECTION_RECORDS=[
   {"id":"hak-waseda-9","race":"hak","leg":9,"name":"小平 敦之","unit":"早稲田大学","time":"1:07:45","year":2026,"scope":"school","source":"https://www.hakone-ekiden.jp/record/university-sections.php"},
   {"id":"hak-waseda-10","race":"hak","leg":10,"name":"菅野 雄太","unit":"早稲田大学","time":"1:09:36","year":2025,"scope":"school","source":"https://www.hakone-ekiden.jp/record/university-sections.php"},
 ];
+
+export const CHUO_HAKONE_SCHOOL_RECORDS=[
+  {"id":"hak-chuo-1","race":"hak","leg":1,"name":"藤田 大智","unit":"中央大学","time":"1:00:37","year":2026,"scope":"school","source":"https://www.hakone-ekiden.jp/record/university-sections.php"},
+  {"id":"hak-chuo-2","race":"hak","leg":2,"name":"溜池 一太","unit":"中央大学","time":"1:06:06","year":2026,"scope":"school","source":"https://www.hakone-ekiden.jp/record/university-sections.php"},
+  {"id":"hak-chuo-3","race":"hak","leg":3,"name":"本間 颯","unit":"中央大学","time":"1:00:08","year":2026,"scope":"school","source":"https://www.hakone-ekiden.jp/record/university-sections.php"},
+  {"id":"hak-chuo-4","race":"hak","leg":4,"name":"岡田 開成","unit":"中央大学","time":"1:00:37","year":2026,"scope":"school","source":"https://www.hakone-ekiden.jp/record/university-sections.php"},
+  {"id":"hak-chuo-5","race":"hak","leg":5,"name":"阿部 陽樹","unit":"中央大学","time":"1:10:36","year":2023,"scope":"school","source":"https://www.hakone-ekiden.jp/record/university-sections.php"},
+  {"id":"hak-chuo-6","race":"hak","leg":6,"name":"並川 颯太","unit":"中央大学","time":"57:36","year":2026,"scope":"school","source":"https://www.hakone-ekiden.jp/record/university-sections.php"},
+  {"id":"hak-chuo-7","race":"hak","leg":7,"name":"吉居 駿恭","unit":"中央大学","time":"1:02:27","year":2024,"scope":"school","source":"https://www.hakone-ekiden.jp/record/university-sections.php"},
+  {"id":"hak-chuo-8","race":"hak","leg":8,"name":"奥田 実","unit":"中央大学","time":"1:04:26","year":2005,"scope":"school","source":"https://www.hakone-ekiden.jp/record/university-sections.php"},
+  {"id":"hak-chuo-9","race":"hak","leg":9,"name":"湯浅 仁","unit":"中央大学","time":"1:08:31","year":2022,"scope":"school","source":"https://www.hakone-ekiden.jp/record/university-sections.php"},
+  {"id":"hak-chuo-10","race":"hak","leg":10,"name":"助川 拓海","unit":"中央大学","time":"1:09:27","year":2023,"scope":"school","source":"https://www.hakone-ekiden.jp/record/university-sections.php"}
+];

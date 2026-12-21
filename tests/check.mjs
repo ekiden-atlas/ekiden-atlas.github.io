@@ -66,6 +66,12 @@ assert.ok(followBearing(0,120,0.1)<=1.201);
   const limited=advanceShot(initial,{bearing:377,pitch:35,offset:0.8},1);
   assert.deepEqual([limited.bearing,limited.pitch],[360,46.75]);
   assert.ok(limited.offset<=0.071);
+  const records=await import("../data/ekiden-official-history.js");
+  for(const [rows,unit] of [[records.HAKONE_SECTION_RECORDS.filter(r=>r.scope==="school"),"早稲田大学"],[records.CHUO_HAKONE_SCHOOL_RECORDS,"中央大学"]]){
+    assert.deepEqual(rows.map(r=>r.leg),[1,2,3,4,5,6,7,8,9,10]);
+    assert.ok(rows.every(r=>r.unit===unit&&r.scope==="school"&&r.source==="https://www.hakone-ekiden.jp/record/university-sections.php"));
+  }
+  assert.equal(records.CHUO_HAKONE_SCHOOL_RECORDS[7].year,2005);
   for(const id of ['hak','zen','izu']){
     const {legs}=JSON.parse(readFileSync(new URL(`../data/ekiden-course-${id}.json`,import.meta.url)));
     for(const leg of legs){
