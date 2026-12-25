@@ -1,4 +1,4 @@
-import {pbCoverage} from './i18n.js';
+import {pbCoverage, raceFocusCopy} from './i18n.js';
 // Public fact-retrieval engine & optional HTTPS proxy client for the EKIDEN ATLAS AI assistant.
 // Strictly read-only over public data: never imports or reads admin-only 2027 recruit drafts.
 import {
@@ -581,7 +581,9 @@ function detectYear(query, allRaces = []) {
 }
 
 function detectLeg(query) {
-  const m = /(?:第\s*)?([1-9]|10)\s*[区區棒]/.exec(query);
+  const normalized = query.normalize('NFKC').replace(/([一二三四五六七八九十])(?=\s*[区區棒])/g,
+    digit => String('一二三四五六七八九十'.indexOf(digit) + 1));
+  const m = /(?<!\d)(\d{1,2})\s*[区區棒]/.exec(normalized);
   if (m) return Number(m[1]);
   if (/山登り|上山/.test(query)) return 5;
   if (/山下り|下山/.test(query)) return 6;
@@ -1043,6 +1045,16 @@ function buildEkidenResponse(query, context, flags, lang) {
     }
   }
 
+  const copy = raceFocusCopy[lang];
+  const shortReply = (answer, switches = []) => ({
+    mode: 'local', intent: 'ekiden', lang, title: [year, L.races[raceId], legNum + legUnit].filter(Boolean).join(' '),
+    answer, switches, links: [], highlights: [], scopeNote: '', focused: true
+  });
+  if (legNum != null && !raceId) {
+    return shortReply(copy.choose, ['hak', 'zen', 'izu'].filter(id => legNum <= EKIDEN_COURSES[id].distances.length)
+      .map(id => ({ label: L.races[id], query: [year, L.races[id], legNum + legUnit].filter(Boolean).join(' ') })));
+  }
+
   // Filter races by raceId and year
   let candidates = allRaces.filter(r => (!raceId || r.race === raceId) && (!year || Number(r.year) === year));
   if (!candidates.length && year && !raceId) {
@@ -1052,6 +1064,7 @@ function buildEkidenResponse(query, context, flags, lang) {
     candidates = allRaces.filter(r => r.race === raceId).slice(0, 1);
   }
   if (!candidates.length) {
+    if (legNum != null) return shortReply(copy.missing);
     return null;
   }
 
@@ -1105,11 +1118,17 @@ function buildEkidenResponse(query, context, flags, lang) {
       const teamRankStr = target.rank != null ? (lang === 'ja' ? `総合${target.rank}位` : lang === 'zh' ? `团队综合第${target.rank}名` : `團隊綜合第${target.rank}名`) : (target.status || '');
       const legRankStr = leg.rank != null ? (lang === 'ja' ? `区間${leg.rank}位` : lang === 'zh' ? `区间第${leg.rank}名` : `區間第${leg.rank}名`) : '';
       const lines = [
-        `${target.year} ${raceLabel} ${legNum}${legUnit}${km ? `（${km}km）` : ''}`,
-        `• ${lang === 'ja' ? '走者' : lang === 'zh' ? '选手' : '選手'}: ${displayRunner}`,
-        `• ${lang === 'ja' ? '区間タイム' : lang === 'zh' ? '区间用时' : '區間用時'}: ${leg.time}${legRankStr ? `（${legRankStr}）` : ''}${honors.length ? ` [${honors.join('・')}]` : ''}`,
-        `• ${lang === 'ja' ? '早稲田チーム成績' : lang === 'zh' ? '早稻田团队成绩' : '早稻田團隊成績'}: ${teamRankStr}${target.total ? ` ${target.total}` : ''}`
+        [displayRunner, leg.time, legRankStr, ...honors].filter(Boolean).join(' · ')
       ];
+      const lastYear = allRaces.find(r => r.race === target.race && Number(r.year) === target.year - 1);
+      const previous = lastYear?.legs?.find(l => Number(l.leg) === legNum);
+      if (previous) {
+        const change = previous.rank > 0 && leg.rank > 0 ? ` · ${copy.rank} ${previous.rank} → ${leg.rank}` : '';
+        lines.push(`${copy.previous}（${lastYear.year}）${officialAthleteName(previous.name)} ${previous.time || ''}${change}`);
+        if (safeHttps(lastYear.source) && lastYear.source !== target.source)
+          links.push({ label: lastYear.year + ' ' + L.source, href: safeHttps(lastYear.source), external: true });
+      }
+      lines.push([km && km + ' km', teamRankStr, target.total].filter(Boolean).join(' · '));
       const known = athlete(leg.name) || athletes().find(a => athleteKey(a.name) === athleteKey(leg.name));
       if (known) {
         links.unshift({ label: L.profileLink(displayRunner), href: `#athletes?name=${encodeURIComponent(known.name)}`, external: false });
@@ -1120,12 +1139,10 @@ function buildEkidenResponse(query, context, flags, lang) {
         lang,
         title: `${target.year} ${raceLabel} ${legNum}${legUnit}`,
         answer: lines.join('\n'),
-        highlights: [
-          { label: lang === 'ja' ? '走者' : lang === 'zh' ? '选手' : '選手', value: displayRunner },
-          { label: lang === 'ja' ? '記録' : lang === 'zh' ? '用时' : '用時', value: `${leg.time}${legRankStr ? ` · ${legRankStr}` : ''}` },
-          { label: lang === 'ja' ? 'チーム' : lang === 'zh' ? '团队' : '團隊', value: `${teamRankStr} ${target.total || ''}`.trim() }
-        ],
+        focused: true,
+        highlights: [],
         switches: [
+          ...(previous ? [{ label: lastYear.year + ' ' + legNum + legUnit, query: `${lastYear.year} ${raceLabel} ${legNum}${legUnit}` }] : []),
           ...(known ? [{ label: displayRunner, query: displayRunner }] : []),
           { label: `${target.year} ${raceLabel}`, query: `${target.year} ${raceLabel}` }
         ],
@@ -1134,6 +1151,7 @@ function buildEkidenResponse(query, context, flags, lang) {
         factsForLlm: { intent: 'ekiden_leg', race: target.race, year: target.year, teamRank: target.rank, teamTotal: target.total, leg: { ...leg, name: displayRunner, km, honors } }
       };
     }
+    return shortReply(copy.missing, [{ label: raceLabel, query: target.year + " " + raceLabel }]);
   }
 
   // Full race summary
@@ -1141,9 +1159,13 @@ function buildEkidenResponse(query, context, flags, lang) {
   const lines = [
     `${target.year} ${raceLabel}：${teamRankStr}${target.total ? `（${target.total}）` : ''}`
   ];
-  const highlights = [
-    { label: lang === 'ja' ? '総合' : lang === 'zh' ? '综合成绩' : '綜合成績', value: `${teamRankStr} ${target.total || ''}`.trim() }
-  ];
+  const ranked = (target.legs || []).filter(l => Number(l.rank) > 0);
+  if (ranked.length) {
+    const best = Math.min(...ranked.map(l => Number(l.rank)));
+    const leaders = ranked.filter(l => Number(l.rank) === best);
+    lines.push((best === 1 ? copy.wins : copy.best + ' (' + best + ')') + ' · ' +
+      leaders.map(l => l.leg + legUnit + ' ' + officialAthleteName(l.name)).join(' / '));
+  }
   for (const leg of target.legs || []) {
     const runner = officialAthleteName(leg.name);
     const honors = legHonors(target, leg).map(h => L.honors[h.kind] || h.kind);
@@ -1156,9 +1178,9 @@ function buildEkidenResponse(query, context, flags, lang) {
     lang,
     title: `${target.year} ${raceLabel}${target.edition ? `（第${target.edition}回）` : ''}`,
     answer: lines.join('\n'),
-    highlights,
-    switches: (target.legs || []).slice(0, 3).map(l => ({
-      label: `${l.leg}${legUnit} ${officialAthleteName(l.name)}`,
+    focused: true, highlights: [],
+    switches: (target.legs || []).map(l => ({
+      label: `${l.leg}${legUnit}`,
       query: `${target.year} ${raceLabel} ${l.leg}${legUnit}`
     })),
     links: dedupeLinks(links),
@@ -2007,6 +2029,10 @@ export async function retrieveFacts(rawQuery, options = {}) {
     return buildEkidenGuideResponse(query, context, lang);
   }
 
+  if (detectLeg(query) != null && !flags.hasSectionRecord && (detectRace(query, context) || !hasRankingCue)) {
+    return buildEkidenResponse(query, context, flags, lang);
+  }
+
   // 9. Threshold / grade / lineup / honors / team-overview open questions
   if (
     !flags.hasSchoolRecord &&
@@ -2082,7 +2108,7 @@ export async function askAssistant(query, options = {}) {
 
   // Pure local mode when no HTTPS proxy is configured, or for strict surname disambiguation
   // (deterministic local disambiguation prevents any LLM from mixing same-surname athletes).
-  if (!endpoint || localPack.intent === 'disambiguate') {
+  if ((options.focused && localPack.focused) || !endpoint || localPack.intent === 'disambiguate') {
     return localPack;
   }
 

@@ -899,6 +899,7 @@ export default {
   "aiContextEkidenRun": "三大驛傳",
   "aiContextRecent": "近期成績",
   "aiContextDiary": "官方日誌連結",
+  "aiMore": "展開剩餘 {n} 行",
   "aiStarter8": "一年級5000米跑進14分的有誰？",
   "aiStarter1": "鈴木",
   "aiStarter2": "2026 箱根 4區",

@@ -1747,3 +1747,4 @@ html[data-boot-shell="pending"] [data-boot-loading][hidden]{display:block}
 .ec3d-static { text-align:center; padding:18px; color:var(--wine); border:1px solid var(--line); border-radius:14px; background:var(--paper); }
 .ec3d-static svg { display:block; width:100%; max-width:640px; margin:10px auto; }
 .ec3d-static p { font-size:13px; color:var(--muted); }
+.ai-more summary{cursor:pointer;color:var(--wine2);font-size:13px;font-weight:700;padding:9px 0}.ai-more p{padding:3px 0}

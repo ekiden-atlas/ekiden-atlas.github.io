@@ -95,6 +95,19 @@ assert.match(hak4.answer, /1:00:01/);
 assert.match(hak4.answer, /10:44:29/);
 assert.ok(hak4.links.some(l => l.href === '#ekiden/hak?leg=4'));
 
+const focus = await askAssistant('2026 箱根 第四区表现如何', {
+  lang: 'zh', focused: true, endpoint: 'https://proxy.example.com/ask',
+  fetchImpl: () => { throw new Error('Expected local lookup'); }
+});
+assert.equal(focus.mode, 'local');
+assert.match(focus.answer, /^鈴木 琉胤 · 1:00:01/);
+assert.match(focus.answer, /長屋 匡起.*8 → 1/);
+const fullRace = await retrieveFacts('2026 箱根', {lang:'zh'});
+assert.equal(fullRace.switches.length, 10);
+assert.match(fullRace.answer.split('\n')[1], /4区 鈴木/);
+assert.equal((await retrieveFacts('2026 ４區', {lang:'zh-Hant'})).switches.length, 3);
+assert.match((await retrieveFacts('2026 出雲 7区', {lang:'ja'})).answer, /未収録/);
+
 const zen2026 = await retrieveFacts('2026 全日本', { lang: 'ja' });
 assert.equal(zen2026.intent, 'ekiden');
 assert.match(zen2026.answer, /5:03:31/);

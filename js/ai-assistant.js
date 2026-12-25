@@ -107,11 +107,14 @@ export function mountAiAssistant({ fab, t, language, getContext }) {
     const formatLine = line => E(line.replace(/^\s*[-*]\s+/, '• '))
       .replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>');
 
-    const answerLines = String(pack.answer || '')
+    const rows = String(pack.answer || '')
       .split('\n')
       .filter(line => line.trim().length > 0)
-      .map(line => `<p>${formatLine(line)}</p>`)
-      .join('');
+      .map(line => `<p>${formatLine(line)}</p>`);
+    const limit = pack.factsForLlm?.intent === 'ekiden_race' ? 2 : 4;
+    const answerLines = rows.slice(0, limit).join('') + (rows.length > limit
+      ? `<details class="ai-more"><summary>${E(t('aiMore', {n: rows.length - limit}))}</summary>${rows.slice(limit).join('')}</details>`
+      : '');
 
     const highlightsHtml = Array.isArray(pack.highlights) && pack.highlights.length
       ? `<dl class="ai-facts">${pack.highlights.slice(0, 6).map(h =>
@@ -152,7 +155,7 @@ export function mountAiAssistant({ fab, t, language, getContext }) {
       </div>
       ${fallbackHtml}
       <div class="ai-msg-body">${answerLines}</div>
-      ${highlightsHtml}
+      ${rows.length > limit ? '' : highlightsHtml}
       ${switchesHtml}
       ${linksHtml}
       ${scopeHtml}
@@ -205,7 +208,10 @@ export function mountAiAssistant({ fab, t, language, getContext }) {
     const input = drawer.querySelector('#ai-input');
     if (input && prevValue && !busy) input.value = prevValue;
     const log = drawer.querySelector('#ai-messages');
-    if (log) log.scrollTop = log.scrollHeight;
+    if (log?.lastElementChild) {
+      const last = log.lastElementChild;
+      log.scrollTop = Math.min(log.scrollHeight, last.offsetTop - log.offsetTop - 10);
+    }
   }
 
   async function submitQuery(raw) {
@@ -223,7 +229,12 @@ export function mountAiAssistant({ fab, t, language, getContext }) {
     renderDrawer();
 
     try {
-      const pack = await askAssistant(query, {
+      const lastRace = messages.at(-2)?.pack?.factsForLlm;
+      const followUp = /^那?\s*第?\s*(?:\d{1,2}|[一二三四五六七八九十])\s*[区區棒](?:呢|は)?[?？]?$/.test(query.normalize('NFKC'));
+      const lookup = followUp && ['ekiden_leg', 'ekiden_race'].includes(lastRace?.intent)
+        ? `${lastRace.year} ${lastRace.race} ${query}` : query;
+      const pack = await askAssistant(lookup, {
+        focused: true,
         lang: language(),
         route: currentRoute(),
         context: activeContext,
