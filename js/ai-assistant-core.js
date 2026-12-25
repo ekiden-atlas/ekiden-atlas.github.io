@@ -536,7 +536,7 @@ function detectIntentFlags(query) {
   const norm = normalizeQueryText(query);
   const raw = String(query || '').toLowerCase();
   const hasCompare = /对比|比較|比较|vs|versus|誰快|谁快|谁更|誰更|差多少|差距|和.+比|与.+比|と.+比/.test(query) || /\bvs\.?\b/i.test(raw);
-  const hasPb = /\bpb\b|ベスト|最佳|个人最好|個人最好|最好成绩|最好成績/.test(raw) || /自己ベスト/.test(query);
+  const hasPb = /(?:\b|\dm)pb\b|ベスト|最佳|个人最好|個人最好|最好成绩|最好成績/.test(raw) || /自己ベスト/.test(query);
   const hasRecent = /近况|近況|最近|近期|最新成绩|最新成績|近几场|近幾場|直近|調子|状态|狀態/.test(query);
   const hasEkiden = /駅伝|驿传|驛傳|箱根|出云|出雲|全日本|区间|區間|区間|往路|復路|复路|山登|山下|第\d+回/.test(query);
   const hasDiary = /日记|日記|日志|日誌|部员|部員|diary/i.test(query);
@@ -1000,6 +1000,55 @@ function buildCompareResponse(a, b, lang) {
   };
 }
 
+const priorYearQuestion = /去年|上年|上届|上屆|前一年|前年|前回|昨年/;
+
+function compareRaceYears(target, previous, legNum, lang, links) {
+  const copy = raceFocusCopy[lang];
+  const race = LABELS[lang].races[target.race];
+  const unit = lang === 'zh-Hant' ? '區' : '区';
+  const title = [target.year, race, legNum != null && legNum + unit, copy.compare].filter(Boolean).join(' ');
+  const row = r => legNum == null ? r : r?.legs?.find(l => Number(l.leg) === legNum);
+  const mark = r => legNum == null ? r?.total : row(r)?.time;
+  const elapsed = r => /^(?:\d+:)?\d{1,2}:[0-5]\d$/.test(mark(r)) ? parseTime(mark(r)) : NaN;
+  const diff = elapsed(target) - elapsed(previous);
+  const lines = [];
+  if (Number.isFinite(diff)) {
+    const seconds = Math.abs(diff);
+    const delta = Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
+    lines.push(diff === 0 ? copy.equal : (diff < 0 ? copy.faster : copy.slower) + ' ' + delta);
+    for (const r of [target, previous]) {
+      const entry = row(r);
+      const rank = entry.rank > 0 ? (lang === 'ja' ? entry.rank + '位' : '第' + entry.rank + '名') : '';
+      lines.push([r.year, entry.name && officialAthleteName(entry.name), mark(r), rank].filter(Boolean).join(' · '));
+    }
+    if (safeHttps(previous.source)) links.push({ label: previous.year + ' ' + race + ' ' + LABELS[lang].source, href: safeHttps(previous.source), external: true });
+  } else lines.push(Number.isFinite(elapsed(target)) ? copy.noPrior : copy.absent);
+  return {
+    mode: 'local', focused: true, intent: 'ekiden', lang, title, answer: lines.join('\n'),
+    links: dedupeLinks(links), scopeNote: lines.length > 1 ? copy.caveat : '',
+    switches: [target, previous].filter(r => r && row(r)).map(r => {
+      const label = [r.year, race, legNum != null && legNum + unit].filter(Boolean).join(' ');
+      return { label, query: label };
+    }),
+    factsForLlm: { intent: 'ekiden_comparison', year: target.year, race: target.race, leg: legNum == null ? null : row(target) }
+  };
+}
+
+export function resolveFollowUp(query, facts) {
+  const q = query.normalize('NFKC').trim();
+  const name = facts?.leg?.name || facts?.athlete?.name;
+  if (name && /^(?:那|他的|她的|这位选手的|這位選手的|彼の|この選手の|の|\s)*(?:5000米|10000米|1500米|五千米|一万米|一萬米|半马|半馬|ハーフ|(?:1500|5000|10000)m)?\s*(?:pb|个人最佳|個人最佳|自己ベスト)(?:呢|は|多少|是多少)?[?]?$/.test(q.toLowerCase())) {
+    return name + ' ' + q;
+  }
+  if (!['ekiden_leg', 'ekiden_race', 'ekiden_comparison'].includes(facts?.intent)) return query;
+  const base = facts.year + ' ' + facts.race + ' ';
+  if (/^那?\s*第?\s*(?:\d{1,2}|[一二三四五六七八九十])\s*[区區棒](?:呢|は)?[?]?$/.test(q)) return base + q;
+  if (/^(?:那|和|比|跟|与|與)?(?:去年|上年|上届|上屆|前年|前回|昨年)(?:呢|は|と比較|と比べて|相比|对比|對比|快多少|慢多少|差多少|比呢)?[?]?$/.test(q)) {
+    return base + (facts.leg ? facts.leg.leg + '区 ' : '') + q;
+  }
+  return query;
+}
+
 function buildEkidenResponse(query, context, flags, lang) {
   const L = LABELS[lang];
   const allRaces = ekiden();
@@ -1047,7 +1096,7 @@ function buildEkidenResponse(query, context, flags, lang) {
 
   const copy = raceFocusCopy[lang];
   const shortReply = (answer, switches = []) => ({
-    mode: 'local', intent: 'ekiden', lang, title: [year, L.races[raceId], legNum + legUnit].filter(Boolean).join(' '),
+    mode: 'local', intent: 'ekiden', lang, title: [year, L.races[raceId], legNum != null && legNum + legUnit].filter(Boolean).join(' '),
     answer, switches, links: [], highlights: [], scopeNote: '', focused: true
   });
   if (legNum != null && !raceId) {
@@ -1065,6 +1114,7 @@ function buildEkidenResponse(query, context, flags, lang) {
   }
   if (!candidates.length) {
     if (legNum != null) return shortReply(copy.missing);
+    if (raceId && year) return shortReply(copy.absent);
     return null;
   }
 
@@ -1108,6 +1158,12 @@ function buildEkidenResponse(query, context, flags, lang) {
     links.push({ label: `${target.year} ${raceLabel} ${L.source}`, href: safeHttps(target.source), external: true });
   }
 
+  const prior = allRaces.find(r => r.race === target.race && Number(r.year) === target.year - 1);
+  if (priorYearQuestion.test(query) && (year || flags.hasCompare || /快多少|慢多少|と比べ/.test(query)) && !flags.hasSectionRecord) {
+    return compareRaceYears(target, prior, legNum, lang, links);
+  }
+  const compare = { label: copy.compare, query: [target.year, raceLabel, legNum && legNum + legUnit, copy.compare].filter(Boolean).join(' ') };
+
   // Specific leg requested
   if (legNum != null) {
     const leg = (target.legs || []).find(l => Number(l.leg) === legNum);
@@ -1120,7 +1176,7 @@ function buildEkidenResponse(query, context, flags, lang) {
       const lines = [
         [displayRunner, leg.time, legRankStr, ...honors].filter(Boolean).join(' · ')
       ];
-      const lastYear = allRaces.find(r => r.race === target.race && Number(r.year) === target.year - 1);
+      const lastYear = prior;
       const previous = lastYear?.legs?.find(l => Number(l.leg) === legNum);
       if (previous) {
         const change = previous.rank > 0 && leg.rank > 0 ? ` · ${copy.rank} ${previous.rank} → ${leg.rank}` : '';
@@ -1142,8 +1198,8 @@ function buildEkidenResponse(query, context, flags, lang) {
         focused: true,
         highlights: [],
         switches: [
-          ...(previous ? [{ label: lastYear.year + ' ' + legNum + legUnit, query: `${lastYear.year} ${raceLabel} ${legNum}${legUnit}` }] : []),
-          ...(known ? [{ label: displayRunner, query: displayRunner }] : []),
+          ...(previous ? [compare, { label: lastYear.year + ' ' + legNum + legUnit, query: `${lastYear.year} ${raceLabel} ${legNum}${legUnit}` }] : []),
+          ...(known ? [{ label: displayRunner + " PB", query: displayRunner + " PB" }] : []),
           { label: `${target.year} ${raceLabel}`, query: `${target.year} ${raceLabel}` }
         ],
         links: dedupeLinks(links),
@@ -1166,7 +1222,11 @@ function buildEkidenResponse(query, context, flags, lang) {
     lines.push((best === 1 ? copy.wins : copy.best + ' (' + best + ')') + ' · ' +
       leaders.map(l => l.leg + legUnit + ' ' + officialAthleteName(l.name)).join(' / '));
   }
-  for (const leg of target.legs || []) {
+  const awardOnly = /区间赏|區間賞|区間賞/.test(query) && !/区间新|區間新|区間新/.test(query);
+  const shown = (target.legs || []).filter(l => !awardOnly || Number(l.rank) === 1);
+  if (awardOnly) lines.splice(1);
+  if (awardOnly && !shown.length) lines.push(copy.absent);
+  for (const leg of shown) {
     const runner = officialAthleteName(leg.name);
     const honors = legHonors(target, leg).map(h => L.honors[h.kind] || h.kind);
     const lr = leg.rank != null ? (lang === 'ja' ? `${leg.rank}位` : `第${leg.rank}`) : '';
@@ -1179,10 +1239,10 @@ function buildEkidenResponse(query, context, flags, lang) {
     title: `${target.year} ${raceLabel}${target.edition ? `（第${target.edition}回）` : ''}`,
     answer: lines.join('\n'),
     focused: true, highlights: [],
-    switches: (target.legs || []).map(l => ({
+    switches: [...shown.map(l => ({
       label: `${l.leg}${legUnit}`,
       query: `${target.year} ${raceLabel} ${l.leg}${legUnit}`
-    })),
+    })), ...(prior?.total && target.total && !awardOnly ? [compare] : [])],
     links: dedupeLinks(links),
     scopeNote: '',
     factsForLlm: {
@@ -1982,7 +2042,35 @@ export async function retrieveFacts(rawQuery, options = {}) {
 
   // 3. Explicit single-athlete match
   if (exact.length === 1) {
-    return buildAthleteResponse(exact[0], flags, lang);
+    const item = exact[0];
+    const race = detectRace(query, null);
+    const year = detectYear(query, ekiden());
+    const leg = detectLeg(query);
+    const copy = raceFocusCopy[lang];
+    const profile = { label: L.profileLink(item.display), href: '#athletes?name=' + encodeURIComponent(item.row.name), external: false };
+    const direct = answer => ({
+      mode: 'local', focused: true, intent: 'athlete', lang, title: item.display,
+      answer, links: [profile], switches: [], scopeNote: '',
+      factsForLlm: { intent: 'athlete', athlete: { name: item.display } }
+    });
+    if (race && year && !flags.hasSchedule && !flags.hasSectionRecord && !flags.hasPb) {
+      const run = athleteEkidenRuns(item.row.name).find(r => r.race === race && Number(r.year) === year && (leg == null || Number(r.leg) === leg));
+      if (!run) return direct([year, L.races[race], copy.absent].join(' · '));
+      return buildEkidenResponse([year, race, run.leg + '区', priorYearQuestion.test(query) ? copy.compare : ''].join(' '), context, flags, lang);
+    }
+    const event = detectEvent(query);
+    const field = { '1500m': 'pb1500', '5000m': 'pb5000', '10000m': 'pb10000', 'ハーフマラソン': 'pbHalf' }[event];
+    const requestedEvents = query.match(/(?:1500|5000|10000)\s*(?:米|m)|五千米|一万米|一萬米|半马|半馬|ハーフ/gi);
+    if (field && requestedEvents?.length === 1 && flags.hasPb && !flags.hasCompare && !flags.hasWorldRank && !flags.hasAlltime && !year && !race) {
+      const label = field === 'pbHalf' && lang !== 'ja' ? (lang === 'zh' ? '半马' : '半馬') : event;
+      const result = direct([item.display, label + ' PB', item.row[field] || copy.absent].join(' · '));
+      result.scopeNote = L.pbSnapshotNote;
+      const source = safeHttps(item.row._pbSources?.[field]);
+      if (source) result.links.push({ label: L.source, href: source, external: true });
+      result.switches.push({label: item.display + ' PB', query: item.display + ' PB'});
+      return result;
+    }
+    return buildAthleteResponse(item, flags, lang);
   }
 
   // 4. Contextual public athlete page query (e.g. "他的PB", "近况", "三大驿传", "日记")
@@ -2031,6 +2119,11 @@ export async function retrieveFacts(rawQuery, options = {}) {
 
   if (detectLeg(query) != null && !flags.hasSectionRecord && (detectRace(query, context) || !hasRankingCue)) {
     return buildEkidenResponse(query, context, flags, lang);
+  }
+
+  if (detectRace(query, null) && !flags.hasSectionRecord && !detectTimeThreshold(query) && !flags.hasSchoolRecord && !flags.hasAlltime) {
+    const race = buildEkidenResponse(query, context, flags, lang);
+    if (race) return race;
   }
 
   // 9. Threshold / grade / lineup / honors / team-overview open questions

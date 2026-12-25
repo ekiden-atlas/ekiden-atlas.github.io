@@ -1,6 +1,6 @@
 // Lazy-loaded floating drawer UI for EKIDEN ATLAS AI assistant.
 // Loaded on demand via dynamic import() from js/app.js so initial page load is unaffected.
-import {askAssistant, resolveEndpoint, resolvePublicContext} from './ai-assistant-core.js';
+import {resolveFollowUp, askAssistant, resolveEndpoint, resolvePublicContext} from './ai-assistant-core.js';
 
 const E = value => String(value ?? '').replace(/[&<>"']/g, ch => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
@@ -229,10 +229,7 @@ export function mountAiAssistant({ fab, t, language, getContext }) {
     renderDrawer();
 
     try {
-      const lastRace = messages.at(-2)?.pack?.factsForLlm;
-      const followUp = /^那?\s*第?\s*(?:\d{1,2}|[一二三四五六七八九十])\s*[区區棒](?:呢|は)?[?？]?$/.test(query.normalize('NFKC'));
-      const lookup = followUp && ['ekiden_leg', 'ekiden_race'].includes(lastRace?.intent)
-        ? `${lastRace.year} ${lastRace.race} ${query}` : query;
+      const lookup = resolveFollowUp(query, messages.at(-2)?.pack?.factsForLlm);
       const pack = await askAssistant(lookup, {
         focused: true,
         lang: language(),

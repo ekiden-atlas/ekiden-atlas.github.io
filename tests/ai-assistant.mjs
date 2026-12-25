@@ -15,6 +15,7 @@ const {
   normalizeQueryText,
   resolvePublicContext,
   resolveEndpoint,
+  resolveFollowUp,
   retrieveFacts,
   askAssistant
 } = await import('../js/ai-assistant-core.js');
@@ -103,10 +104,31 @@ assert.equal(focus.mode, 'local');
 assert.match(focus.answer, /^鈴木 琉胤 · 1:00:01/);
 assert.match(focus.answer, /長屋 匡起.*8 → 1/);
 const fullRace = await retrieveFacts('2026 箱根', {lang:'zh'});
-assert.equal(fullRace.switches.length, 10);
+assert.equal(fullRace.switches.filter(s => s.label.endsWith("区")).length, 10);
 assert.match(fullRace.answer.split('\n')[1], /4区 鈴木/);
 assert.equal((await retrieveFacts('2026 ４區', {lang:'zh-Hant'})).switches.length, 3);
 assert.match((await retrieveFacts('2026 出雲 7区', {lang:'ja'})).answer, /未収録/);
+
+const raceQuery = async (query, prior, lang = 'zh') =>
+  retrieveFacts(resolveFollowUp(query, prior?.factsForLlm), {lang});
+const summary = await raceQuery('2026 箱根表现怎么样');
+assert.equal(summary.factsForLlm.intent, 'ekiden_race');
+const change = await raceQuery('比去年快多少？', summary);
+assert.match(change.answer, /减少 6:28/);
+assert.match(change.answer, /2025 · 10:50:57/);
+const legResult = await raceQuery('第四区', change);
+const legChange = await raceQuery('前年と比較', legResult, 'ja');
+assert.match(legChange.answer, /短縮 1:59/);
+assert.match(legChange.answer, /長屋 匡起/);
+const onePb = await raceQuery('他的5000mPB呢？', legChange);
+assert.match(onePb.answer, /鈴木 琉胤 · 5000m PB · 13:20.64/);
+assert.doesNotMatch(onePb.answer, /1500m|10000m/);
+assert.equal((await raceQuery('鈴木琉胤2026箱根跑哪区')).factsForLlm.leg.leg, 4);
+assert.match((await raceQuery('鈴木琉胤2026箱根5区')).answer, /未收录/);
+const awards = await raceQuery('2026 箱根區間賞', null, 'zh-Hant');
+assert.match(awards.answer, /鈴木 琉胤/);
+assert.doesNotMatch(awards.answer, /出雲|全日本|工藤/);
+assert.equal(resolveFollowUp('他的PB', summary.factsForLlm), '他的PB');
 
 const zen2026 = await retrieveFacts('2026 全日本', { lang: 'ja' });
 assert.equal(zen2026.intent, 'ekiden');

@@ -1306,7 +1306,7 @@ export const pbCoverage = {
 };
 
 export const raceFocusCopy = {
-  zh: { choose: '请选择赛事', missing: '本站未收录该区间成绩', previous: '上届同区', rank: '区间名次', best: '队内区间名次最好', wins: '区间第一' },
-  'zh-Hant': { choose: '請選擇賽事', missing: '本站未收錄該區間成績', previous: '上屆同區', rank: '區間名次', best: '隊內區間名次最好', wins: '區間第一' },
-  ja: { choose: '大会を選択してください', missing: 'この区間の記録は未収録です', previous: '前年の同区間', rank: '区間順位', best: 'チーム内最高の区間順位', wins: '区間1位' }
+  zh: { choose: '请选择赛事', compare: '对比上年', faster: '用时减少', slower: '用时增加', equal: '用时相同', noPrior: '暂无可比较的上年成绩', absent: '本站未收录对应成绩', caveat: '上年与本届的赛道可能不同，时间差仅供参考。', missing: '本站未收录该区间成绩', previous: '上届同区', rank: '区间名次', best: '队内区间名次最好', wins: '区间第一' },
+  'zh-Hant': { choose: '請選擇賽事', compare: '對比上年', faster: '用時減少', slower: '用時增加', equal: '用時相同', noPrior: '暫無可比較的上年成績', absent: '本站未收錄對應成績', caveat: '上年與本屆的賽道可能不同，時間差僅供參考。', missing: '本站未收錄該區間成績', previous: '上屆同區', rank: '區間名次', best: '隊內區間名次最好', wins: '區間第一' },
+  ja: { choose: '大会を選択してください', compare: '前年と比較', faster: '短縮', slower: '増加', equal: '同タイム', noPrior: '比較できる前年の記録がありません', absent: '該当する記録は未収録です', caveat: 'コースが異なる場合があるため、タイム差は参考値です。', missing: 'この区間の記録は未収録です', previous: '前年の同区間', rank: '区間順位', best: 'チーム内最高の区間順位', wins: '区間1位' }
 };
