@@ -193,6 +193,23 @@ assert.match(sub1330.answer, /増子 陽太/);
 assert.match(sub1330.answer, /鈴木 琉胤/);
 assert.doesNotMatch(sub1330.answer, /14:34\.79/);
 
+const firstYear = await retrieveFacts('一年级5000米跑进14分的有谁？', { lang: 'zh' });
+assert.match(firstYear.answer, /公开 PB/);
+assert.ok(firstYear.highlights.length);
+assert.ok(firstYear.factsForLlm.matchedActiveAthletes.every(a => Number(a.grade) === 1));
+const japanese = await retrieveFacts('１年生で5000mを14分切りしたのは誰？', { lang: 'ja' });
+assert.deepEqual(japanese.highlights, firstYear.highlights);
+const band = await retrieveFacts('10000米28分台', { lang: 'zh' });
+assert.ok(band.highlights.length && band.highlights.every(h => h.value.startsWith('28:')));
+const mark = firstYear.highlights[0].value;
+const inclusive = await retrieveFacts('一年级5000米' + mark + '以内', { lang: 'zh' });
+const faster = await retrieveFacts('一年级5000米跑进' + mark, { lang: 'zh' });
+assert.equal(inclusive.highlights[0].value, mark);
+assert.equal(faster.highlights.length, 0);
+const half = await retrieveFacts('半馬1:02:00以內', { lang: 'zh-Hant' });
+assert.equal(half.factsForLlm.threshold.maxSec, 3720);
+assert.match(half.answer, /半馬/);
+
 const honorsSummary = await retrieveFacts('2026 谁拿过区间赏和区间新纪录？', { lang: 'zh' });
 assert.equal(honorsSummary.intent, 'overview');
 assert.match(honorsSummary.answer, /鈴木 琉胤/);

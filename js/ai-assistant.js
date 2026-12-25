@@ -57,6 +57,7 @@ export function mountAiAssistant({ fab, t, language, getContext }) {
 
   function starterQueries() {
     return [
+      t('aiStarter8'),
       t('aiStarter1'),
       t('aiStarter2'),
       t('aiStarter3'),

@@ -1,3 +1,4 @@
+import {pbCoverage} from './i18n.js';
 // Public fact-retrieval engine & optional HTTPS proxy client for the EKIDEN ATLAS AI assistant.
 // Strictly read-only over public data: never imports or reads admin-only 2027 recruit drafts.
 import {
@@ -590,8 +591,8 @@ function detectLeg(query) {
 function detectEvent(query) {
   const q = String(query || '').toLowerCase();
   if (/3000\s*m?\s*sc|3000m?障害|3000米障碍|3000m障碍|障碍/i.test(query)) return '3000m障害';
-  if (/10000\s*m|一万米|一萬米|1万/i.test(query)) return '10000m';
-  if (/5000\s*m/i.test(q) || /5000米/.test(query)) return '5000m';
+  if (/10000\s*[m米]|一万米|一萬米|1万/i.test(query)) return '10000m';
+  if (/5000\s*m/i.test(q) || /5000米|五千米/.test(query)) return '5000m';
   if (/5\s*km/i.test(q)) return '5km';
   if (/3000\s*m/i.test(q)) return '3000m';
   if (/1500\s*m/i.test(q) || /1500米/.test(query)) return '1500m';
@@ -1637,6 +1638,7 @@ export function capFactsForProxy(facts, maxChars = 8500) {
 }
 
 function detectGradeFilter(query) {
+  query = query.normalize('NFKC').replace(/\d{4}年/g, '');
   if (/一年级|一年級|1年|大一|新人|ルーキー/.test(query)) return 1;
   if (/二年级|二年級|2年|大二/.test(query)) return 2;
   if (/三年级|三年級|3年|大三/.test(query)) return 3;
@@ -1646,25 +1648,25 @@ function detectGradeFilter(query) {
 }
 
 function detectTimeThreshold(query) {
-  // e.g. "5000m 13分30", "13:30以内", "28分台", "10000m 28分30", "61分"
-  const ev = detectEvent(query);
-  const mmss = /(\d{1,2})\s*[:分]\s*(\d{2})/.exec(query);
-  if (mmss) {
-    const mins = Number(mmss[1]);
-    const secs = Number(mmss[2]);
-    const total = mins * 60 + secs;
-    if (ev === '5000m' || (!ev && mins >= 12 && mins <= 15)) return { event: '5000m', field: 'pb5000', maxSec: total, label: `${mins}:${String(secs).padStart(2, '0')}` };
-    if (ev === '10000m' || (!ev && mins >= 27 && mins <= 31)) return { event: '10000m', field: 'pb10000', maxSec: total, label: `${mins}:${String(secs).padStart(2, '0')}` };
-    if (ev === '1500m' || (!ev && mins >= 3 && mins <= 4)) return { event: '1500m', field: 'pb1500', maxSec: total, label: `${mins}:${String(secs).padStart(2, '0')}` };
-  }
-  const bucket = /(13|14|27|28|29|60|61|62)\s*分[台臺以内內下]/.exec(query);
-  if (bucket) {
-    const m = Number(bucket[1]);
-    if (m === 13 || m === 14) return { event: '5000m', field: 'pb5000', maxSec: (m + 1) * 60 - 0.01, label: `${m}分台` };
-    if (m >= 27 && m <= 29) return { event: '10000m', field: 'pb10000', maxSec: (m + 1) * 60 - 0.01, label: `${m}分台` };
-    if (m >= 60 && m <= 62) return { event: 'ハーフマラソン', field: 'pbHalf', maxSec: (m + 1) * 60 - 0.01, label: `${m}分台` };
-  }
-  return null;
+  const q = query.normalize('NFKC');
+  const hit = /(?<!\d)(?:(1):([0-5]\d):([0-5]\d(?:\.\d+)?)|(\d{1,2})(?:[:分]([0-5]\d(?:\.\d+)?)(?:秒)?|分(台|臺|代|钟|鐘)?))(?!\d)/.exec(q);
+  if (!hit) return null;
+  const [, hour, mm, ss, minutes, seconds, bucket] = hit;
+  const m = hour ? 60 + Number(mm) : Number(minutes);
+  const sec = Number(ss || seconds || 0);
+  const event = detectEvent(q) || (m >= 55 && m <= 90 ? 'ハーフマラソン'
+    : m >= 26 && m <= 35 ? '10000m' : m >= 12 && m <= 18 ? '5000m'
+    : m >= 3 && m <= 5 ? '1500m' : '');
+  const field = { '5000m': 'pb5000', '10000m': 'pb10000', '1500m': 'pb1500', 'ハーフマラソン': 'pbHalf' }[event];
+  if (!field) return null;
+  const band = /台|臺|代/.test(bucket || '');
+  const strict = band || /跑进|跑進|突破|破|快于|快於|不到|未満|切り|切る|切った|sub|</i.test(q);
+  const time = m + ':' + (sec < 10 ? '0' : '') + (ss || seconds || '0');
+  return {
+    event, field, strict, minSec: band ? m * 60 : 0,
+    maxSec: band ? (m + 1) * 60 : m * 60 + sec,
+    label: band ? m + ':00 ≤ PB < ' + (m + 1) + ':00' : 'PB ' + (strict ? '< ' : '≤ ') + time
+  };
 }
 
 function buildEkidenGuideResponse(query, context, lang) {
@@ -1752,25 +1754,28 @@ function buildTeamOverviewResponse(query, context, lang) {
   // Performance threshold filter (e.g. "5000m 跑进 13分30", "10000m 28分台")
   const threshold = detectTimeThreshold(query);
   if (threshold) {
-    const matched = athletes()
-      .filter(a => a[threshold.field] && !a.graduation_year && parseTime(a[threshold.field]) <= threshold.maxSec)
-      .sort((a, b) => parseTime(a[threshold.field]) - parseTime(b[threshold.field]));
-    const lines = [lang === 'ja'
-      ? `【現役PBスナップショット：${threshold.event} ${threshold.label}以内（${matched.length}名）】`
-      : lang === 'zh'
-        ? `【现役 PB 快照筛选：${threshold.event} ${threshold.label} 以内（共 ${matched.length} 人）】`
-        : `【現役 PB 快照篩選：${threshold.event} ${threshold.label} 以內（共 ${matched.length} 人）】`];
-    for (const a of matched.slice(0, 12)) {
+    const grade = detectGradeFilter(query);
+    const gender = /男|女/.test(query) ? detectGender(query) : null;
+    const pool = athletes().filter(a => a.block === '長距離' &&
+      (grade === 'OB' ? a.graduation_year : !a.graduation_year && (!grade || Number(a.grade) === grade)) &&
+      (!gender || a.gender === gender));
+    const known = pool.filter(a => Number.isFinite(parseTime(a[threshold.field])));
+    const matched = known.filter(a => {
+      const time = parseTime(a[threshold.field]);
+      return time >= threshold.minSec && (threshold.strict ? time < threshold.maxSec : time <= threshold.maxSec);
+    }).sort((a, b) => parseTime(a[threshold.field]) - parseTime(b[threshold.field]));
+    const group = [grade === 'OB' ? 'OB' : grade ? L.grade(grade) : lang === 'ja' ? '現役' : lang === 'zh' ? '现役' : '現役', gender].filter(Boolean).join(' · ');
+    const eventLabel = threshold.field === 'pbHalf' && lang !== 'ja' ? (lang === 'zh' ? '半马' : '半馬') : recordLabel(threshold.event);
+    const title = [group, eventLabel, threshold.label].join(' · ');
+    const lines = [title, pbCoverage[lang](pool.length, known.length, matched.length)];
+    for (const a of matched) {
       lines.push(`• ${officialAthleteName(a.name)}（${athleteBadge(a, lang)}）: ${a[threshold.field]}`);
-    }
-    if (!matched.length) {
-      lines.push(lang === 'ja' ? '該当する現役選手の公開PBは収録されていません。' : lang === 'zh' ? '公开快照中暂无达到该标准的现役选手。' : '公開快照中暫無達到該標準的現役選手。');
     }
     return {
       mode: 'local',
       intent: 'overview',
       lang,
-      title: `${threshold.event} ${threshold.label}`,
+      title,
       answer: lines.join('\n'),
       highlights: matched.slice(0, 5).map(a => ({ label: officialAthleteName(a.name), value: a[threshold.field] })),
       switches: matched.slice(0, 4).map(a => ({ label: officialAthleteName(a.name), query: officialAthleteName(a.name) })),
@@ -1778,7 +1783,7 @@ function buildTeamOverviewResponse(query, context, lang) {
       scopeNote: L.pbSnapshotNote,
       factsForLlm: capFactsForProxy({
         intent: 'threshold_filter',
-        threshold,
+        threshold, grade, gender, groupSize: pool.length, knownCount: known.length, matchedCount: matched.length,
         matchedActiveAthletes: matched.map(compactAthleteSummary),
         dataSnapshot: DATA_SNAPSHOT
       })
@@ -1960,7 +1965,7 @@ export async function retrieveFacts(rawQuery, options = {}) {
 
   // 4. Contextual public athlete page query (e.g. "他的PB", "近况", "三大驿传", "日记")
   // Strictly excluded on ?recruit= because resolvePublicContext returns null.
-  if (context?.kind === 'athlete' && !flags.hasSchedule && !flags.hasSchoolRecord && !detectYear(query)) {
+  if (context?.kind === 'athlete' && !detectTimeThreshold(query) && !flags.hasSchedule && !flags.hasSchoolRecord && !detectYear(query)) {
     const contextualCue = flags.hasPb || flags.hasRecent || flags.hasEkiden || flags.hasDiary || flags.hasWorldRank || flags.hasAlltime || flags.hasStudentSeason ||
       /他|她|这位|這位|この選手|本人|档案|檔案|プロフィール|成绩|成績|記録|战绩|戰績|特点|特點|强项|強項|表现|表現|分析|怎么|怎麼/.test(query);
     if (contextualCue) {
