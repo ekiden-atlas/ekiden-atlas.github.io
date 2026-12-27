@@ -1,3 +1,4 @@
+import {chuoDecemberResults} from './waseda-december-meet.js';
 export const CHUO_SOURCE = 'https://chuo-ldt.net/';
 export const CHUO_ROSTER_SOURCE = CHUO_SOURCE+'personal-list/';
 
@@ -141,6 +142,11 @@ const students = profiles.map(([id,name,grade,high_school,...marks])=>{
     profile[field]=marks[index];
     profile._pbSources[field]=CHUO_ROSTER_SOURCE;
   });
+  const best=chuoDecemberResults.find(row=>row.name===name&&(row.pb||row.debut));
+  if(best&&(!profile.pb10000||best.time<profile.pb10000)){
+    profile.pb10000=best.time;
+    profile._pbSources.pb10000=best.source;
+  }
   profile.specialtyPbs=['3000m障害','3000m'].flatMap((event,index)=>{
     const time=marks[fields.length+index];
     return time?[{event,time,source:CHUO_ROSTER_SOURCE}]:[];

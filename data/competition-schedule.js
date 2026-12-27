@@ -1,4 +1,4 @@
-import {decemberMeetEntries} from './waseda-december-meet.js';
+import {decemberMeetEntries,decemberMeetTitle} from './waseda-december-meet.js';
 export const NITTAI_334 = '第334回日本体育大学長距離競技会';
 
 const wasedaSpoLiveFixtures = 'https://web.spo.live/team/Waseda_Kyoso_LD/fixtures';
@@ -20,9 +20,9 @@ export const COMPETITIONS = [
   },
   {
     ...decemberMeetEntries('waseda'),
-    id:'waseda-otokomatsuri-2026', title:'第6回早稲田大学競技会・2026年漢祭り', start:'2026-12-27',
+    id:'waseda-otokomatsuri-2026', title:decemberMeetTitle, start:'2026-12-27',
     venue:'早稲田大学織田幹雄記念陸上競技場', source:'https://waseda-ac.jp/wasedagames/detail/7',
-    spoLive:wasedaSpoLiveFixtures, resultMeet:'第6回早稲田大学競技会・2026年漢祭り'
+    spoLive:wasedaSpoLiveFixtures, resultMeet:decemberMeetTitle
   },
   {
     id:'nittai-334', title:NITTAI_334, start:'2026-11-28', end:'2026-11-29',

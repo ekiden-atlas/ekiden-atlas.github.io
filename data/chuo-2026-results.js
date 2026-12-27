@@ -1,6 +1,9 @@
-// Factual results from the official Chuo long-distance team reports linked by the club.
+import {chuoDecemberResults} from './waseda-december-meet.js';
+import {CHUO_ATHLETES} from './chuo.js';
+// Factual results from the official Chuo team reports and organizer result sheets.
 // The Big Three relay splits are maintained in chuo-ekiden-history.js.
 export const CHUO_RESULTS = [
+  ...chuoDecemberResults.map(row=>({...row,athleteId:CHUO_ATHLETES.find(a=>a.name===row.name).id})),
   {"id":"chuo:2026:bc40718a99ffe5","name":"田原 琥太郎","year":2026,"date":"2026-11-29","status":"student","gender":"男","meet":"The Challenge Race ARAKAWA 42","event":"ハーフマラソン","time":"1:01:57","verification":"primary","source":"https://chuoekiden.blogspot.com/2026/11/1129_0665258175.html","athleteId":"chuo:24_Tahara_Kotaro","gradeAtRace":3,"unit":"中央大学","rank":1,"pb":true},
   {"id":"chuo:2026:e080dfc5882178","name":"鈴木 耕太郎","year":2026,"date":"2026-11-29","status":"student","gender":"男","meet":"The Challenge Race ARAKAWA 42","event":"ハーフマラソン","time":"1:03:22","verification":"primary","source":"https://chuoekiden.blogspot.com/2026/11/1129_0665258175.html","athleteId":"chuo:23_Suzuki_Kotaro","gradeAtRace":4,"unit":"中央大学","rank":7},
   {"id":"chuo:2026:49e1971a4655d0","name":"七枝 直","year":2026,"date":"2026-11-29","status":"student","gender":"男","meet":"The Challenge Race ARAKAWA 42","event":"ハーフマラソン","time":"1:04:11","verification":"primary","source":"https://chuoekiden.blogspot.com/2026/11/1129_0665258175.html","athleteId":"chuo:24_Nanatsue_Nao","gradeAtRace":3,"unit":"中央大学","rank":10},

@@ -335,9 +335,9 @@ function entryAthleteGradeLabel(name){
  if(!Number.isInteger(grade)||grade<1||grade>6)return '';
  return t('scheduleEntryYear',{year:grade});
 }
-function entryAthleteItem(name,prefix=''){
+function entryAthleteItem(name,prefix='',nonFinish){
  const grade=entryAthleteGradeLabel(name);
- return `<li>${prefix}${grade?`<span class="schedule-athlete-grade">${E(grade)}</span>`:''}${competitionAthlete(name)}${ekidenRoleBadge(name)}</li>`;
+ return `<li>${prefix}${grade?`<span class="schedule-athlete-grade">${E(grade)}</span>`:''}${competitionAthlete(name)}${ekidenRoleBadge(name)}${nonFinish?' · '+sourceLink(nonFinish[1],nonFinish[0]):''}</li>`;
 }
 const clubNews=[
  {competition:'hakone-2027',date:'2026-12-12',title:['铃木琉胤谈箱根赛前训练','鈴木琉胤談箱根賽前訓練','鈴木琉胤が語る箱根前の練習'],publisher:'読売新聞',url:'https://www.yomiuri.co.jp/hakone-ekiden/news/20261212-GYT1T00310/'},
@@ -395,7 +395,7 @@ function renderCompetitionDetail(meet,month){
  ${meet.entries.map(entry=>`<article class="card schedule-entry"><h3>${E(entry.title?t(entry.title,{count:entry.athletes.length+(entry.reserves?.length||0)}):recordLabel(entry.event))}</h3>
  ${entry.published?`<p>${E(t('scheduleEntryPublished',{date:entry.published}))} · ${sourceLink(entry.source)}</p>`:''}
  ${entry.start?`<p>${E(t('scheduleStartTime',{time:entry.start}))}</p>`:''}
- <ul class="schedule-athletes">${entry.athletes.map((name,index)=>entryAthleteItem(name,entry.orderedLegs?`${E(t('scheduleEntryLeg',{leg:index+1}))} · `:'')).join('')}</ul>
+ <ul class="schedule-athletes">${entry.athletes.map((name,index)=>entryAthleteItem(name,entry.orderedLegs?`${E(t('scheduleEntryLeg',{leg:index+1}))} · `:'',entry.nonFinish?.[name])).join('')}</ul>
  ${entry.reserves?.length?`<h4>${E(t('scheduleEntryReserves'))}</h4>
  <ul class="schedule-athletes">${entry.reserves.map(name=>entryAthleteItem(name)).join('')}</ul>`:''}</article>`).join('')}`
  :`<p>${meet.entrySource?sourceLink(meet.entrySource,t('scheduleEntries')):E(t(marks.length?'scheduleEntriesUnarchived':'scheduleEntriesAwaiting'))}</p>`}</section>

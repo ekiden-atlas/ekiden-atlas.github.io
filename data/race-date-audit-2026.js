@@ -1,3 +1,4 @@
+import {wasedaDecemberResults} from './waseda-december-meet.js';
 import {NITTAI_334} from './competition-schedule.js';
 
 // Competition dates follow the local date at the venue.
@@ -109,6 +110,7 @@ const nittai334Results = [
 }));
 
 export const ADDITIONAL_RESULTS_2026=[
+  ...wasedaDecemberResults,
   {
     id:'nittai-334-yamaguchi-tomonori',name:'山口 智規',year:2026,date:'2026-11-28',
     status:'OB',unit:'SGホールディングス',meet:NITTAI_334,event:'5000m',
