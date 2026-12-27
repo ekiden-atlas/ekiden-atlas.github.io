@@ -340,6 +340,10 @@ function entryAthleteItem(name,prefix='',nonFinish){
  return `<li>${prefix}${grade?`<span class="schedule-athlete-grade">${E(grade)}</span>`:''}${competitionAthlete(name)}${ekidenRoleBadge(name)}${nonFinish?' · '+sourceLink(nonFinish[1],nonFinish[0]):''}</li>`;
 }
 const clubNews=[
+ {competition:'waseda-otokomatsuri-2026',date:'2026-12-27',title:['高橋優喜在汉祭5000米跑出个人最佳14:22.52','高橋優喜在漢祭5000公尺跑出個人最佳14:22.52','漢祭り5000mで高橋優喜が14分22秒52の自己新'],publisher:'早稲田大学競走部',url:'https://x.com/Waseda_Kyoso/status/2137019746210164737'},
+ {competition:'waseda-otokomatsuri-2026',date:'2026-12-26',title:['汉祭赛前访谈：早大四年级选手回望追逐箱根的四年','漢祭賽前訪談：早大四年級選手回望追逐箱根的四年','漢祭りを前に早大4年生が振り返る箱根を目指した日々'],publisher:'早稲田スポーツ新聞会',url:'https://wasedasports-sousupo.com/news/trackandfield/athletics/303662/'},
+ {competition:'hakone-2027',date:'2026-12-25',title:['早大公布第103届箱根驿传参赛名单及往返赛程','早大公布第103屆箱根驛傳參賽名單及往返賽程','早大が第103回箱根駅伝のエントリーと往復路の日程を発表'],publisher:'早稲田大学競走部',url:'https://waseda-ac.jp/news/detail/1067'},
+ {competition:'nittai-women-27',date:'2026-12-19',title:['熊倉花萌在日体大女子5000米第2组跑出16:57.25','熊倉花萌在日體大女子5000公尺第2組跑出16:57.25','日体大女子長距離競技会5000m2組で熊倉花萌が16分57秒25'],publisher:'早稲田大学競走部',url:'https://waseda-ac.jp/news/detail/1064'},
  {competition:'hakone-2027',date:'2026-12-12',title:['铃木琉胤谈箱根赛前训练','鈴木琉胤談箱根賽前訓練','鈴木琉胤が語る箱根前の練習'],publisher:'読売新聞',url:'https://www.yomiuri.co.jp/hakone-ekiden/news/20261212-GYT1T00310/'},
  {competition:'hakone-2027',date:'2026-12-12',title:['本田桜二郎谈自己的目标','本田桜二郎談自己的目標','本田桜二郎が語る自身の目標'],publisher:'スポーツ報知',url:'https://hochi.news/articles/20261212-OHT1T51248.html'},
  {competition:'hakone-2027',date:'2026-12-12',title:['増子陽太谈早稻田队内的将棋热潮','増子陽太談早稻田隊內的將棋熱潮','増子陽太が語る早大の将棋ブーム'],publisher:'スポーツ報知',url:'https://hochi.news/articles/20261212-OHT1T51240.html'},
@@ -353,6 +357,10 @@ const clubNews=[
  {competition:'all-japan-58',date:'2026-11-03',title:['全日本大学驿传夺冠发布会','全日本大學驛傳奪冠記者會','全日本大学駅伝の優勝会見'],publisher:'早稲田スポーツ新聞会',url:'https://wasedasports-sousupo.com/news/trackandfield/ekiden/300863/'}
 ];
 const chuoClubNews=[
+ {competition:'chuo-waseda-meet-2026',date:'2026-12-27',title:['汉祭10000米第2组：簡子傑、鈴木耕太郎、七枝直包揽前三','漢祭10000公尺第2組：簡子傑、鈴木耕太郎、七枝直包辦前三','漢祭り10000m2組で簡子傑、鈴木耕太郎、七枝直が上位3着を独占'],publisher:'早稲田大学競走部',url:'https://x.com/Waseda_Kyoso/status/2137006955915055218'},
+ {competition:'hakone-2027',date:'2026-12-27',title:['箱根赛前对谈：埼玉荣校友本間颯与佐藤大介','箱根賽前對談：埼玉榮校友本間颯與佐藤大介','箱根駅伝を前に埼玉栄高出身の本間颯と佐藤大介が対談'],publisher:'中大スポーツ新聞部',url:'https://chudaisports.com/article/athletics/48966/'},
+ {competition:'hakone-2027',date:'2026-12-26',title:['大石港与专访：展望中央大学的箱根之战','大石港與專訪：展望中央大學的箱根之戰','大石港与さんが展望する中央大の箱根駅伝'],publisher:'中大スポーツ新聞部',url:'https://chudaisports.com/article/athletics/48956/'},
+ {competition:'hakone-2027',date:'2026-12-17',title:['箱根赛前联合采访：藤原正和教练与入选队员谈备战','箱根賽前聯合採訪：藤原正和教練與入選隊員談備戰','箱根駅伝の共同取材で藤原正和監督とエントリー選手が語る準備状況'],publisher:'中大スポーツ新聞部',url:'https://chudaisports.com/article/athletics/48892/'},
  {competition:'hakone-2027',date:'2026-12-11',title:['第103届箱根驿传赛前报道：中央大学16人注册名单与赛季回顾','第103屆箱根驛傳賽前報導：中央大學16人註冊名單與賽季回顧','第103回箱根駅伝に向けた特集：中央大学エントリー16名と今季の振り返り'],publisher:'HAKUMON Chuo',url:'https://www.chuo-u.ac.jp/hakumon_chuo/athlete/2026/12/89790/'},
  {competition:'hakone-2027',date:'2026-12-11',title:['第103届箱根驿传官方节目册开售','第103屆箱根驛傳官方節目冊開售','第103回箱根駅伝の公式プログラム販売開始'],publisher:'箱根駅伝公式サイト',url:'https://www.hakone-ekiden.jp/topics/48aaa9e1827749500610ac61b8e2a3f1f0cfbb8e.html'},
  {competition:'hakone-2027',date:'2026-12-10',title:['中央大学第103届箱根驿传16人注册名单解析（第100次参赛）','中央大學第103屆箱根驛傳16人註冊名單解析（第100次參賽）','第103回箱根駅伝エントリー：出場100回目を迎える中央大の16名'],publisher:'月陸Online',url:'https://www.rikujyokyogi.co.jp/archives/224894'},
