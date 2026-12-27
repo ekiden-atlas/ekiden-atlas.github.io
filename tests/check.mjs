@@ -162,11 +162,35 @@ const {OFFICIAL_CLUB_ROSTER}=await import('../data/official-club-roster.js');
 const rosterKeys=new Set(OFFICIAL_CLUB_ROSTER.filter(row=>row.block==='長距離').map(row=>athleteKey(row.name)));
 {
  const {CHUO_COMPETITIONS}=await import('../data/chuo-schedule.js');
+ const {CHUO_RESULTS}=await import('../data/chuo-2026-results.js');
+ const {CHUO_ATHLETES}=await import('../data/chuo.js');
+ const {ADDITIONAL_RESULTS_2026}=await import('../data/race-date-audit-2026.js');
  for(const [list,unique,starts] of [[COMPETITIONS,16,16],[CHUO_COMPETITIONS,14,15]]){
   const meets=list.filter(row=>row.start==='2026-12-27'&&row.title.includes('早稲田'));
   assert.equal(meets.length,1);
   const {entries,entrySource}=meets[0];
-  if(!entrySource.endsWith('6b2756736605c.pdf'))continue; // later announcements may revise entries
+  const chuo=list===CHUO_COMPETITIONS;
+  const results=(chuo?CHUO_RESULTS:ADDITIONAL_RESULTS_2026).filter(row=>row.date===meets[0].start&&row.meet===meets[0].resultMeet);
+  const roster=chuo?CHUO_ATHLETES:OFFICIAL_CLUB_ROSTER;
+  assert.equal(results.length,chuo?13:15);
+  assert.equal(new Set(results.map(row=>row.id)).size,results.length);
+  assert.equal(new Set(results.map(row=>row.name)).size,results.length);
+  assert.equal(results.filter(row=>row.pb).length,chuo?5:1);
+  for(const row of results){
+   const profile=roster.find(a=>athleteKey(a.name)===athleteKey(row.name));
+   assert.equal(profile.grade,row.gradeAtRace);
+   if(chuo)assert.equal(profile.id,row.athleteId);
+   assert.match(row.source,/^https:\/\/x\.com\/Waseda_Kyoso\/status\/\d+$/);
+   assert.ok(row.rank>0&&parseTime(row.time)>0);
+   if(row.pb||row.debut)assert.equal((chuo?profile:ROSTER.find(a=>a.name===row.name))['pb'+parseInt(row.event)],row.time);
+  }
+  if(!entrySource.endsWith('6b2a497f74941.pdf'))continue; // later announcements may revise entries
+  for(const entry of entries)for(const name of entry.athletes){
+   const mark=results.filter(row=>row.name===name&&entry.event==='男子'+row.event+' · '+row.stage);
+   const status=entry.nonFinish?.[name]?.[0];
+   assert.equal(mark.length,status?0:1);
+   if(status)assert.equal(status,chuo?'DNS':'DNF');
+  }
   const names=entries.flatMap(e=>e.athletes);
   assert.equal(names.length,starts);
   assert.equal(new Set(names).size,unique);

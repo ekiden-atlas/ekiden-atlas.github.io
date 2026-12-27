@@ -638,7 +638,7 @@ export const EARLIER_ATHLETE_CORRECTIONS = {
 };
 export const EARLIER_ATHLETE_PBS = {
   "木暮 耀幸":{"pb5000":"15:24.90","_pbSources":{"pb5000":"https://waseda-ac.jp/team/member/detail/341"}},
-  "高橋 優喜":{"_pbSources":{"pb1500":"https://waseda-ac.jp/team/member/detail/198","pb5000":"https://waseda-ac.jp/team/member/detail/198","pb10000":"https://waseda-ac.jp/team/member/detail/198","pbHalf":"https://waseda-ac.jp/team/member/detail/198"},"pb1500":"3:58.56","pb5000":"14:30.40","pb10000":"29:47.70","pbHalf":"1:06:20"},
+  "高橋 優喜":{"_pbSources":{"pb1500":"https://waseda-ac.jp/team/member/detail/198","pb5000":"https://x.com/Waseda_Kyoso/status/2137019746210164737","pb10000":"https://waseda-ac.jp/team/member/detail/198","pbHalf":"https://waseda-ac.jp/team/member/detail/198"},"pb1500":"3:58.56","pb5000":"14:22.52","pb10000":"29:47.70","pbHalf":"1:06:20"},
   "増子 陽季":{"_pbSources":{"pb1500":"https://waseda-ac.jp/team/member/detail/232","pb5000":"https://waseda-ac.jp/team/member/detail/232","pb10000":"https://waseda-ac.jp/team/member/detail/232","pbHalf":"https://waseda-ac.jp/team/member/detail/232"},"pb1500":"3:59.20","pb5000":"14:30.48","pb10000":"29:36.19","pbHalf":"1:06:45"},
   "宮本 優希":{"_pbSources":{"pb1500":"https://waseda-ac.jp/team/member/detail/240","pb5000":"https://waseda-ac.jp/team/member/detail/240","pb10000":"https://waseda-ac.jp/team/member/detail/240","pbHalf":"https://waseda-ac.jp/team/member/detail/240"},"pb1500":"3:53.34","pb5000":"14:32.30","pb10000":"29:57.69","pbHalf":"1:03:06"},
   "安江 悠登":{"_pbSources":{"pb5000":"https://waseda-ac.jp/team/member/detail/246","pb10000":"https://waseda-ac.jp/team/member/detail/246","pbHalf":"https://waseda-ac.jp/team/member/detail/246"},"pb5000":"14:49.20","pb10000":"30:00.58","pbHalf":"1:04:48"},

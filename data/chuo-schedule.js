@@ -1,4 +1,4 @@
-import {decemberMeetEntries} from './waseda-december-meet.js';
+import {decemberMeetEntries,decemberMeetTitle} from './waseda-december-meet.js';
 import {CHUO_RESULTS} from './chuo-2026-results.js';
 import {CHUO_EKIDEN} from './chuo-ekiden-history.js';
 
@@ -15,7 +15,8 @@ const individualMeets=[...meets].map(([title,{source,dates}])=>{
   const resultDates=[...dates].sort();
   const start=resultDates[0];
   return {
-    id:'chuo-2026:'+title,title,start,end:resultDates.length>1?resultDates.at(-1):undefined,
+    id:title===decemberMeetTitle?'chuo-waseda-meet-2026':'chuo-2026:'+title,
+    title,start,end:resultDates.length>1?resultDates.at(-1):undefined,
     source,resultMeet:title,resultDates
   };
 });
@@ -36,7 +37,7 @@ const fromResults=[...individualMeets,...relayMeets];
 export function combineChuoSchedule(calendar){
  const calendarOnly=calendar.filter(meet=>!fromResults.some(result=>{
   if(meet.start>(result.end||result.start)||result.start>(meet.end||meet.start))return false;
-  if(meet.race&&meet.race===result.race)return true;
+  if(meet.id===result.id||meet.race&&meet.race===result.race)return true;
   const a=calendarTitle(meet.title);
   const b=calendarTitle(result.title);
   return a===b||(a.length>=5&&b.includes(a));
@@ -90,7 +91,8 @@ export const CHUO_COMPETITIONS=combineChuoSchedule(CHUO_OFFICIAL_CALENDAR).map(m
  const report=CHUO_RACE_REPORTS[meet.id];
  const registration=relayRegistrations[meet.id];
  if(meet.id==='chuo-waseda-meet-2026'&&!report?.entries?.length){
-  return {...meet,...decemberMeetEntries('chuo'),resultMeet:meet.title,resultSource:report?.resultSource};
+  return {...meet,...decemberMeetEntries('chuo'),venue:'早稲田大学織田幹雄記念陸上競技場',
+   source:'https://waseda-ac.jp/wasedagames/detail/7',resultMeet:meet.title,resultSource:report?.resultSource};
  }
  if(!report&&!registration)return meet;
  const {entrySource,resultSource,entries}=report||{};
