@@ -1,6 +1,7 @@
 // Official publication date, athlete name, and waseda-ac.jp diary ID.
 // Include only diaries by athletes confirmed as 長距離ブロック by the official roster or diary.
 export const CLUB_DIARIES=[
+  ["2026-12-28","吉倉ナヤブ直希",1779],
   ["2026-12-27","瀬間 元輔",1775],
   ["2026-12-26","大和田 春",1772],
   ["2026-12-25","山田 晃央",1765],
