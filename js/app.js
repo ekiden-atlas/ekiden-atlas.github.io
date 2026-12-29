@@ -1,6 +1,6 @@
 import {athleteHistoryPath,historyPageAt,seasonHistoryPath} from './history-pages.js';
 import {activeTeam,detectTeam,freshmenRoutes,freshmenTeamAt,getSavedTeam,isChuo,saveTeam,setTeam} from './team.js';
-import {CHUO_SOURCE,CHUO_ROSTER_SOURCE,CHUO_LEADERSHIP,CHUO_LEADERSHIP_SOURCE,CHUO_HAKONE_TEAM_ENTRY} from '../data/chuo.js';
+import {CHUO_SOURCE,CHUO_ROSTER_SOURCE,CHUO_LEADERSHIP,CHUO_LEADERSHIP_SOURCE,CHUO_HAKONE_TEAM_ENTRY,CHUO_HAKONE_SECTION_ENTRY} from '../data/chuo.js';
 import {EKIDEN_COURSES} from '../data/ekiden-courses.js';
 import {HAKONE_GUIDE_SOURCE} from '../data/hakone-2027-athlete-guide.js';
 import {HAKONE_BASICS_ZH} from '../data/hakone-basics-zh.js';
@@ -87,7 +87,7 @@ teamButtons.forEach(btn=>{
 applyTeamChrome();
 const chuoHakoneMeet=WASEDA_COMPETITIONS.filter(meet=>meet.id==='hakone-2027')
  .map(({id,title,start,end,venue,source,race,entryStatus,entrySource,entryHeading})=>({
-   id,title,start,end,venue,source,race,entryStatus,entrySource,entryHeading,entries:[CHUO_HAKONE_TEAM_ENTRY]
+   id,title,start,end,venue,source,race,entryStatus,entrySource,entryHeading,entries:[CHUO_HAKONE_TEAM_ENTRY,CHUO_HAKONE_SECTION_ENTRY]
  }));
 function competitions(){
  if(!isChuo)return WASEDA_COMPETITIONS;
@@ -340,6 +340,7 @@ function entryAthleteItem(name,prefix='',nonFinish){
  return `<li>${prefix}${grade?`<span class="schedule-athlete-grade">${E(grade)}</span>`:''}${competitionAthlete(name)}${ekidenRoleBadge(name)}${nonFinish?' · '+sourceLink(nonFinish[1],nonFinish[0]):''}</li>`;
 }
 const clubNews=[
+ {competition:'hakone-2027',date:'2026-12-29',title:['第103届箱根驿传公布区间名单','第103屆箱根驛傳公布區間名單','第103回箱根駅伝の区間エントリー'],publisher:'箱根駅伝公式サイト',url:'https://www.hakone-ekiden.jp/topics/8088d66ade9a634baf8e9139992d112002d33fcb.html'},
  {competition:'waseda-otokomatsuri-2026',date:'2026-12-28',title:['汉祭赛后访谈：武田知典回顾5000米末段冲刺','漢祭賽後訪談：武田知典回顧5000公尺末段衝刺','漢祭りの5000mで組2着の武田知典が振り返るラストスパート'],publisher:'早稲田スポーツ新聞会',url:'https://wasedasports-sousupo.com/news/trackandfield/athletics/303784/'},
  {competition:'waseda-otokomatsuri-2026',date:'2026-12-27',title:['高橋優喜在汉祭5000米跑出个人最佳14:22.52','高橋優喜在漢祭5000公尺跑出個人最佳14:22.52','漢祭り5000mで高橋優喜が14分22秒52の自己新'],publisher:'早稲田大学競走部',url:'https://x.com/Waseda_Kyoso/status/2137019746210164737'},
  {competition:'waseda-otokomatsuri-2026',date:'2026-12-26',title:['汉祭赛前访谈：早大四年级选手回望追逐箱根的四年','漢祭賽前訪談：早大四年級選手回望追逐箱根的四年','漢祭りを前に早大4年生が振り返る箱根を目指した日々'],publisher:'早稲田スポーツ新聞会',url:'https://wasedasports-sousupo.com/news/trackandfield/athletics/303662/'},
@@ -359,6 +360,7 @@ const clubNews=[
  {competition:'all-japan-58',date:'2026-11-03',title:['全日本大学驿传夺冠发布会','全日本大學驛傳奪冠記者會','全日本大学駅伝の優勝会見'],publisher:'早稲田スポーツ新聞会',url:'https://wasedasports-sousupo.com/news/trackandfield/ekiden/300863/'}
 ];
 const chuoClubNews=[
+ {competition:'hakone-2027',date:'2026-12-29',title:['第103届箱根驿传公布区间名单','第103屆箱根驛傳公布區間名單','第103回箱根駅伝の区間エントリー'],publisher:'箱根駅伝公式サイト',url:'https://www.hakone-ekiden.jp/topics/8088d66ade9a634baf8e9139992d112002d33fcb.html'},
  {competition:'hakone-2027',date:'2026-12-28',title:['箱根赛前对谈：洛南校友岡田開成、並川颯太与三宅悠斗','箱根賽前對談：洛南校友岡田開成、並川颯太與三宅悠斗','箱根駅伝を前に洛南高出身の岡田開成、並川颯太、三宅悠斗が座談会'],publisher:'中大スポーツ新聞部',url:'https://chudaisports.com/article/athletics/48969/'},
  {competition:'chuo-waseda-meet-2026',date:'2026-12-27',title:['汉祭10000米第2组：簡子傑、鈴木耕太郎、七枝直包揽前三','漢祭10000公尺第2組：簡子傑、鈴木耕太郎、七枝直包辦前三','漢祭り10000m2組で簡子傑、鈴木耕太郎、七枝直が上位3着を独占'],publisher:'早稲田大学競走部',url:'https://x.com/Waseda_Kyoso/status/2137006955915055218'},
  {competition:'hakone-2027',date:'2026-12-27',title:['箱根赛前对谈：埼玉荣校友本間颯与佐藤大介','箱根賽前對談：埼玉榮校友本間颯與佐藤大介','箱根駅伝を前に埼玉栄高出身の本間颯と佐藤大介が対談'],publisher:'中大スポーツ新聞部',url:'https://chudaisports.com/article/athletics/48966/'},

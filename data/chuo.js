@@ -193,7 +193,7 @@ export const CHUO_LEADERSHIP = [
   [athleteById.get('23_Yamasaki_Sota').name,'profileEkidenManager'],
 ];
 
-// Team registration only. The organizer has yet to announce section assignments.
+// Official チームエントリー published 2026-12-10. Keep this list beside the later section sheet.
 export const CHUO_HAKONE_TEAM_ENTRY = {
   title:'scheduleTeamEntry',
   published:'2026-12-10',
@@ -204,4 +204,18 @@ export const CHUO_HAKONE_TEAM_ENTRY = {
     '長谷川 大翔','濵口 大和','三宅 悠斗',
     '栗村 凌','末田 唯久海'
   ]
+};
+
+// Official 区間エントリー published 2026-12-29, before race-day member changes.
+// 藤田 大智 is marked 駅伝主将 on that sheet.
+export const CHUO_HAKONE_SECTION_ENTRY = {
+  title:'scheduleMemberEntry',
+  published:'2026-12-29',
+  orderedLegs:true,
+  source:'https://www.hakone-ekiden.jp/_assets/2026/c5e67c2046e30bb4a762f49d9874b6cb912503a1.pdf#page=5',
+  athletes:[
+    '濵口 大和','池田 慶次郎','本間 颯','岡田 開成','長谷川 大翔',
+    '並川 颯太','田原 琥太郎','栗村 凌','佐藤 大介','原田 望睦'
+  ],
+  reserves:['後藤 琉太朗','佐藤 蓮','柴田 大地','藤田 大智','三宅 悠斗','末田 唯久海']
 };
