@@ -360,6 +360,7 @@ const clubNews=[
  {competition:'all-japan-58',date:'2026-11-03',title:['全日本大学驿传夺冠发布会','全日本大學驛傳奪冠記者會','全日本大学駅伝の優勝会見'],publisher:'早稲田スポーツ新聞会',url:'https://wasedasports-sousupo.com/news/trackandfield/ekiden/300863/'}
 ];
 const chuoClubNews=[
+ {competition:'hakone-2027',date:'2026-12-29',title:['箱根赛前专访：中央大学副将柴田大地回顾本赛季','箱根賽前專訪：中央大學副將柴田大地回顧本賽季','箱根駅伝を前に中央大副将の柴田大地が今季を振り返る'],publisher:'中大スポーツ新聞部',url:'https://chudaisports.com/article/athletics/48993/'},
  {competition:'hakone-2027',date:'2026-12-29',title:['第103届箱根驿传公布区间名单','第103屆箱根驛傳公布區間名單','第103回箱根駅伝の区間エントリー'],publisher:'箱根駅伝公式サイト',url:'https://www.hakone-ekiden.jp/topics/8088d66ade9a634baf8e9139992d112002d33fcb.html'},
  {competition:'hakone-2027',date:'2026-12-28',title:['箱根赛前对谈：洛南校友岡田開成、並川颯太与三宅悠斗','箱根賽前對談：洛南校友岡田開成、並川颯太與三宅悠斗','箱根駅伝を前に洛南高出身の岡田開成、並川颯太、三宅悠斗が座談会'],publisher:'中大スポーツ新聞部',url:'https://chudaisports.com/article/athletics/48969/'},
  {competition:'chuo-waseda-meet-2026',date:'2026-12-27',title:['汉祭10000米第2组：簡子傑、鈴木耕太郎、七枝直包揽前三','漢祭10000公尺第2組：簡子傑、鈴木耕太郎、七枝直包辦前三','漢祭り10000m2組で簡子傑、鈴木耕太郎、七枝直が上位3着を独占'],publisher:'早稲田大学競走部',url:'https://x.com/Waseda_Kyoso/status/2137006955915055218'},
