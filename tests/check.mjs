@@ -207,13 +207,55 @@ const hakoneAthletes=[
 assert.equal(hakoneEntry.entryStatus,'entriesAnnounced');
 assert.equal(hakoneEntry.entryHeading,'scheduleRelayEntries');
 assert.equal(hakoneEntry.entrySource,'https://www.hakone-ekiden.jp/topics/bfa6ff6ccc5fbed411e4d5f8f04a8d45e32d7653.html');
-assert.equal(hakoneEntry.entries.length,1);
+assert.equal(hakoneEntry.entries.length,2);
 assert.equal(hakoneEntry.entries[0].title,'scheduleTeamEntry');
 assert.equal(hakoneEntry.entries[0].published,'2026-12-10');
 assert.equal(hakoneEntry.entries[0].source,'https://www.hakone-ekiden.jp/_assets/2026/68fa4648555752ea477a8b3387d2a1dd30f01441.pdf');
 assert.deepEqual(hakoneEntry.entries[0].athletes,hakoneAthletes);
 assert.ok(hakoneAthletes.every(name=>rosterKeys.has(athleteKey(name))));
 assert.equal(hakoneAthletes[2].codePointAt(1),0xFA11);
+const hakoneSectionAthletes=[
+ '本田 桜二郎','鈴木 琉胤','多田 真','増子 陽太','工藤 慎作',
+ '山﨑 一吹','山田 晃央','若狭 奏汰','小平 敦之','瀬間 元輔'
+];
+const hakoneSectionReserves=['大和田 春','山口 竣平','吉倉 ナヤブ直希','堀野 正太','上杉 敦史','新妻 遼己'];
+assert.equal(hakoneEntry.entries[1].title,'scheduleMemberEntry');
+assert.equal(hakoneEntry.entries[1].published,'2026-12-29');
+assert.equal(hakoneEntry.entries[1].orderedLegs,true);
+assert.equal(hakoneEntry.entries[1].source,'https://www.hakone-ekiden.jp/_assets/2026/c5e67c2046e30bb4a762f49d9874b6cb912503a1.pdf#page=4');
+assert.deepEqual(hakoneEntry.entries[1].athletes,hakoneSectionAthletes);
+assert.deepEqual(hakoneEntry.entries[1].reserves,hakoneSectionReserves);
+assert.deepEqual([...hakoneSectionAthletes,...hakoneSectionReserves].sort(),[...hakoneAthletes].sort());
+assert.equal(hakoneSectionAthletes[5].codePointAt(1),0xFA11);
+{
+ const {CHUO_ATHLETES,CHUO_HAKONE_TEAM_ENTRY,CHUO_HAKONE_SECTION_ENTRY}=await import('../data/chuo.js');
+ const chuoHakoneAthletes=[
+  '後藤 琉太朗','佐藤 蓮','柴田 大地','藤田 大智','本間 颯',
+  '池田 慶次郎','岡田 開成','佐藤 大介','田原 琥太郎','並川 颯太','原田 望睦',
+  '長谷川 大翔','濵口 大和','三宅 悠斗',
+  '栗村 凌','末田 唯久海'
+ ];
+ const chuoSectionAthletes=[
+  '濵口 大和','池田 慶次郎','本間 颯','岡田 開成','長谷川 大翔',
+  '並川 颯太','田原 琥太郎','栗村 凌','佐藤 大介','原田 望睦'
+ ];
+ const chuoSectionReserves=['後藤 琉太朗','佐藤 蓮','柴田 大地','藤田 大智','三宅 悠斗','末田 唯久海'];
+ const chuoByKey=new Map(CHUO_ATHLETES.map(row=>[athleteKey(row.name),row]));
+ assert.equal(CHUO_HAKONE_TEAM_ENTRY.title,'scheduleTeamEntry');
+ assert.equal(CHUO_HAKONE_TEAM_ENTRY.published,'2026-12-10');
+ assert.deepEqual(CHUO_HAKONE_TEAM_ENTRY.athletes,chuoHakoneAthletes);
+ assert.equal(CHUO_HAKONE_SECTION_ENTRY.title,'scheduleMemberEntry');
+ assert.equal(CHUO_HAKONE_SECTION_ENTRY.published,'2026-12-29');
+ assert.equal(CHUO_HAKONE_SECTION_ENTRY.orderedLegs,true);
+ assert.equal(CHUO_HAKONE_SECTION_ENTRY.source,'https://www.hakone-ekiden.jp/_assets/2026/c5e67c2046e30bb4a762f49d9874b6cb912503a1.pdf#page=5');
+ assert.deepEqual(CHUO_HAKONE_SECTION_ENTRY.athletes,chuoSectionAthletes);
+ assert.deepEqual(CHUO_HAKONE_SECTION_ENTRY.reserves,chuoSectionReserves);
+ assert.deepEqual([...chuoSectionAthletes,...chuoSectionReserves].sort(),[...chuoHakoneAthletes].sort());
+ for(const name of [...chuoSectionAthletes,...chuoSectionReserves]){
+  const grade=chuoByKey.get(athleteKey(name))?.grade;
+  assert.ok([1,2,3,4].includes(grade),`chuo hakone ${name} grade ${grade}`);
+ }
+}
 const hakoneGrades=new Map([
  ['工藤 慎作',4],['小平 敦之',4],['山﨑 一吹',4],
  ['大和田 春',3],['瀬間 元輔',3],['山口 竣平',3],['吉倉 ナヤブ直希',3],
@@ -349,6 +391,9 @@ assert.match(appSource,/function entryAthleteGradeLabel\(name\)\{[\s\S]*?return 
 assert.match(appSource,/entryAthleteItem\(name,entry\.orderedLegs/);
 assert.match(appSource,/2026-12-10.*第103回箱根駅伝のチームエントリー/);
 assert.match(appSource,/hakone-ekiden\.jp\/topics\/bfa6ff6ccc5fbed411e4d5f8f04a8d45e32d7653\.html/);
+assert.match(appSource,/2026-12-29.*第103回箱根駅伝の区間エントリー/);
+assert.match(appSource,/hakone-ekiden\.jp\/topics\/8088d66ade9a634baf8e9139992d112002d33fcb\.html/);
+assert.match(appSource,/entries:\[CHUO_HAKONE_TEAM_ENTRY,CHUO_HAKONE_SECTION_ENTRY\]/);
 assert.match(appSource,/cancelForumRender/);
 assert.match(appSource,/current==='forum'/);
 assert.doesNotMatch(appSource,/fan-board\.js/);
