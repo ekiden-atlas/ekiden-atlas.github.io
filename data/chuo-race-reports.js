@@ -139,8 +139,8 @@ export const CHUO_RACE_REPORTS={
     "resultPublishedAt": "2026-10-16T10:39:46.111Z"
   },
   "chuo-official-46f8f0ef91b7c8": {
-    "entrySource": "https://chuoekiden.blogspot.com/2026/12/103.html",
-    "entryPublishedAt": "2026-12-10T06:04:51.310Z",
+    "entrySource": "https://chuoekiden.blogspot.com/2026/12/103_0434361625.html",
+    "entryPublishedAt": "2026-12-29T06:45:21.728Z",
     "entries": [
       {
         "event": "箱根駅伝",
@@ -149,21 +149,11 @@ export const CHUO_RACE_REPORTS={
           "佐藤 蓮",
           "柴田 大地",
           "藤田 大智",
-          "本間 颯",
-          "池田 慶次郎",
-          "岡田 開成",
-          "佐藤 大介",
-          "田原 琥太郎",
-          "並川 颯太",
-          "原田 望睦",
-          "長谷川 大翔",
-          "濵口 大和",
           "三宅 悠斗",
-          "栗村 凌",
           "末田 唯久海"
         ],
-        "published": "2026-12-10",
-        "source": "https://chuoekiden.blogspot.com/2026/12/103.html"
+        "published": "2026-12-29",
+        "source": "https://chuoekiden.blogspot.com/2026/12/103_0434361625.html"
       }
     ]
   }
