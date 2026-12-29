@@ -71,8 +71,43 @@ const restoredA = restored.find(entry => entry.meet === 'テスト記録会A');
 assert.equal(restoredA.count, 2);
 assert.deepEqual(restoredA.runIds, ['runA', 'runG']);
 
+// A curated site update merges into the same feed without becoming a result import.
+await writeFile(join(root, 'data/recent-updates-manual.json'), JSON.stringify({
+  entries: [{
+    id: 'fixture-site-update',
+    kind: 'siteUpdate',
+    date: '2026-12-29',
+    at: '2026-12-29T00:00:00+09:00',
+    href: '#schedule?meet=hakone-2027',
+    sourceUrl: 'https://www.hakone-ekiden.jp/topics/example.html',
+    titleKey: 'recentUpdatesHakoneSectionEntry',
+    teams: ['waseda', 'chuo']
+  }]
+}));
+await writeFile(join(root, 'data/recent-updates-hidden.json'), JSON.stringify({runIds: ['runA']}));
+const withManual = await collectRecentUpdates(rootUrl);
+assert.equal(withManual[0].kind, 'siteUpdate');
+assert.equal(withManual[0].id, 'fixture-site-update');
+assert.equal(withManual[0].href, '#schedule?meet=hakone-2027');
+assert.equal(withManual[0].count, undefined);
+assert.ok(withManual.some(entry => entry.kind === 'officialImport' && entry.meet === 'テスト記録会F'));
+assert.ok(withManual.every(entry => entry.kind !== 'officialImport' || !entry.runIds.includes('runA')));
+
 const real = await collectRecentUpdates();
-assert.ok(real.every(entry => entry.count > 0 && /^\d{4}-\d{2}-\d{2}$/.test(entry.date) && entry.meet && Array.isArray(entry.runIds)));
+assert.ok(real.every(entry => /^\d{4}-\d{2}-\d{2}$/.test(entry.date)));
+assert.ok(real.filter(entry => entry.kind === 'officialImport').every(entry => entry.count > 0 && entry.meet && Array.isArray(entry.runIds)));
+const hakoneSection = real.find(entry => entry.id === 'hakone-2027-section-entry-2026-12-29');
+assert.ok(hakoneSection, 'homepage feed includes the 2026-12-29 Hakone section entry');
+assert.equal(hakoneSection.kind, 'siteUpdate');
+assert.equal(hakoneSection.date, '2026-12-29');
+assert.equal(hakoneSection.href, '#schedule?meet=hakone-2027');
+assert.equal(hakoneSection.sourceUrl, 'https://www.hakone-ekiden.jp/topics/8088d66ade9a634baf8e9139992d112002d33fcb.html');
+assert.equal(hakoneSection.titleKey, 'recentUpdatesHakoneSectionEntry');
+assert.deepEqual(hakoneSection.teams, ['waseda', 'chuo']);
+assert.equal(hakoneSection.count, undefined);
+assert.equal(hakoneSection.meet, undefined);
+assert.ok(!JSON.stringify(hakoneSection).includes('官方成绩') && !JSON.stringify(hakoneSection).includes('公式結果'));
+assert.equal(real[0].id, hakoneSection.id);
 const hiddenList = JSON.parse(await readFile(new URL('../data/recent-updates-hidden.json', import.meta.url), 'utf8'));
 const {AUTO_IMPORTED_RESULTS} = await import('../data/auto-imported-results.js');
 // Temporary homepage omission. Delete this id here and in data/recent-updates-hidden.json to show the entry again.
@@ -83,8 +118,8 @@ for (const id of hiddenList.runIds) {
   assert.equal(log.id, id);
   const publishedIds = (log.addedIds || []).filter(rowId => AUTO_IMPORTED_RESULTS.some(row => row.id === rowId));
   assert.ok(publishedIds.length > 0, `${id} still has published rows`);
-  assert.ok(real.every(entry => !entry.runIds.includes(id)), id);
-  assert.ok(!real.some(entry => entry.date === jstDate(log.at) && entry.sourceUrl === log.sourceUrl), id);
+  assert.ok(real.every(entry => entry.kind !== 'officialImport' || !entry.runIds.includes(id)), id);
+  assert.ok(!real.some(entry => entry.kind === 'officialImport' && entry.date === jstDate(log.at) && entry.sourceUrl === log.sourceUrl), id);
 }
 const nittai = JSON.parse(await readFile(new URL(`../data/import-logs/${HIDDEN_NITTAI_RUN}.json`, import.meta.url), 'utf8'));
 assert.equal(nittai.sourceUrl, 'https://waseda-ac.jp/competition/detail/1073');
@@ -97,4 +132,4 @@ for (const rowId of ['auto-waseda-1073-熊倉花萌-5000m-16:56.82-9', 'auto-was
   assert.equal(row.date, '2026-11-07');
   assert.equal(row.importRunId, HIDDEN_NITTAI_RUN);
 }
-console.log('recent-updates tests ok:', real.map(e => `${e.date} ${e.meet} (${e.count})`).join(' | ') || '(no visible entries)');
+console.log('recent-updates tests ok:', real.map(e => e.kind === 'siteUpdate' ? `${e.date} ${e.id}` : `${e.date} ${e.meet} (${e.count})`).join(' | ') || '(no visible entries)');

@@ -373,6 +373,7 @@ export default {
   "recentUpdatesCount": "{count}筆",
   "recentUpdatesSource": "官方頁面",
   "recentUpdatesAll": "查看全部更新（{count}筆）",
+  "recentUpdatesHakoneSectionEntry": "已刊登第103屆箱根驛傳的區間名單",
   "submissionSchool": "所屬學校",
   "submissionWaseda": "早稻田大學",
   "submissionChuo": "中央大學",
