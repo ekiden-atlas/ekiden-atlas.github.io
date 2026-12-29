@@ -1,0 +1,15 @@
+{
+  "note": "Hand-curated homepage 最近更新 rows that are not official-result imports. Each row needs kind siteUpdate, a JST date, an in-site hash href, a titleKey in i18n, and the teams that should see it. Do not add result counts.",
+  "entries": [
+    {
+      "id": "hakone-2027-section-entry-2026-12-29",
+      "kind": "siteUpdate",
+      "date": "2026-12-29",
+      "at": "2026-12-29T00:00:00+09:00",
+      "href": "#schedule?meet=hakone-2027",
+      "sourceUrl": "https://www.hakone-ekiden.jp/topics/8088d66ade9a634baf8e9139992d112002d33fcb.html",
+      "titleKey": "recentUpdatesHakoneSectionEntry",
+      "teams": ["waseda", "chuo"]
+    }
+  ]
+}

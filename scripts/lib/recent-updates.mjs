@@ -1,14 +1,16 @@
 // Build-time "最近更新" feed for the homepage.
-// Source of truth: the official-import audit logs in data/import-logs/ plus the
-// rows currently published in data/auto-imported-results.js.
+// Official-result rows come from the import audit logs in data/import-logs/ plus
+// the rows currently published in data/auto-imported-results.js.
 // data/recent-updates-hidden.json can omit a single import run from this feed.
-// That does not delete the log or the published results. The feed itself is not hand-written.
+// That does not delete the log or the published results.
+// data/recent-updates-manual.json adds curated site updates that are not result imports.
 import {readdir, readFile, writeFile} from 'node:fs/promises';
 import {isNonFinishMark} from './official-import/apply-results.mjs';
 import {recordLabel} from '../../js/record-names.js';
 
 const DEFAULT_ROOT = new URL('../../', import.meta.url);
 const SKIPPED_STATUSES = new Set(['dry_run', 'skipped_preliminary', 'reverted', 'removed_non_finish']);
+const MANUAL_TEAMS = new Set(['waseda', 'chuo']);
 
 async function loadAutoResults(root) {
   const code = await readFile(new URL('data/auto-imported-results.js', root), 'utf8');
@@ -31,6 +33,59 @@ async function loadHiddenRunIds(root) {
     throw new Error('data/recent-updates-hidden.json must be {"runIds":["<import run id>", ...]}');
   }
   return new Set(ids);
+}
+
+// Missing file means no curated rows, so fixture roots stay import-only.
+async function loadManualUpdates(root) {
+  let raw;
+  try {
+    raw = await readFile(new URL('data/recent-updates-manual.json', root), 'utf8');
+  } catch (error) {
+    if (error && error.code === 'ENOENT') return [];
+    throw error;
+  }
+  const data = JSON.parse(raw);
+  const entries = data && Array.isArray(data.entries) ? data.entries : null;
+  if (!entries) throw new Error('data/recent-updates-manual.json must be {"entries":[...]}');
+  return entries.map(normalizeManualUpdate);
+}
+
+function normalizeManualUpdate(entry) {
+  if (!entry || entry.kind !== 'siteUpdate') {
+    throw new Error('manual recent-update rows must use kind "siteUpdate"');
+  }
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(entry.date || '')) {
+    throw new Error('manual recent-update rows need a YYYY-MM-DD date');
+  }
+  const href = typeof entry.href === 'string' ? entry.href : '';
+  if (!href.startsWith('#') || href.includes('://')) {
+    throw new Error('manual recent-update rows need an in-site hash href');
+  }
+  const titleKey = typeof entry.titleKey === 'string' ? entry.titleKey.trim() : '';
+  if (!titleKey) throw new Error('manual recent-update rows need a titleKey');
+  const teams = Array.isArray(entry.teams) ? entry.teams : [];
+  if (!teams.length || teams.some(team => !MANUAL_TEAMS.has(team))) {
+    throw new Error('manual recent-update rows need teams of "waseda" and/or "chuo"');
+  }
+  const sourceUrl = typeof entry.sourceUrl === 'string' ? entry.sourceUrl : '';
+  if (sourceUrl && !/^https:\/\//.test(sourceUrl)) {
+    throw new Error('manual recent-update sourceUrl must be https');
+  }
+  const atRaw = typeof entry.at === 'string' && entry.at ? entry.at : `${entry.date}T00:00:00+09:00`;
+  const atDate = new Date(atRaw);
+  if (Number.isNaN(atDate.getTime())) {
+    throw new Error('manual recent-update at must be a valid timestamp');
+  }
+  return {
+    kind: 'siteUpdate',
+    id: typeof entry.id === 'string' ? entry.id : '',
+    date: entry.date,
+    at: atDate.toISOString(),
+    href,
+    sourceUrl,
+    titleKey,
+    teams: [...teams]
+  };
 }
 
 // Long-distance (長距離) filter for the feed, requested by the site owner.
@@ -107,14 +162,16 @@ export async function collectRecentUpdates(root = DEFAULT_ROOT) {
     if (run.at > group.at) group.at = run.at;
     groups.set(key, group);
   }
-  return [...groups.values()]
-    .map(({ids, resultDates, ...entry}) => ({...entry, count: ids.size, resultDates: [...resultDates].sort(), runIds: entry.runIds.sort()}))
-    .sort((a, b) => b.at.localeCompare(a.at));
+  const imports = [...groups.values()]
+    .map(({ids, resultDates, ...entry}) => ({...entry, count: ids.size, resultDates: [...resultDates].sort(), runIds: entry.runIds.sort()}));
+  const manual = await loadManualUpdates(root);
+  return [...imports, ...manual].sort((a, b) => b.at.localeCompare(a.at) || String(b.date).localeCompare(String(a.date)));
 }
 
 export async function writeRecentUpdates(target) {
   const entries = await collectRecentUpdates();
-  const body = '// Generated at build time by scripts/lib/recent-updates.mjs from data/import-logs/.\n'
+  const body = '// Generated at build time by scripts/lib/recent-updates.mjs from data/import-logs/\n'
+    + '// and data/recent-updates-manual.json.\n'
     + '// Run ids in data/recent-updates-hidden.json are omitted from this feed only.\n'
     + '// Do not edit by hand.\n'
     + `export const RECENT_UPDATES = ${JSON.stringify(entries, null, 1)};\n`;

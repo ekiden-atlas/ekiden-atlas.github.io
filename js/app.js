@@ -480,17 +480,32 @@ function renderHomeCourseEntry(){
 }
 const RECENT_UPDATES_HOME_LIMIT=8;
 function recentUpdateItem(entry){
+ const date=`<span>${E(t('recentUpdatesImported'))} <time datetime="${E(entry.date)}">${E(entry.date.replaceAll('-','.'))}</time></span>`;
+ if(entry.kind==='siteUpdate'){
+  return `<li class="recent-update">
+ ${date}
+ <span class="recent-update-text"><a href="${E(entry.href)}">${E(t(entry.titleKey))}</a>
+ <span class="recent-update-meta">${entry.sourceUrl?sourceLink(entry.sourceUrl,t('recentUpdatesSource')):''}</span></span></li>`;
+ }
  const meet=meetLabel(entry.meet);
  // restoreResultView() only applies resultFilter-* when resultPage is present.
  const resultsHref=`#results?resultPage=1&resultFilter-meet=${encodeURIComponent(meet)}`;
  return `<li class="recent-update">
- <span>${E(t('recentUpdatesImported'))} <time datetime="${E(entry.date)}">${E(entry.date.replaceAll('-','.'))}</time></span>
+ ${date}
  <span class="recent-update-text"><a href="${E(resultsHref)}">${E(t('recentUpdatesOfficialResult',{meet}))}</a>
  <span class="recent-update-meta">${E(t('recentUpdatesCount',{count:entry.count}))}${entry.resultDates?.length?` · ${E(t('recentUpdatesRaceDate'))} ${entry.resultDates.map(date=>`<time datetime="${E(date)}">${E(date.replaceAll('-','.'))}</time>`).join('、')}`:''}${entry.sourceUrl?` · ${sourceLink(entry.sourceUrl,t('recentUpdatesSource'))}`:''}</span></span></li>`;
 }
+function recentUpdateVisible(entry){
+ if(!entry)return false;
+ if(entry.kind==='officialImport')return !isChuo&&entry.count>0;
+ if(entry.kind==='siteUpdate'){
+  const team=isChuo?'chuo':'waseda';
+  return Array.isArray(entry.teams)&&entry.teams.includes(team)&&entry.titleKey&&typeof entry.href==='string'&&entry.href.startsWith('#');
+ }
+ return false;
+}
 function renderRecentUpdates(){
- if(isChuo)return '';
- const entries=(Array.isArray(RECENT_UPDATES)?RECENT_UPDATES:[]).filter(entry=>entry&&entry.kind==='officialImport'&&entry.count>0);
+ const entries=(Array.isArray(RECENT_UPDATES)?RECENT_UPDATES:[]).filter(recentUpdateVisible);
  // Nothing to show: omit the block. A later import fills it in again. An empty card would look broken.
  if(!entries.length)return '';
  const shown=entries.slice(0,RECENT_UPDATES_HOME_LIMIT);

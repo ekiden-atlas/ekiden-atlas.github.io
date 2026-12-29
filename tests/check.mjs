@@ -394,6 +394,15 @@ assert.match(appSource,/hakone-ekiden\.jp\/topics\/bfa6ff6ccc5fbed411e4d5f8f04a8
 assert.match(appSource,/2026-12-29.*第103回箱根駅伝の区間エントリー/);
 assert.match(appSource,/hakone-ekiden\.jp\/topics\/8088d66ade9a634baf8e9139992d112002d33fcb\.html/);
 assert.match(appSource,/entries:\[CHUO_HAKONE_TEAM_ENTRY,CHUO_HAKONE_SECTION_ENTRY\]/);
+assert.match(appSource,/function recentUpdateVisible\(entry\)\{/);
+assert.match(appSource,/entry\.kind==='siteUpdate'/);
+assert.match(appSource,/entry\.kind==='officialImport'\)return !isChuo&&entry\.count>0/);
+assert.doesNotMatch(appSource,/function renderRecentUpdates\(\)\{\n if\(isChuo\)return '';/);
+for(const [lang,expected] of [['zh','已刊登第103届箱根驿传的区间名单'],['zh-Hant','已刊登第103屆箱根驛傳的區間名單'],['ja','第103回箱根駅伝の区間エントリーを掲載']]){
+ setLanguage(lang);
+ assert.equal(t('recentUpdatesHakoneSectionEntry'),expected,lang);
+ assert.doesNotMatch(t('recentUpdatesHakoneSectionEntry'),/早稲田|早稻田|Waseda|中央大学|中央大學|Chuo/i);
+}
 assert.match(appSource,/cancelForumRender/);
 assert.match(appSource,/current==='forum'/);
 assert.doesNotMatch(appSource,/fan-board\.js/);
@@ -743,5 +752,13 @@ assert.match(robots, /Disallow: \/admin\//);
 assert.match(robots, /Sitemap: https:\/\/ekiden-atlas\.org\/sitemap\.xml/);
 console.log('PASS: roster, races, bilingual essentials, time parsing, no secrets or copied media, RLS migration present.');
 {const r=spawnSync(process.execPath,['tests/recent-updates.mjs'],{cwd:dir,encoding:'utf8'});assert.equal(r.status,0,r.stderr||r.stdout);}
+{
+ const feed=readFileSync(join(dir,'dist/data/recent-updates.js'),'utf8');
+ assert.match(feed,/hakone-2027-section-entry-2026-12-29/);
+ assert.match(feed,/kind:"siteUpdate"/);
+ assert.match(feed,/#schedule\?meet=hakone-2027/);
+ assert.match(feed,/8088d66ade9a634baf8e9139992d112002d33fcb\.html/);
+ assert.doesNotMatch(feed,/run-20261207T084309863Z-1mj6dc-zipsu1/);
+}
 {const r=spawnSync(process.execPath,['tests/ai-assistant.mjs'],{cwd:dir,encoding:'utf8'});assert.equal(r.status,0,r.stderr||r.stdout);}
 
