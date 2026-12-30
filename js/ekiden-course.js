@@ -150,6 +150,17 @@ function preconnect(origin){
 async function loadCourseData(id,base='.',signal){
   const key=`${base}:${id}`;
   if(courseCache.has(key))return courseCache.get(key);
+  // Dedicated pages ship only their own course. Hash routes still use fetch.
+  const inline=document.getElementById('course-data-'+id);
+  if(inline){
+    try{
+      const data=JSON.parse(inline.textContent);
+      if(Array.isArray(data?.legs)&&data.legs.length&&Number.isFinite(data.totalKm)){
+        courseCache.set(key,data);
+        return data;
+      }
+    }catch{/* Fall back to the standalone file. */}
+  }
   // Prefetch is best effort. A foreground request gets one cache-busting retry.
   for(let attempt=0;attempt<2;attempt++){
     if(signal?.aborted)throw signal.reason;
