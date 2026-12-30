@@ -308,16 +308,19 @@ async function injectCourseHints(versions){
   const file=new URL(`ekiden/${id}/index.html`,out);
   let html=await readFile(file,'utf8');
   const json=`data/ekiden-course-${id}.json`;
+  const route=JSON.parse(await readFile(new URL(json,out),'utf8'));
+  if(route.legs?.length!==({hak:10,zen:8,izu:6})[id]||!Number.isFinite(route.totalKm))throw new Error('Invalid '+json);
+  const embedded=JSON.stringify(route).replaceAll('<','\\u003c');
   const links=[
    `<link rel="modulepreload" href="${versionedHref(courseChunk,versions)}">`,
    ...courseModules.filter(name=>name.endsWith('.js')&&name!==courseChunk).map(name=>`<link rel="modulepreload" href="${versionedHref(name,versions)}">`),
    `<link rel="preload" href="${versionedHref('js/vendor/leaflet/leaflet.js',versions)}" as="script">`,
    `<link rel="preload" href="${versionedHref('js/vendor/leaflet/leaflet.css',versions)}" as="style">`,
-   `<link rel="preload" href="${versionedHref(json,versions)}" as="fetch" crossorigin>`,
+   `<script type="application/json" id="course-data-${id}">${embedded}</script>`,
    '<link rel="preconnect" href="https://tile.openstreetmap.org">',
    '<link rel="preconnect" href="https://cyberjapandata.gsi.go.jp">'
   ];
-  html=html.replace('</head>',`${links.join('\n')}\n</head>`);
+  html=html.replace('</head>',()=>`${links.join('\n')}\n</head>`);
   await writeFile(file,html);
  }
 }

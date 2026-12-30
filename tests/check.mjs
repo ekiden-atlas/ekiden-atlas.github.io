@@ -591,7 +591,11 @@ assert.match(distIndex, /name="atlas-build" content="[0-9a-f]{12}"/);
 assert.match(readFileSync(join(dir,'dist/sw.js'),'utf8'), /CACHE_VERSION='[0-9a-f]{12}'/);
 assert.doesNotMatch(readFileSync(join(dir,'dist/sw.js'),'utf8'), /__ATLAS_/);
 assert.match(readFileSync(join(dir,'dist/ekiden/hak/index.html'),'utf8'), /js\/vendor\/leaflet\/leaflet\.js\?v=/);
-assert.match(readFileSync(join(dir,'dist/ekiden/hak/index.html'),'utf8'), /data\/ekiden-course-hak\.json\?v=/);
+for(const id of ['hak','zen','izu']){
+ const html=readFileSync(join(dir,`dist/ekiden/${id}/index.html`),'utf8');
+ const embedded=html.split(`id="course-data-${id}">`)[1]?.split('</script>')[0];
+ assert.deepEqual(JSON.parse(embedded),JSON.parse(readFileSync(join(dir,`data/ekiden-course-${id}.json`),'utf8')));
+}
 assert.match(readFileSync(join(dir,'dist/athletes/index.html'),'utf8'), /js\/data-catalog-[A-Z0-9]+\.js/);
 assert.match(readFileSync(join(dir,'dist/forum/index.html'),'utf8'), /js\/forum-[A-Z0-9]+\.js/);
 assert.doesNotMatch(readdirSync(join(dir,'dist/js')).filter(name=>name.startsWith('ekiden-course-')).map(name=>readFileSync(join(dir,'dist/js',name),'utf8')).join('\n'), /cdn\.jsdelivr\.net\/npm\/leaflet/);
