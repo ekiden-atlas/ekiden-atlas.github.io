@@ -295,7 +295,7 @@ async function prerenderHomeShell(){
      <a class="btn btn-outline-dark" href="#archive">${escapeHtml(t('navEkiden'))} →</a>
      <a class="btn btn-outline-dark" href="#athletes">${escapeHtml(t('navAthletes'))} →</a>
  <a class="btn btn-outline-dark is-slot-pending" href="#submissions" aria-hidden="true" tabindex="-1">${escapeHtml(t('submissionTitle'))} →</a></div>
- <nav class="home-course-entry" aria-labelledby="home-course-label"><div class="home-course-label"><strong id="home-course-label">${escapeHtml(t('homeCourseHeading'))}</strong><span>${escapeHtml(t('homeCourseFeatures'))}</span></div><span class="home-course-links">${[['izu','homeCourseIzu'],['zen','homeCourseZen'],['hak','homeCourseHak']].map(([race,key])=>`<a href="#ekiden/${race}">${escapeHtml(t(key))}<span aria-hidden="true">→</span></a>`).join('')}</span></nav></div></div></section>`;
+ <nav class="home-course-entry" aria-labelledby="home-course-label"><div class="home-course-label"><strong id="home-course-label">${escapeHtml(t('homeCourseHeading'))}</strong><span>${escapeHtml(t('homeCourseFeatures'))}</span></div><span class="home-course-links">${[['izu','homeCourseIzu'],['zen','homeCourseZen'],['hak','homeCourseHak']].map(([race,key])=>`<a href="/ekiden/${race}/">${escapeHtml(t(key))}<span aria-hidden="true">→</span></a>`).join('')}</span></nav></div></div></section>`;
  html=html.replace(loading,()=>hero);
  await writeFile(file,html);
 }
