@@ -250,7 +250,7 @@ function renderEkidenIntro(){
  <p><strong>${E(t('introDatabase'))}</strong> ${E(t('intro'+key+'Archive',{school:introSchool()}))}</p>
  <p><strong>${E(t('introWatch'))}</strong> ${E(t('intro'+key+'Watch'))}</p>
  <div class="ec-actions"><a class="btn btn-sm" href="${raceArchiveLink(race)}">${E(t('raceResultsLink',{race:raceName(race)}))} →</a>
- <a class="btn btn-sm" href="#ekiden/${race}">${E(t('ecOpenCourse'))} →</a></div>
+ <a class="btn btn-sm" href="${E(pathForToken('ekiden/'+race))}">${E(t('ecOpenCourse'))} →</a></div>
  <div class="season-source">${sourceLink(source,t('officialWebsite'))}</div>
  <button class="btn btn-sm ekiden-enlarge" type="button" aria-haspopup="dialog" aria-label="${E(t('introOpenRace',{race:raceName(race)}))}" data-ekiden-open hidden>${E(t('introOpen'))} ↗</button>
  ${renderEkidenRaceReading(race,key,races)}
@@ -477,7 +477,7 @@ function renderSchedule(){
 }
 function renderHomeCourseEntry(){
  const races=[['izu','homeCourseIzu'],['zen','homeCourseZen'],['hak','homeCourseHak']];
- return `<nav class="home-course-entry" aria-labelledby="home-course-label"><div class="home-course-label"><strong id="home-course-label">${E(t('homeCourseHeading'))}</strong><span>${E(t('homeCourseFeatures'))}</span></div><span class="home-course-links">${races.map(([race,key])=>`<a href="#ekiden/${race}" aria-label="${E(t('homeCourseLink',{race:raceName(race)}))}">${E(t(key))}<span aria-hidden="true">→</span></a>`).join('')}</span></nav>`;
+ return `<nav class="home-course-entry" aria-labelledby="home-course-label"><div class="home-course-label"><strong id="home-course-label">${E(t('homeCourseHeading'))}</strong><span>${E(t('homeCourseFeatures'))}</span></div><span class="home-course-links">${races.map(([race,key])=>`<a href="${E(pathForToken('ekiden/'+race))}" aria-label="${E(t('homeCourseLink',{race:raceName(race)}))}">${E(t(key))}<span aria-hidden="true">→</span></a>`).join('')}</span></nav>`;
 }
 const RECENT_UPDATES_HOME_LIMIT=8;
 function recentUpdateItem(entry){
