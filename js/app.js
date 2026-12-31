@@ -340,8 +340,16 @@ function entryAthleteItem(name,prefix='',nonFinish){
  return `<li>${prefix}${grade?`<span class="schedule-athlete-grade">${E(grade)}</span>`:''}${competitionAthlete(name)}${ekidenRoleBadge(name)}${nonFinish?' · '+sourceLink(nonFinish[1],nonFinish[0]):''}</li>`;
 }
 const clubNews=[
+ {competition:'hakone-2027',date:'2026-12-31',title:['箱根赛前专访：早大驿传教练花田勝彦', '箱根賽前專訪：早大驛傳教練花田勝彦', '箱根駅伝を前に花田勝彦監督に聞く'],publisher:'早稲田スポーツ新聞会',url:'https://wasedasports-sousupo.com/news/trackandfield/ekiden/303953/'},
+ {competition:'hakone-2027',date:'2026-12-31',title:['箱根看点：大和田春首次入选16人名单', '箱根看點：大和田春首次入選16人名單', '大和田春、３年目で箱根の16人に初選出'],publisher:'早稲田スポーツ新聞会',url:'https://wasedasports-sousupo.com/news/trackandfield/ekiden/303946/'},
+ {competition:'hakone-2027',date:'2026-12-30',title:['箱根赛前专访：早大驿传主将小平敦之', '箱根賽前專訪：早大驛傳主將小平敦之', '箱根駅伝を前に主将の小平敦之が語る'],publisher:'早稲田スポーツ新聞会',url:'https://wasedasports-sousupo.com/news/trackandfield/ekiden/303899/'},
+ {competition:'hakone-2027',date:'2026-12-30',title:['箱根看点：山田晃央首次入选大名单', '箱根看點：山田晃央首次入選大名單', '山田晃央、初の箱根メンバー入り'],publisher:'早稲田スポーツ新聞会',url:'https://wasedasports-sousupo.com/news/trackandfield/ekiden/303893/'},
  {competition:'hakone-2027',date:'2026-12-29',title:['第103届箱根驿传公布区间名单','第103屆箱根驛傳公布區間名單','第103回箱根駅伝の区間エントリー'],publisher:'箱根駅伝公式サイト',url:'https://www.hakone-ekiden.jp/topics/8088d66ade9a634baf8e9139992d112002d33fcb.html'},
+ {competition:'hakone-2027',date:'2026-12-29',title:['箱根赛前专访：中长跑教练江本亘', '箱根賽前專訪：中長跑教練江本亘', '箱根駅伝を前に江本亘中長距離コーチに聞く'],publisher:'早稲田スポーツ新聞会',url:'https://wasedasports-sousupo.com/news/trackandfield/ekiden/303873/'},
+ {competition:'hakone-2027',date:'2026-12-29',title:['多田真再战箱根选拔，回顾上届临场换人', '多田真再戰箱根選拔，回顧上屆臨場換人', '多田真、前回の当日変更を胸に箱根へ'],publisher:'早稲田スポーツ新聞会',url:'https://wasedasports-sousupo.com/news/trackandfield/ekiden/303867/'},
  {competition:'waseda-otokomatsuri-2026',date:'2026-12-28',title:['汉祭赛后访谈：武田知典回顾5000米末段冲刺','漢祭賽後訪談：武田知典回顧5000公尺末段衝刺','漢祭りの5000mで組2着の武田知典が振り返るラストスパート'],publisher:'早稲田スポーツ新聞会',url:'https://wasedasports-sousupo.com/news/trackandfield/athletics/303784/'},
+ {competition:'hakone-2027',date:'2026-12-28',title:['髙尾啓太朗与山崎望谈早大队务工作', '髙尾啓太朗與山崎望談早大隊務工作', '髙尾啓太朗駅伝主務と山崎望主務が語るチームの支え方'],publisher:'早稲田スポーツ新聞会',url:'https://wasedasports-sousupo.com/news/trackandfield/ekiden/303824/'},
+ {competition:'hakone-2027',date:'2026-12-28',title:['箱根人物：若狭奏汰与田径的初遇', '箱根人物：若狭奏汰與田徑的初遇', '若狭奏汰、幼なじみの誘いで始めた陸上'],publisher:'早稲田スポーツ新聞会',url:'https://wasedasports-sousupo.com/news/trackandfield/ekiden/303810/'},
  {competition:'waseda-otokomatsuri-2026',date:'2026-12-27',title:['高橋優喜在汉祭5000米跑出个人最佳14:22.52','高橋優喜在漢祭5000公尺跑出個人最佳14:22.52','漢祭り5000mで高橋優喜が14分22秒52の自己新'],publisher:'早稲田大学競走部',url:'https://x.com/Waseda_Kyoso/status/2137019746210164737'},
  {competition:'waseda-otokomatsuri-2026',date:'2026-12-26',title:['汉祭赛前访谈：早大四年级选手回望追逐箱根的四年','漢祭賽前訪談：早大四年級選手回望追逐箱根的四年','漢祭りを前に早大4年生が振り返る箱根を目指した日々'],publisher:'早稲田スポーツ新聞会',url:'https://wasedasports-sousupo.com/news/trackandfield/athletics/303662/'},
  {competition:'hakone-2027',date:'2026-12-25',title:['箱根驿传大手町终点区指引及地铁站部分出入口临时关闭通知','箱根驛傳大手町終點區指引及地鐵站部分出入口臨時關閉通知','箱根駅伝の大手町フィニッシュエリア案内と大手町駅出入口の一時閉鎖'],publisher:'箱根駅伝公式サイト',url:'https://www.hakone-ekiden.jp/topics/7d1cd174c4b2c1e05d6ea5a65017413338dc6b6f.html'},
@@ -360,6 +368,8 @@ const clubNews=[
  {competition:'all-japan-58',date:'2026-11-03',title:['全日本大学驿传夺冠发布会','全日本大學驛傳奪冠記者會','全日本大学駅伝の優勝会見'],publisher:'早稲田スポーツ新聞会',url:'https://wasedasports-sousupo.com/news/trackandfield/ekiden/300863/'}
 ];
 const chuoClubNews=[
+ {competition:'hakone-2027',date:'2026-12-31',title:['箱根赛前专访：藤原正和教练回顾中央大学本赛季', '箱根賽前專訪：藤原正和教練回顧中央大學本賽季', '箱根駅伝を前に中央大の藤原正和監督が今季を振り返る'],publisher:'中大スポーツ新聞部',url:'https://chudaisports.com/article/athletics/48990/'},
+ {competition:'chuo-waseda-meet-2026',date:'2026-12-31',title:['簡子傑刷新保持33年的台湾万米纪录', '簡子傑刷新保持33年的臺灣萬米紀錄', '簡子傑が１万メートルの台湾記録を33年ぶりに更新'],publisher:'中大スポーツ新聞部',url:'https://chudaisports.com/article/athletics/49029/'},
  {competition:'hakone-2027',date:'2026-12-30',title:['箱根赛前专访：中央大学主将藤田大智谈带队这一年','箱根賽前專訪：中央大學主將藤田大智談帶隊這一年','箱根駅伝を前に中央大の藤田大智が主将としての一年を語る'],publisher:'中大スポーツ新聞部',url:'https://chudaisports.com/article/athletics/49075/'},
  {competition:'hakone-2027',date:'2026-12-29',title:['箱根赛前专访：中央大学副将柴田大地回顾本赛季','箱根賽前專訪：中央大學副將柴田大地回顧本賽季','箱根駅伝を前に中央大副将の柴田大地が今季を振り返る'],publisher:'中大スポーツ新聞部',url:'https://chudaisports.com/article/athletics/48993/'},
  {competition:'hakone-2027',date:'2026-12-29',title:['第103届箱根驿传公布区间名单','第103屆箱根驛傳公布區間名單','第103回箱根駅伝の区間エントリー'],publisher:'箱根駅伝公式サイト',url:'https://www.hakone-ekiden.jp/topics/8088d66ade9a634baf8e9139992d112002d33fcb.html'},
