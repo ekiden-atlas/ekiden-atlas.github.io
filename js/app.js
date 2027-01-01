@@ -340,6 +340,7 @@ function entryAthleteItem(name,prefix='',nonFinish){
  return `<li>${prefix}${grade?`<span class="schedule-athlete-grade">${E(grade)}</span>`:''}${competitionAthlete(name)}${ekidenRoleBadge(name)}${nonFinish?' · '+sourceLink(nonFinish[1],nonFinish[0]):''}</li>`;
 }
 const clubNews=[
+ {competition:'hakone-2027',date:'2027-01-01',title:['箱根前瞻：早稻田冲击三冠，参赛选手逐一看','箱根前瞻：早稻田衝擊三冠，參賽選手逐一看','大学駅伝三冠に挑む早大の箱根展望と選手紹介'],publisher:'早稲田スポーツ新聞会',url:'https://wasedasports-sousupo.com/news/trackandfield/ekiden/303991/'},
  {competition:'hakone-2027',date:'2026-12-31',title:['箱根赛前专访：早大驿传教练花田勝彦', '箱根賽前專訪：早大驛傳教練花田勝彦', '箱根駅伝を前に花田勝彦監督に聞く'],publisher:'早稲田スポーツ新聞会',url:'https://wasedasports-sousupo.com/news/trackandfield/ekiden/303953/'},
  {competition:'hakone-2027',date:'2026-12-31',title:['箱根看点：大和田春首次入选16人名单', '箱根看點：大和田春首次入選16人名單', '大和田春、３年目で箱根の16人に初選出'],publisher:'早稲田スポーツ新聞会',url:'https://wasedasports-sousupo.com/news/trackandfield/ekiden/303946/'},
  {competition:'hakone-2027',date:'2026-12-30',title:['箱根赛前专访：早大驿传主将小平敦之', '箱根賽前專訪：早大驛傳主將小平敦之', '箱根駅伝を前に主将の小平敦之が語る'],publisher:'早稲田スポーツ新聞会',url:'https://wasedasports-sousupo.com/news/trackandfield/ekiden/303899/'},
@@ -368,6 +369,7 @@ const clubNews=[
  {competition:'all-japan-58',date:'2026-11-03',title:['全日本大学驿传夺冠发布会','全日本大學驛傳奪冠記者會','全日本大学駅伝の優勝会見'],publisher:'早稲田スポーツ新聞会',url:'https://wasedasports-sousupo.com/news/trackandfield/ekiden/300863/'}
 ];
 const chuoClubNews=[
+ {competition:'hakone-2027',date:'2027-01-01',title:['箱根前瞻：中央大学第100次参赛，目标总成绩前三','箱根前瞻：中央大學第100次參賽，目標總成績前三','箱根駅伝100回目の出場で総合３位以内を目指す中央大の展望'],publisher:'中大スポーツ新聞部',url:'https://chudaisports.com/article/athletics/49094/'},
  {competition:'hakone-2027',date:'2026-12-31',title:['箱根赛前专访：藤原正和教练回顾中央大学本赛季', '箱根賽前專訪：藤原正和教練回顧中央大學本賽季', '箱根駅伝を前に中央大の藤原正和監督が今季を振り返る'],publisher:'中大スポーツ新聞部',url:'https://chudaisports.com/article/athletics/48990/'},
  {competition:'chuo-waseda-meet-2026',date:'2026-12-31',title:['簡子傑刷新保持33年的台湾万米纪录', '簡子傑刷新保持33年的臺灣萬米紀錄', '簡子傑が１万メートルの台湾記録を33年ぶりに更新'],publisher:'中大スポーツ新聞部',url:'https://chudaisports.com/article/athletics/49029/'},
  {competition:'hakone-2027',date:'2026-12-30',title:['箱根赛前专访：中央大学主将藤田大智谈带队这一年','箱根賽前專訪：中央大學主將藤田大智談帶隊這一年','箱根駅伝を前に中央大の藤田大智が主将としての一年を語る'],publisher:'中大スポーツ新聞部',url:'https://chudaisports.com/article/athletics/49075/'},
