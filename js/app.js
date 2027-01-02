@@ -340,6 +340,9 @@ function entryAthleteItem(name,prefix='',nonFinish){
  return `<li>${prefix}${grade?`<span class="schedule-athlete-grade">${E(grade)}</span>`:''}${competitionAthlete(name)}${ekidenRoleBadge(name)}${nonFinish?' · '+sourceLink(nonFinish[1],nonFinish[0]):''}</li>`;
 }
 const clubNews=[
+ {competition:'hakone-2027',date:'2027-01-02',title:['箱根往路：工藤慎作在5区反超，早大以5:29:30夺冠', '箱根往路：工藤慎作在5區反超，早大以5:29:30奪冠', '箱根５区で工藤慎作が逆転、早大が５時間29分30秒で往路優勝'],publisher:'箱根駅伝公式サイト',url:'https://www.hakone-ekiden.jp/topics/c29f81a8ad4c3ca1f721e6ca5dc559cfd12991cb.html'},
+ {competition:'hakone-2027',date:'2027-01-02',title:['箱根复路：早大1月3日日本时间08:00率先出发', '箱根復路：早大1月3日日本時間08:00率先出發', '箱根復路、早大は１月３日午前８時に先頭で出発'],publisher:'箱根駅伝公式サイト',url:'https://www.hakone-ekiden.jp/topics/e866dddb264a7fa26b1f630163aee600035f6953.html'},
+ {competition:'hakone-2027',date:'2027-01-02',title:['箱根往路换人：新妻遼己接替多田真出战3区', '箱根往路換人：新妻遼己接替多田真出戰3區', '箱根往路の当日変更、早大３区は多田真に代わり新妻遼己'],publisher:'箱根駅伝公式サイト',url:'https://www.hakone-ekiden.jp/topics/86787d0ee799374b8ce5bf7d629ae97fd7b84106.html'},
  {competition:'hakone-2027',date:'2027-01-01',title:['箱根前瞻：早稻田冲击三冠，参赛选手逐一看','箱根前瞻：早稻田衝擊三冠，參賽選手逐一看','大学駅伝三冠に挑む早大の箱根展望と選手紹介'],publisher:'早稲田スポーツ新聞会',url:'https://wasedasports-sousupo.com/news/trackandfield/ekiden/303991/'},
  {competition:'hakone-2027',date:'2026-12-31',title:['箱根赛前专访：早大驿传教练花田勝彦', '箱根賽前專訪：早大驛傳教練花田勝彦', '箱根駅伝を前に花田勝彦監督に聞く'],publisher:'早稲田スポーツ新聞会',url:'https://wasedasports-sousupo.com/news/trackandfield/ekiden/303953/'},
  {competition:'hakone-2027',date:'2026-12-31',title:['箱根看点：大和田春首次入选16人名单', '箱根看點：大和田春首次入選16人名單', '大和田春、３年目で箱根の16人に初選出'],publisher:'早稲田スポーツ新聞会',url:'https://wasedasports-sousupo.com/news/trackandfield/ekiden/303946/'},
@@ -369,6 +372,9 @@ const clubNews=[
  {competition:'all-japan-58',date:'2026-11-03',title:['全日本大学驿传夺冠发布会','全日本大學驛傳奪冠記者會','全日本大学駅伝の優勝会見'],publisher:'早稲田スポーツ新聞会',url:'https://wasedasports-sousupo.com/news/trackandfield/ekiden/300863/'}
 ];
 const chuoClubNews=[
+ {competition:'hakone-2027',date:'2027-01-02',title:['箱根往路：中大以5:30:45排名第二，落后早大1分15秒', '箱根往路：中大以5:30:45排名第二，落後早大1分15秒', '中大は５時間30分45秒で箱根往路２位、早大と１分15秒差'],publisher:'箱根駅伝公式サイト',url:'https://www.hakone-ekiden.jp/topics/c29f81a8ad4c3ca1f721e6ca5dc559cfd12991cb.html'},
+ {competition:'hakone-2027',date:'2027-01-02',title:['箱根复路：中大1月3日日本时间08:01:15出发', '箱根復路：中大1月3日日本時間08:01:15出發', '箱根復路、中大は１月３日午前８時１分15秒に出発'],publisher:'箱根駅伝公式サイト',url:'https://www.hakone-ekiden.jp/topics/e866dddb264a7fa26b1f630163aee600035f6953.html'},
+ {competition:'hakone-2027',date:'2027-01-02',title:['箱根往路换人：中大1区改由柴田大地、2区由藤田大智出战', '箱根往路換人：中大1區改由柴田大地、2區由藤田大智出戰', '箱根往路の当日変更、中大は１区に柴田大地、２区に藤田大智'],publisher:'箱根駅伝公式サイト',url:'https://www.hakone-ekiden.jp/topics/86787d0ee799374b8ce5bf7d629ae97fd7b84106.html'},
  {competition:'hakone-2027',date:'2027-01-01',title:['箱根前瞻：中央大学第100次参赛，目标总成绩前三','箱根前瞻：中央大學第100次參賽，目標總成績前三','箱根駅伝100回目の出場で総合３位以内を目指す中央大の展望'],publisher:'中大スポーツ新聞部',url:'https://chudaisports.com/article/athletics/49094/'},
  {competition:'hakone-2027',date:'2026-12-31',title:['箱根赛前专访：藤原正和教练回顾中央大学本赛季', '箱根賽前專訪：藤原正和教練回顧中央大學本賽季', '箱根駅伝を前に中央大の藤原正和監督が今季を振り返る'],publisher:'中大スポーツ新聞部',url:'https://chudaisports.com/article/athletics/48990/'},
  {competition:'chuo-waseda-meet-2026',date:'2026-12-31',title:['簡子傑刷新保持33年的台湾万米纪录', '簡子傑刷新保持33年的臺灣萬米紀錄', '簡子傑が１万メートルの台湾記録を33年ぶりに更新'],publisher:'中大スポーツ新聞部',url:'https://chudaisports.com/article/athletics/49029/'},
